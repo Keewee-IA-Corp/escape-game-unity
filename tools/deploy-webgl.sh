@@ -33,11 +33,13 @@ if [ "$SKIP_BUILD" -eq 0 ]; then
   mkdir -p Builds
   if command -v unity >/dev/null && unity status 2>/dev/null | grep -qi "ready.*$(basename "$ROOT")"; then
     echo "==> Éditeur ouvert détecté : build via l'éditeur (peut prendre plusieurs minutes)"
-    JOB=$(unity command script run --detach true --file AgentScripts/RunWebGLBuild.cs \
-          --entry RunWebGLBuild.Go --timeout 3000 "${CLI_FLAGS[@]}" --format json \
+    # --detach : le build bloque le thread principal de l'éditeur ; on attend ensuite le job.
+    # Le « -- --timeout » est le délai de la commande elle-même (et non celui du CLI).
+    JOB=$(unity command script run --detach --file AgentScripts/RunWebGLBuild.cs \
+          --entry RunWebGLBuild.Go "${CLI_FLAGS[@]}" --format json -- --timeout 3000 \
           | sed -n 's/.*"jobId" *: *"\([^"]*\)".*/\1/p' | head -1)
     [ -n "$JOB" ] || { echo "Impossible de lancer le build dans l'éditeur." >&2; exit 1; }
-    RESULT=$(unity job wait "$JOB" --timeout 3000 "${CLI_FLAGS[@]}" 2>&1 || true)
+    RESULT=$(unity job wait "$JOB" --timeout 0 --project-path "$ROOT" --format json 2>&1 || true)
     echo "$RESULT" | tail -5
     echo "$RESULT" | grep -q "BUILD_OK" || { echo "Build échoué (voir la console Unity)." >&2; exit 1; }
   else
@@ -76,7 +78,7 @@ fi
 cp -R "$BUILD_DIR"/. "$DEPLOY_DIR"/
 touch "$DEPLOY_DIR/.nojekyll"
 # GitHub Pages ne sert pas les fichiers LFS : on désactive LFS sur cette branche.
-printf '* -filter -diff -merge text=auto\n*.unityweb -text binary\n*.wasm -text binary\n*.data -text binary\n*.gz -text binary\n' > "$DEPLOY_DIR/.gitattributes"
+printf '* -filter text=auto\n*.unityweb -text binary\n*.wasm -text binary\n*.data -text binary\n*.gz -text binary\n' > "$DEPLOY_DIR/.gitattributes"
 
 VERSION=$(sed -n 's/^ *bundleVersion: *//p' ProjectSettings/ProjectSettings.asset | head -1)
 SRC=$(git rev-parse --short HEAD)

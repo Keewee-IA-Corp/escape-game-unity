@@ -12,3 +12,5 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 - Template WebGL `KiriNoShima` (chargement, plein écran, contrôles, « Cliquez pour jouer »).
 - `BuildScript` : menu *Build > WebGL (GitHub Pages)* et `BuildScript.BuildWebGL()`.
 - Git : `.gitignore`, `.gitattributes` (UnityYAMLMerge, Git LFS), scripts `tools/deploy-webgl.sh|.ps1`, workflow GameCI optionnel.
+- Correctif WebGL : le niveau de qualité « PC » (Forward+) est exclu de WebGL ; sans cela URP retirait toutes les variantes ForwardLit et les objets étaient invisibles.
+- Premier déploiement sur GitHub Pages (build de validation, 14 Mo).

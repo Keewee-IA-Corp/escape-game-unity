@@ -54,17 +54,17 @@ Conséquences pour le blockout : orientation monde **+Z = nord**, île ~60 × 40
 
 ## Phases
 
-### Phase 1 — Setup
-- [ ] Projet Unity 6000.6.11f1, modèle Universal 3D (URP), sans Unity Cloud ni Version Control ; ouverture dans l'éditeur.
-- [ ] `unity pipeline install`, `unity status` = ready, auto-tick.
-- [ ] Packages : Input System (seul backend), TextMeshPro (via uGUI), Shader Graph, Cinemachine. Visible Meta Files + Force Text.
-- [ ] Arborescence `Assets/_Project/…` (section 6 du prompt), scènes vides `MainMenu`, `Island`, `Ending` dans les Build Settings.
-- [ ] `BuildScript.cs` (menu `Build > WebGL (GitHub Pages)`, `BuildScript.BuildWebGL()` → `Builds/WebGL/`), Gzip + Decompression Fallback, Data Caching.
-- [ ] Template WebGL `Assets/WebGLTemplates/KiriNoShima/` (fond sombre, barre de chargement, plein écran, contrôles, « Cliquez pour jouer »).
-- [ ] Git : `git init -b main`, `.gitignore`, `.gitattributes` (unityyamlmerge, LFS), `git lfs install`, `README.md`, `CHANGELOG.md`, `DECISIONS.md`, `CREDITS.md`, `NOTES.md`.
-- [ ] `tools/deploy-webgl.sh` + `tools/deploy-webgl.ps1` (build batch ou via l'éditeur ouvert, worktree `gh-pages` orphelin, `.nojekyll`, `.gitattributes` sans LFS, push de `gh-pages` seul).
-- [ ] `.github/workflows/deploy-webgl.yml` GameCI, `workflow_dispatch` seulement, non activé.
-- [ ] Premier commit + push `main` ; build « hello world » déployé ; Pages activé ; URL testée dans le navigateur.
+### Phase 1 — Setup ✅ (2026-12-01)
+- [x] Projet Unity 6000.6.11f1, modèle Universal 3D (URP), sans Unity Cloud ni Version Control ; ouverture dans l'éditeur.
+- [x] `unity pipeline install`, `unity status` = ready, auto-tick.
+- [x] Packages : Input System (seul backend), TextMeshPro (via uGUI), Shader Graph, Cinemachine. Visible Meta Files + Force Text.
+- [x] Arborescence `Assets/_Project/…` (section 6 du prompt), scènes vides `MainMenu`, `Island`, `Ending` dans les Build Settings.
+- [x] `BuildScript.cs` (menu `Build > WebGL (GitHub Pages)`, `BuildScript.BuildWebGL()` → `Builds/WebGL/`), Gzip + Decompression Fallback, Data Caching.
+- [x] Template WebGL `Assets/WebGLTemplates/KiriNoShima/` (fond sombre, barre de chargement, plein écran, contrôles, « Cliquez pour jouer »).
+- [x] Git : `git init -b main`, `.gitignore`, `.gitattributes` (unityyamlmerge, LFS), `git lfs install`, `README.md`, `CHANGELOG.md`, `DECISIONS.md`, `CREDITS.md`, `NOTES.md`.
+- [x] `tools/deploy-webgl.sh` + `tools/deploy-webgl.ps1` (build batch ou via l'éditeur ouvert, worktree `gh-pages` orphelin, `.nojekyll`, `.gitattributes` sans LFS, push de `gh-pages` seul).
+- [x] `.github/workflows/deploy-webgl.yml` GameCI, `workflow_dispatch` seulement, non activé.
+- [x] Premier commit + push `main` ; build « hello world » déployé ; Pages activé ; URL testée dans le navigateur.
 
 ### Phase 2 — Blockout de l'île
 - [ ] Générateur `AgentScripts/BuildIsland.cs` : terrain-maillage de l'île surélevée, cordon de rochers, eau plane.
