@@ -51,6 +51,10 @@ namespace KiriNoShima.EditorTools
             PlayerSettings.WebGL.exceptionSupport = WebGLExceptionSupport.ExplicitlyThrownExceptionsOnly;
             PlayerSettings.WebGL.showDiagnostics = false;
 
+            // Taille du build : pas d'écran de démarrage Unity (facultatif depuis Unity 6), canaux de maillage inutilisés retirés
+            PlayerSettings.SplashScreen.show = false;
+            PlayerSettings.stripUnusedMeshComponents = true;
+
             // Le jeu continue de tourner si l'onglet perd le focus (évite les gels pendant les tests).
             PlayerSettings.runInBackground = true;
             AssetDatabase.SaveAssets();

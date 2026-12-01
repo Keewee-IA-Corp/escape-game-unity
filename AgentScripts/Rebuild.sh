@@ -7,6 +7,7 @@ unity command script run --file AgentScripts/DressIsland.cs --entry DressIsland.
 unity command script run --file AgentScripts/DressTrees.cs --entry DressTrees.All --timeout 600 $C 2>&1 | grep -E "^result|error:|Exception|line [0-9]" | cut -c1-300
 unity command script run --file AgentScripts/DressBackdrop.cs --entry DressBackdrop.All --timeout 600 $C 2>&1 | grep -E "^result|error:|Exception|line [0-9]" | cut -c1-300
 unity command script run --file AgentScripts/DressProps.cs --entry DressProps.All --timeout 600 $C 2>&1 | grep -E "^result|error:|Exception|line [0-9]" | cut -c1-300
+unity command script run --file AgentScripts/CompressMeshes.cs --entry CompressMeshes.All --timeout 300 $C 2>&1 | grep -E "^result|error:" | cut -c1-200
 unity command script run --file AgentScripts/BuildPlayer.cs --entry BuildPlayer.All $C 2>&1 | grep -E "^result|error:" | cut -c1-200
 if [ -n "$1" ]; then
   unity command script run --file AgentScripts/RefCapture.cs --entry RefCapture.Create $C >/dev/null 2>&1

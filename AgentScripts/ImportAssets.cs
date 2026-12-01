@@ -74,6 +74,17 @@ public static class ImportAssets
             else
                 changed |= Apply(ti, t => { t.textureType = TextureImporterType.Default; t.sRGBTexture = true; t.maxTextureSize = 1024;
                     t.alphaIsTransparency = f.Contains("_diffalpha_"); t.alphaSource = f.Contains("_diffalpha_") ? TextureImporterAlphaSource.FromInput : TextureImporterAlphaSource.None; });
+            // Taille de téléchargement WebGL : compression Crunch ; cartes de normales et masques en 512
+            if (!f.EndsWith(".hdr"))
+            {
+                bool dataMap = f.Contains("_nor_gl_") || f.Contains("_NormalGL") || f.Contains("_ms") || f.Contains("_AmbientOcclusion") || f.Contains("_Roughness");
+                changed |= Apply(ti, t =>
+                {
+                    t.crunchedCompression = true;
+                    t.compressionQuality = dataMap ? 70 : 60;
+                    if (dataMap) t.maxTextureSize = 512;
+                });
+            }
             if (changed) ti.SaveAndReimport();
         }
         log.Add("réglages textures");
