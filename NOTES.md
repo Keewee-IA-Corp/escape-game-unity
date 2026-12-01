@@ -32,3 +32,10 @@ tools/deploy-webgl.sh [--skip-build] [--no-push]
 - GitHub Pages s'est activé **automatiquement** au premier push de la branche `gh-pages` (source = `gh-pages`, `/`). `gh` reste utile pour la release (phase 11).
 - Police intégrée `LegacyRuntime.ttf` : « — » et « Î » s'affichent mal en WebGL → passer à TextMeshPro + police libre (Noto Serif JP / Noto Sans, OFL) en phase 8.
 - Le build modifie lui-même `PC_RPAsset`, `UniversalRenderPipelineGlobalSettings`, `GraphicsSettings` (shader prefiltering) : normal, à commiter.
+
+## Phase 2 — Blockout
+- Générateur : `unity command script run --file AgentScripts/BuildIsland.cs --entry BuildIsland.All --timeout 300` (≈ 3 s, sans rechargement de domaine). Il ouvre `Island.unity`, supprime puis recrée `Island_Blockout`, `Backdrop`, `Markers`, et sauvegarde.
+- **Capture toute cyan** juste après la génération : ce sont les shaders en compilation asynchrone. `AgentScripts/WaitShaders.cs` attend `ShaderUtil.anythingCompiling == false` avant de capturer.
+- Vues à la 1re personne sans contrôleur : `AgentScripts/ProbeCams.cs` crée des caméras temporaires aux marqueurs (`capture game_view --source camera --camera <nom>`), puis `ProbeCams.Clear`.
+- 3 itérations de composition : v1 (caméra au sud-ouest, île trop petite, falaises trop hautes) → v2 (caméra au sud-sud-ouest, arbres agrandis, relief plus haut) → v3 (passerelle sud-est tournée vers le spectateur, chemin qui monte vers la maison). Captures dans `docs/media/phases/`.
+- Ajout des marches devant la porte après la vue à la 1re personne (engawa à 0,75 m du sol).

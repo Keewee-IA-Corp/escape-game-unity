@@ -66,11 +66,11 @@ Conséquences pour le blockout : orientation monde **+Z = nord**, île ~60 × 40
 - [x] `.github/workflows/deploy-webgl.yml` GameCI, `workflow_dispatch` seulement, non activé.
 - [x] Premier commit + push `main` ; build « hello world » déployé ; Pages activé ; URL testée dans le navigateur.
 
-### Phase 2 — Blockout de l'île
-- [ ] Générateur `AgentScripts/BuildIsland.cs` : terrain-maillage de l'île surélevée, cordon de rochers, eau plane.
-- [ ] Positions : maison, 3 pontons, torii, lanternes, 4 runes, 7 lotus, carillons, blocs de pierre.
-- [ ] Décor lointain en formes simples (falaises, montagne, collines).
-- [ ] Caméra de référence + capture comparée à `References/JapanIles.png`.
+### Phase 2 — Blockout de l'île ✅ (2026-12-01)
+- [x] Générateur `AgentScripts/BuildIsland.cs` : terrain-maillage de l'île surélevée, cordon de rochers, eau plane.
+- [x] Positions : maison, 3 pontons, torii, lanternes, 4 runes, 7 lotus, carillons, blocs de pierre.
+- [x] Décor lointain en formes simples (falaises, montagne, collines).
+- [x] Caméra de référence + capture comparée à `References/JapanIles.png`.
 
 ### Phase 3 — Joueur et interaction
 - [ ] `FirstPersonController` (Input System : ZQSD/WASD/flèches, souris, manette, tactile), collisions, limites eau.

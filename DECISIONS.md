@@ -15,3 +15,8 @@
 | 11 | 2026-12-01 | Build lancé **dans l'éditeur ouvert** quand il y en a un (`script run --detach`) | Unity refuse d'ouvrir le même projet deux fois en batchmode. |
 | 12 | 2026-12-01 | Image du README dans `docs/media/` (LFS) | `Screenshots/` sert aux captures de travail et n'est pas versionné. |
 | 13 | 2026-12-01 | `BuildScript.BuildWebGL()` bascule la plateforme active sur WebGL **avant** le build | URP ne recalcule le shader prefiltering que pour la plateforme active ; sinon `Mobile_RPAsset` reste périmé et toutes les variantes ForwardLit sont retirées (objets invisibles). Un profil « WebGL » dédié sera créé en phase 4. |
+| 14 | 2026-12-01 | Repère du monde : +X = est, +Z = nord, eau à y = 0 ; île = ellipse bruitée 60 × 40 m centrée en (0,0) | Simple à raisonner ; le relief est une fonction `H(x,z)` réutilisée pour poser tous les objets. |
+| 15 | 2026-12-01 | Caméra de référence en (−13, 15, −50) visant (1,5 ; 3,2 ; 5), FOV 55 ; montagne en (290, 0, 640), falaises au nord-nord-ouest, collines au nord-est | Positions calculées d'après la composition de `References/JapanIles.png` (angles relevés sur l'image). |
+| 16 | 2026-12-01 | Le torii est orienté vers la montagne ; le point de visée est à 4 m devant lui | Énigme de la Terre : la silhouette se lit à travers le torii (vérifié par capture). |
+| 17 | 2026-12-01 | Scène `Island` en tête du build jusqu'à la phase 8 (menu) | La page publiée montre la progression. |
+| 18 | 2026-12-01 | Maillages générés (terrain, toits, montagne) enregistrés comme assets dans `Art/Models/Blockout/` | Un maillage créé par code doit être un asset pour être référencé par la scène. |

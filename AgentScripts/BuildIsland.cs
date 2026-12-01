@@ -1,0 +1,808 @@
+// Phase 2 — Blockout de l'île (outillage hors jeu, régénérable).
+// Lancer : unity command script run --file AgentScripts/BuildIsland.cs --entry BuildIsland.All --timeout 300
+//
+// Repère : +X = est, +Z = nord, eau à y = 0. Île ~60 × 40 m centrée en (0,0).
+// Tout est rangé sous 3 racines de la scène Island : "Island_Blockout", "Backdrop", "Markers".
+// Les marqueurs (objets vides) donnent les positions de gameplay utilisées par les phases suivantes.
+using System;
+using System.Collections.Generic;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.Rendering;
+using Random = System.Random;
+
+public static class BuildIsland
+{
+    const string ScenePath = "Assets/_Project/Scenes/Island.unity";
+    const string MatDir = "Assets/_Project/Art/Materials/Blockout";
+    const string MeshDir = "Assets/_Project/Art/Models/Blockout";
+
+    // --- Forme de l'île ---
+    const float A = 30f, B = 20f;            // demi-axes de l'ellipse (x, z)
+    public const float PadH = 3.5f;           // hauteur du terre-plein de la maison
+    static readonly Vector3 HouseC = new Vector3(0f, 0f, 6f);
+    const float HouseW = 9f, HouseD = 7f;
+
+    // --- Décor lointain (positions choisies d'après la référence, vue depuis le sud-ouest) ---
+    public static readonly Vector3 MountainPos = new Vector3(290f, 0f, 640f);
+    static readonly Vector3 RefCamPos = new Vector3(-13f, 15f, -50f);
+    static readonly Vector3 RefCamTarget = new Vector3(1.5f, 3.2f, 5f);
+
+    static Random rng;
+    static Transform root, backdrop, markers;
+    static readonly Dictionary<string, Material> mats = new Dictionary<string, Material>();
+
+    public static string All()
+    {
+        rng = new Random(42);
+        mats.Clear();
+        EnsureFolder(MatDir); EnsureFolder(MeshDir);
+
+        var scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
+        foreach (var n in new[] { "Island_Blockout", "Backdrop", "Markers", "Water_Placeholder" })
+        {
+            var old = GameObject.Find(n);
+            if (old) UnityEngine.Object.DestroyImmediate(old);
+        }
+        root = new GameObject("Island_Blockout").transform;
+        backdrop = new GameObject("Backdrop").transform;
+        markers = new GameObject("Markers").transform;
+
+        var log = new List<string>();
+        Terrain(); log.Add("Terrain");
+        Water(); log.Add("Eau");
+        Rocks(); log.Add("Rochers");
+        House(); log.Add("Maison");
+        Docks(); log.Add("Pontons");
+        PathStones(); log.Add("Chemin");
+        Torii(); log.Add("Torii");
+        Trees(); log.Add("Arbres");
+        Lanterns(); log.Add("Lanternes");
+        Runes(); log.Add("Runes");
+        Pond(); log.Add("Nénuphars / lotus");
+        Backdrop(); log.Add("Décor lointain");
+        LightAndCamera(); log.Add("Lumière / caméra");
+
+        EditorSceneManager.MarkSceneDirty(scene);
+        EditorSceneManager.SaveScene(scene);
+        AssetDatabase.SaveAssets();
+        return string.Join(", ", log);
+    }
+
+    // =====================================================================
+    // Relief
+    // =====================================================================
+    static float Rim(float th) =>
+        1f + 0.10f * Mathf.Sin(3f * th + 1.3f) + 0.06f * Mathf.Sin(5f * th + 0.4f) + 0.035f * Mathf.Sin(9f * th + 2.1f);
+
+    /// <summary>Distance normalisée au rivage (1 = bord de l'île).</summary>
+    static float D(float x, float z)
+    {
+        float px = x / A, pz = z / B;
+        float e = Mathf.Sqrt(px * px + pz * pz);
+        return e / Rim(Mathf.Atan2(pz, px));
+    }
+
+    /// <summary>Hauteur du sol en (x, z).</summary>
+    public static float H(float x, float z)
+    {
+        float d = D(x, z);
+        float top = 2.9f + 0.7f * (Mathf.PerlinNoise(x * 0.07f + 10f, z * 0.07f + 3f) - 0.5f)
+                    + 0.45f * Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(-12f, 10f, z));
+        float h;
+        if (d < 0.78f) h = top;
+        else if (d < 1f) h = Mathf.Lerp(top, 0.35f, Mathf.Pow(Mathf.SmoothStep(0f, 1f, (d - 0.78f) / 0.22f), 1.6f));
+        else h = Mathf.Lerp(0.35f, -3f, Mathf.Clamp01((d - 1f) / 0.25f));
+
+        // Terre-plein de la maison
+        float dx = Mathf.Max(Mathf.Abs(x - HouseC.x) - HouseW * 0.5f, 0f);
+        float dz = Mathf.Max(Mathf.Abs(z - HouseC.z) - HouseD * 0.5f, 0f);
+        float dist = Mathf.Sqrt(dx * dx + dz * dz);
+        h = Mathf.Lerp(PadH, h, Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(1.5f, 5f, dist)));
+        return h;
+    }
+
+    static Vector3 Ground(float x, float z, float lift = 0f) => new Vector3(x, H(x, z) + lift, z);
+
+    /// <summary>Point de l'île à l'angle θ (degrés, repère de l'ellipse) et au rayon normalisé k.</summary>
+    static Vector3 ShorePoint(float thDeg, float k)
+    {
+        float th = thDeg * Mathf.Deg2Rad;
+        float e = k * Rim(th);
+        float x = A * e * Mathf.Cos(th), z = B * e * Mathf.Sin(th);
+        return new Vector3(x, H(x, z), z);
+    }
+
+    static void Terrain()
+    {
+        const float step = 0.75f, x0 = -42f, x1 = 42f, z0 = -30f, z1 = 30f;
+        int nx = Mathf.RoundToInt((x1 - x0) / step) + 1, nz = Mathf.RoundToInt((z1 - z0) / step) + 1;
+        var v = new Vector3[nx * nz];
+        var uv = new Vector2[nx * nz];
+        for (int j = 0; j < nz; j++)
+            for (int i = 0; i < nx; i++)
+            {
+                float x = x0 + i * step, z = z0 + j * step;
+                v[j * nx + i] = new Vector3(x, H(x, z), z);
+                uv[j * nx + i] = new Vector2(x / 4f, z / 4f);
+            }
+        var t = new List<int>();
+        for (int j = 0; j < nz - 1; j++)
+            for (int i = 0; i < nx - 1; i++)
+            {
+                int a = j * nx + i, b = a + 1, c = a + nx, d = c + 1;
+                t.AddRange(new[] { a, c, b, b, c, d });
+            }
+        var m = new Mesh { name = "Island_Terrain", indexFormat = IndexFormat.UInt32 };
+        m.vertices = v; m.uv = uv; m.triangles = t.ToArray();
+        m.RecalculateNormals(); m.RecalculateBounds();
+        m = SaveMesh(m);
+
+        var go = new GameObject("Terrain");
+        go.transform.SetParent(root, false);
+        go.AddComponent<MeshFilter>().sharedMesh = m;
+        go.AddComponent<MeshRenderer>().sharedMaterial = Mat("Grass", new Color(0.33f, 0.47f, 0.17f), 0.05f);
+        go.AddComponent<MeshCollider>().sharedMesh = m;
+        go.isStatic = true;
+    }
+
+    static void Water()
+    {
+        var w = Prim(PrimitiveType.Plane, "Water", root, new Vector3(0f, 0f, 0f), Vector3.zero,
+            new Vector3(300f, 1f, 300f), Mat("Water", new Color(0.05f, 0.12f, 0.17f), 0.9f));
+        UnityEngine.Object.DestroyImmediate(w.GetComponent<Collider>());
+    }
+
+    // =====================================================================
+    // Rochers du rivage
+    // =====================================================================
+    static readonly float[] DockAngles = { 180f, -112f, -72f }; // ouest, sud, sud-est
+
+    static bool NearDock(float thDeg, float gap)
+    {
+        foreach (var a in DockAngles) if (Mathf.Abs(Mathf.DeltaAngle(thDeg, a)) < gap) return true;
+        return false;
+    }
+
+    static void Rocks()
+    {
+        var parent = Group("Rocks", root);
+        var rock = Mat("Rock", new Color(0.42f, 0.42f, 0.4f), 0.15f);
+        var moss = Mat("RockMoss", new Color(0.36f, 0.42f, 0.3f), 0.1f);
+        int n = 0;
+        // Anneau principal (gros rochers) et anneau extérieur à moitié dans l'eau
+        foreach (var ring in new[] { (k: 0.96f, count: 72, min: 1.4f, max: 3.0f), (k: 1.04f, count: 55, min: 0.9f, max: 2.0f) })
+        {
+            for (int i = 0; i < ring.count; i++)
+            {
+                float th = i * 360f / ring.count + R(-2f, 2f) - 180f;
+                if (NearDock(th, 4.5f)) continue;
+                var p = ShorePoint(th, ring.k + R(-0.02f, 0.02f));
+                float s = R(ring.min, ring.max);
+                var scale = new Vector3(s * R(1f, 1.5f), s * R(0.6f, 0.9f), s * R(0.9f, 1.3f));
+                p.y = Mathf.Max(p.y, -0.6f) + scale.y * 0.15f;
+                Prim(PrimitiveType.Sphere, "Rock_" + n++, parent, p, new Vector3(R(-10, 10), R(0, 360), R(-10, 10)),
+                    scale, rng.NextDouble() < 0.55 ? moss : rock).isStatic = true;
+            }
+        }
+        // Quelques blocs épars sur l'île (comme dans la référence)
+        for (int i = 0; i < 14; i++)
+        {
+            var p = ShorePoint(R(-180f, 180f), R(0.55f, 0.85f));
+            if (Vector3.Distance(new Vector3(p.x, 0, p.z), new Vector3(HouseC.x, 0, HouseC.z)) < 8f) continue;
+            float s = R(0.8f, 1.6f);
+            Prim(PrimitiveType.Sphere, "Boulder_" + i, parent, p + Vector3.up * s * 0.2f, new Vector3(0, R(0, 360), 0),
+                new Vector3(s * 1.3f, s * 0.8f, s), moss).isStatic = true;
+        }
+    }
+
+    // =====================================================================
+    // Maison
+    // =====================================================================
+    static void House()
+    {
+        var parent = Group("House", root);
+        var wood = Mat("WoodDark", new Color(0.33f, 0.19f, 0.11f), 0.2f);
+        var woodLight = Mat("WoodLight", new Color(0.55f, 0.36f, 0.2f), 0.2f);
+        var roofM = Mat("RoofTiles", new Color(0.17f, 0.18f, 0.2f), 0.35f);
+        var shoji = Mat("Shoji", new Color(0.92f, 0.88f, 0.78f), 0.1f);
+
+        float baseY = PadH;
+        float floorTop = baseY + 0.75f;
+        float wallH = 2.7f;
+
+        // Pilotis
+        for (int ix = -2; ix <= 2; ix++)
+            for (int iz = -1; iz <= 1; iz++)
+            {
+                var p = HouseC + new Vector3(ix * (HouseW + 2f) / 4f, baseY + 0.3f, iz * (HouseD + 2f) / 2f);
+                Prim(PrimitiveType.Cube, "Pillar", parent, p, Vector3.zero, new Vector3(0.3f, 0.9f, 0.3f), wood);
+            }
+        // Plancher + engawa (véranda)
+        Prim(PrimitiveType.Cube, "Floor_Engawa", parent, HouseC + Vector3.up * (floorTop - 0.12f), Vector3.zero,
+            new Vector3(HouseW + 2.4f, 0.24f, HouseD + 2.4f), woodLight);
+        // Murs (bloc) + porte principale côté sud
+        Prim(PrimitiveType.Cube, "Walls", parent, HouseC + Vector3.up * (floorTop + wallH / 2f), Vector3.zero,
+            new Vector3(HouseW, wallH, HouseD), wood);
+        var door = Prim(PrimitiveType.Cube, "MainDoor_Shoji", parent,
+            HouseC + new Vector3(0f, floorTop + 1.1f, -HouseD / 2f - 0.06f), Vector3.zero, new Vector3(2.6f, 2.2f, 0.1f), shoji);
+        Marker("House_Door", door.transform.position + new Vector3(0, -1.1f, -1.3f), 0f);
+
+        // Marches de pierre devant la porte (sol → engawa, 0,75 m)
+        var stepM = Mat("PathStone", new Color(0.58f, 0.57f, 0.53f), 0.2f);
+        float engawaEdge = HouseC.z - (HouseD + 2.4f) / 2f;
+        for (int i = 0; i < 3; i++)
+        {
+            float top = baseY + 0.25f * (i + 1);
+            Prim(PrimitiveType.Cube, "Step_" + i, parent,
+                new Vector3(HouseC.x, (baseY - 0.3f + top) / 2f, engawaEdge - 0.4f - (2 - i) * 0.4f), Vector3.zero,
+                new Vector3(2.4f, top - baseY + 0.3f, 0.4f), stepM);
+        }
+        Marker("Altar", HouseC + new Vector3(0f, floorTop, HouseD / 2f - 1f), 180f);
+
+        // Garde-corps de l'engawa
+        float gx = (HouseW + 2.4f) / 2f, gz = (HouseD + 2.4f) / 2f;
+        Prim(PrimitiveType.Cube, "Rail_E", parent, HouseC + new Vector3(gx, floorTop + 0.45f, 0), Vector3.zero, new Vector3(0.08f, 0.08f, gz * 2f), wood);
+        Prim(PrimitiveType.Cube, "Rail_W", parent, HouseC + new Vector3(-gx, floorTop + 0.45f, 0), Vector3.zero, new Vector3(0.08f, 0.08f, gz * 2f), wood);
+        Prim(PrimitiveType.Cube, "Rail_N", parent, HouseC + new Vector3(0, floorTop + 0.45f, gz), Vector3.zero, new Vector3(gx * 2f, 0.08f, 0.08f), wood);
+
+        // Toit inférieur (à quatre pans), puis étage et toit supérieur
+        float roof1Y = floorTop + wallH;
+        MeshObj("Roof_Lower", parent, HipRoof("Roof_Lower", HouseW + 4.2f, HouseD + 4.2f, 1.7f, 0.25f),
+            HouseC + Vector3.up * (roof1Y - 0.25f), roofM);
+        float upW = HouseW * 0.55f, upD = HouseD * 0.6f;
+        Prim(PrimitiveType.Cube, "Walls_Upper", parent, HouseC + Vector3.up * (roof1Y + 1.2f), Vector3.zero,
+            new Vector3(upW, 1.6f, upD), wood);
+        MeshObj("Roof_Upper", parent, HipRoof("Roof_Upper", upW + 3f, upD + 3f, 1.9f, 0.4f),
+            HouseC + Vector3.up * (roof1Y + 1.9f), roofM);
+
+        // Petite dépendance à l'est (auvent visible dans la référence)
+        var annexC = HouseC + new Vector3(HouseW / 2f + 3.2f, 0f, 1f);
+        float ay = H(annexC.x, annexC.z);
+        Prim(PrimitiveType.Cube, "Annex", parent, new Vector3(annexC.x, ay + 1.2f, annexC.z), Vector3.zero, new Vector3(2.6f, 2.4f, 2.6f), wood);
+        MeshObj("Annex_Roof", parent, HipRoof("Annex_Roof", 3.8f, 3.6f, 1.1f, 0.2f), new Vector3(annexC.x, ay + 2.4f, annexC.z), roofM);
+    }
+
+    // =====================================================================
+    // Pontons
+    // =====================================================================
+    static void Docks()
+    {
+        var parent = Group("Docks", root);
+        var plank = Mat("Planks", new Color(0.5f, 0.34f, 0.2f), 0.15f);
+        var post = Mat("WoodDark", new Color(0.33f, 0.19f, 0.11f), 0.2f);
+        var roofM = Mat("RoofTiles", new Color(0.17f, 0.18f, 0.2f), 0.35f);
+        const float deckY = 0.6f;
+
+        // --- Ponton ouest (réveil), avec abri ---
+        {
+            var shore = ShorePoint(180f, 0.97f);
+            var dir = Vector3.left;
+            float len = 13f, wid = 2.6f;
+            var c = shore + dir * (len / 2f);
+            c.y = deckY;
+            Prim(PrimitiveType.Cube, "Dock_West", parent, c, Vector3.zero, new Vector3(len, 0.18f, wid), plank);
+            for (float s = 0f; s <= len; s += 2.6f)
+                foreach (float side in new[] { -1f, 1f })
+                    Prim(PrimitiveType.Cylinder, "Post", parent, shore + dir * s + new Vector3(0, -0.5f, side * wid / 2f), Vector3.zero,
+                        new Vector3(0.22f, 1.2f, 0.22f), post);
+            // Rampe vers la rive
+            var rampStart = ShorePoint(180f, 0.88f);
+            MeshlessRamp("Dock_West_Ramp", parent, rampStart + Vector3.up * 0.05f, shore + Vector3.up * 0f + Vector3.down * (shore.y - deckY), wid, plank);
+            // Abri au bout
+            var end = shore + dir * (len - 2.2f);
+            for (int i = 0; i < 4; i++)
+            {
+                var o = new Vector3(i < 2 ? -1.2f : 1.2f, 0f, i % 2 == 0 ? -1.1f : 1.1f);
+                Prim(PrimitiveType.Cube, "Shelter_Post", parent, new Vector3(end.x, deckY + 1.2f, end.z) + o, Vector3.zero,
+                    new Vector3(0.15f, 2.4f, 0.15f), post);
+            }
+            MeshObj("Shelter_Roof", parent, HipRoof("Shelter_Roof", 3.6f, 3.2f, 0.9f, 0.15f), new Vector3(end.x, deckY + 2.4f, end.z), roofM);
+
+            var tip = shore + dir * (len - 0.8f);
+            Marker("PlayerSpawn", new Vector3(tip.x, deckY + 0.1f, tip.z), 90f);
+            Marker("Water_Plate", shore + dir * (len - 4.5f) + new Vector3(0f, deckY + 0.1f - shore.y, 0.9f), 0f);
+            Marker("Water_ViewPoint", new Vector3(tip.x + 0.3f, deckY + 0.1f, tip.z), 0f);
+        }
+
+        // --- Plate-forme sud ---
+        {
+            var shore = ShorePoint(-112f, 1.0f);
+            var dir = new Vector3(shore.x, 0, shore.z).normalized;
+            var c = shore + dir * 2.4f; c.y = deckY - 0.05f;
+            Prim(PrimitiveType.Cube, "Dock_South", parent, c, new Vector3(0, R(-8, 8), 0), new Vector3(4.8f, 0.18f, 4.8f), plank);
+            for (int i = 0; i < 4; i++)
+                Prim(PrimitiveType.Cylinder, "Post", parent, c + new Vector3(i < 2 ? -2.2f : 2.2f, -0.55f, i % 2 == 0 ? -2.2f : 2.2f),
+                    Vector3.zero, new Vector3(0.22f, 1.2f, 0.22f), post);
+        }
+
+        // --- Passerelle sud-est (évasion finale) ---
+        {
+            var shore = ShorePoint(-72f, 0.98f);
+            var dir = new Vector3(shore.x, 0, shore.z).normalized;
+            float len = 12f;
+            var c = shore + dir * (len / 2f); c.y = deckY - 0.1f;
+            float yaw = Mathf.Atan2(dir.x, dir.z) * Mathf.Rad2Deg;
+            Prim(PrimitiveType.Cube, "Dock_SouthEast", parent, c, new Vector3(0, yaw, 0), new Vector3(1.7f, 0.16f, len), plank);
+            for (float s = 1.5f; s <= len; s += 3f)
+                foreach (float side in new[] { -1f, 1f })
+                {
+                    var right = Vector3.Cross(Vector3.up, dir);
+                    Prim(PrimitiveType.Cylinder, "Post", parent, shore + dir * s + right * side * 0.85f + Vector3.down * (shore.y + 0.6f),
+                        Vector3.zero, new Vector3(0.18f, 1.1f, 0.18f), post);
+                }
+            var tip = shore + dir * (len - 0.5f);
+            Marker("Boat_Arrival", new Vector3(tip.x, 0f, tip.z) + dir * 2.5f, yaw);
+            Marker("Path_Start", ShorePoint(-72f, 0.9f), yaw + 180f);
+        }
+    }
+
+    // Rampe en planches entre deux points (bloc incliné)
+    static void MeshlessRamp(string name, Transform parent, Vector3 a, Vector3 b, float width, Material m)
+    {
+        var mid = (a + b) / 2f;
+        var d = b - a;
+        var rot = Quaternion.LookRotation(d.normalized, Vector3.up);
+        var go = Prim(PrimitiveType.Cube, name, parent, mid, rot.eulerAngles, new Vector3(width, 0.16f, d.magnitude), m);
+        go.isStatic = true;
+    }
+
+    // =====================================================================
+    // Chemin de pierres plates (tobi-ishi)
+    // =====================================================================
+    static void PathStones()
+    {
+        var parent = Group("Path", root);
+        var stone = Mat("PathStone", new Color(0.58f, 0.57f, 0.53f), 0.2f);
+        var pts = new List<Vector3>
+        {
+            ShorePoint(-72f, 0.95f), ShorePoint(-72f, 0.85f),
+            new Vector3(8.5f, 0, -12f), new Vector3(6.5f, 0, -7f), new Vector3(2.5f, 0, -3.8f),
+            new Vector3(0f, 0, -1f), new Vector3(0f, 0, 1.2f),
+        };
+        float acc = 0f; int n = 0; bool flip = false;
+        Vector3 prev = CatmullRom(pts, 0f);
+        for (float t = 0f; t <= 1f; t += 0.002f)
+        {
+            var p = CatmullRom(pts, t);
+            acc += Vector3.Distance(new Vector3(p.x, 0, p.z), new Vector3(prev.x, 0, prev.z));
+            var tangent = (p - prev); tangent.y = 0;
+            prev = p;
+            if (acc < 0.95f) continue;
+            acc = 0f; flip = !flip;
+            var side = Vector3.Cross(Vector3.up, tangent.normalized) * (flip ? 0.22f : -0.22f);
+            var q = p + side;
+            float s = R(0.62f, 0.85f);
+            Prim(PrimitiveType.Cylinder, "Stone_" + n++, parent, Ground(q.x, q.z, 0.03f), new Vector3(0, R(0, 360), 0),
+                new Vector3(s, 0.05f, s * R(0.75f, 0.95f)), stone).isStatic = true;
+        }
+    }
+
+    static Vector3 CatmullRom(List<Vector3> p, float t)
+    {
+        int n = p.Count - 1;
+        float ft = t * n; int i = Mathf.Min(Mathf.FloorToInt(ft), n - 1); float u = ft - i;
+        Vector3 p0 = p[Mathf.Max(i - 1, 0)], p1 = p[i], p2 = p[i + 1], p3 = p[Mathf.Min(i + 2, n)];
+        return 0.5f * (2f * p1 + (-p0 + p2) * u + (2f * p0 - 5f * p1 + 4f * p2 - p3) * u * u + (-p0 + 3f * p1 - 3f * p2 + p3) * u * u * u);
+    }
+
+    // =====================================================================
+    // Torii (rive nord-est), orienté vers la montagne : il sert de cadre de visée
+    // =====================================================================
+    static Vector3 ToriiPos, ToriiFwd;
+
+    static void Torii()
+    {
+        var parent = Group("Torii", root);
+        var red = Mat("ToriiRed", new Color(0.72f, 0.12f, 0.08f), 0.3f);
+        var black = Mat("ToriiBlack", new Color(0.08f, 0.07f, 0.07f), 0.3f);
+        ToriiPos = ShorePoint(38f, 0.8f);
+        ToriiFwd = MountainPos - ToriiPos; ToriiFwd.y = 0; ToriiFwd.Normalize();
+        float yaw = Mathf.Atan2(ToriiFwd.x, ToriiFwd.z) * Mathf.Rad2Deg;
+        var rot = Quaternion.Euler(0, yaw, 0);
+        var right = rot * Vector3.right;
+        float y = ToriiPos.y;
+        foreach (float s in new[] { -1f, 1f })
+            Prim(PrimitiveType.Cylinder, "Pillar", parent, ToriiPos + right * s * 1.4f + Vector3.up * 1.7f, rot.eulerAngles,
+                new Vector3(0.28f, 1.7f, 0.28f), red);
+        Prim(PrimitiveType.Cube, "Nuki", parent, ToriiPos + Vector3.up * 2.6f, rot.eulerAngles, new Vector3(3.6f, 0.18f, 0.16f), red);
+        Prim(PrimitiveType.Cube, "Kasagi", parent, ToriiPos + Vector3.up * 3.45f, rot.eulerAngles, new Vector3(4.4f, 0.22f, 0.32f), red);
+        Prim(PrimitiveType.Cube, "Kasagi_Top", parent, ToriiPos + Vector3.up * 3.62f, rot.eulerAngles, new Vector3(4.8f, 0.14f, 0.36f), black);
+        Marker("Torii_ViewPoint", ToriiPos - ToriiFwd * 4f + Vector3.up * (H(ToriiPos.x - ToriiFwd.x * 4f, ToriiPos.z - ToriiFwd.z * 4f) - y), yaw);
+        Marker("Earth_Print", ToriiPos + right * 1.9f + Vector3.up * 0.05f, yaw);
+    }
+
+    // =====================================================================
+    // Arbres
+    // =====================================================================
+    static void Trees()
+    {
+        var parent = Group("Trees", root);
+        var bark = Mat("Bark", new Color(0.25f, 0.18f, 0.13f), 0.1f);
+        var green = Mat("LeavesGreen", new Color(0.36f, 0.6f, 0.2f), 0.05f);
+        var pink = Mat("LeavesSakura", new Color(0.93f, 0.55f, 0.55f), 0.05f);
+
+        // Grands feuillus vert vif (gauche de la maison, derrière au centre)
+        Tree("BigTree_West", parent, new Vector2(-7.5f, 7f), 11f, 5.4f, bark, green);
+        Tree("BigTree_North", parent, new Vector2(3f, 13.5f), 13f, 6f, bark, green);
+        // Cerisiers
+        Tree("Sakura_West", parent, new Vector2(-17f, 2f), 7.5f, 5.2f, bark, pink);
+        Tree("Sakura_NorthWest", parent, new Vector2(-6f, 14f), 8.5f, 4.6f, bark, pink);
+        Tree("Sakura_NorthEast", parent, new Vector2(10f, 12.5f), 9f, 5f, bark, pink);
+        Tree("Sakura_Scroll", parent, new Vector2(10.5f, -2.5f), 5f, 3f, bark, pink);   // porte le makimono (énigme du Feu)
+        Marker("Fire_Scroll", Ground(10.5f, -2.5f, 2.4f) + new Vector3(-0.9f, 0, -0.6f), 220f);
+        // Buisson rose de la rive est (énigme du Vent)
+        var bushPos = ShorePoint(-12f, 0.86f);
+        var bush = Prim(PrimitiveType.Sphere, "Sakura_Bush_East", parent, bushPos + Vector3.up * 1.6f, Vector3.zero,
+            new Vector3(4.2f, 3.4f, 3.6f), pink);
+        Prim(PrimitiveType.Cylinder, "Trunk", parent, bushPos + Vector3.up * 0.6f, Vector3.zero, new Vector3(0.3f, 0.6f, 0.3f), bark);
+        // Carillons (fūrin) : trois couleurs
+        var cols = new[] { ("Chime_Red", new Color(0.85f, 0.15f, 0.15f)), ("Chime_Blue", new Color(0.15f, 0.35f, 0.9f)), ("Chime_Gold", new Color(0.95f, 0.75f, 0.15f)) };
+        for (int i = 0; i < 3; i++)
+        {
+            var p = bushPos + new Vector3(-1.6f, 1.3f + i * 0.25f, -1.4f + i * 1.4f);
+            Prim(PrimitiveType.Sphere, cols[i].Item1, parent, p, Vector3.zero, Vector3.one * 0.3f, Mat(cols[i].Item1, cols[i].Item2, 0.6f));
+            Marker("Wind_" + cols[i].Item1, p, 0f);
+        }
+    }
+
+    static void Tree(string name, Transform parent, Vector2 xz, float height, float crown, Material bark, Material leaves)
+    {
+        var g = Group(name, parent);
+        var b = Ground(xz.x, xz.y);
+        Prim(PrimitiveType.Cylinder, "Trunk", g, b + Vector3.up * height * 0.35f, new Vector3(R(-4, 4), 0, R(-4, 4)),
+            new Vector3(0.6f, height * 0.35f, 0.6f), bark);
+        for (int i = 0; i < 4; i++)
+        {
+            var o = new Vector3(R(-1f, 1f), R(-0.4f, 0.6f), R(-1f, 1f)) * crown * 0.35f;
+            float s = crown * R(0.75f, 1.05f);
+            Prim(PrimitiveType.Sphere, "Crown", g, b + Vector3.up * height * 0.7f + o, Vector3.zero,
+                new Vector3(s * 1.2f, s * 0.85f, s * 1.15f), leaves);
+        }
+    }
+
+    // =====================================================================
+    // Lanternes tōrō (énigme du Feu : 5 lanternes reconnaissables)
+    // =====================================================================
+    static void Lanterns()
+    {
+        var parent = Group("Lanterns", root);
+        var stone = Mat("LanternStone", new Color(0.55f, 0.55f, 0.52f), 0.15f);
+        var mossy = Mat("LanternMossy", new Color(0.35f, 0.45f, 0.28f), 0.1f);
+        var spots = new (string name, Vector3 pos, float tilt, Material m)[]
+        {
+            ("Lantern_Moss",      Ground(-4f, -6.5f),            0f,  mossy), // couverte de mousse
+            ("Lantern_Water",     ShorePoint(-112f, 0.86f),      0f,  stone), // près de l'eau (au-dessus de la plate-forme sud)
+            ("Lantern_Sakura",    Ground(-15.2f, 0.2f),          0f,  stone), // sous les fleurs roses
+            ("Lantern_Leaning",   Ground(10.6f, -12.5f),         11f, stone), // penchée, le long du chemin
+            ("Lantern_BigTree",   Ground(1.2f, 15.6f),           0f,  stone), // au pied du grand arbre
+        };
+        foreach (var s in spots)
+        {
+            var g = Group(s.name, parent);
+            g.position = s.pos;
+            g.rotation = Quaternion.Euler(s.tilt, R(0, 360), 0);
+            LocalPrim(PrimitiveType.Cylinder, "Base", g, new Vector3(0, 0.12f, 0), new Vector3(0.6f, 0.12f, 0.6f), s.m);
+            LocalPrim(PrimitiveType.Cylinder, "Post", g, new Vector3(0, 0.6f, 0), new Vector3(0.22f, 0.4f, 0.22f), s.m);
+            LocalPrim(PrimitiveType.Cube, "Platform", g, new Vector3(0, 1.05f, 0), new Vector3(0.55f, 0.1f, 0.55f), s.m);
+            LocalPrim(PrimitiveType.Cube, "FireBox", g, new Vector3(0, 1.3f, 0), new Vector3(0.38f, 0.4f, 0.38f), s.m);
+            LocalPrim(PrimitiveType.Cube, "Roof", g, new Vector3(0, 1.58f, 0), new Vector3(0.75f, 0.14f, 0.75f), s.m);
+            LocalPrim(PrimitiveType.Sphere, "Hoju", g, new Vector3(0, 1.75f, 0), Vector3.one * 0.18f, s.m);
+            Marker("Fire_" + s.name, s.pos + Vector3.up * 1.3f, 0f);
+        }
+    }
+
+    // =====================================================================
+    // Pierres runiques
+    // =====================================================================
+    static void Runes()
+    {
+        var parent = Group("Runes", root);
+        var stone = Mat("RuneStone", new Color(0.4f, 0.43f, 0.38f), 0.15f);
+        var plate = Mat("RunePlate", new Color(0.22f, 0.23f, 0.22f), 0.3f);
+        var house = new Vector3(HouseC.x, 0, HouseC.z);
+
+        void Rune(string elem, Vector3 p, Vector3 faceTo)
+        {
+            var dir = faceTo - p; dir.y = 0;
+            float yaw = Mathf.Atan2(dir.x, dir.z) * Mathf.Rad2Deg;
+            var g = Group("Rune_" + elem, parent);
+            g.position = p; g.rotation = Quaternion.Euler(0, yaw, 0);
+            LocalPrim(PrimitiveType.Cube, "Monolith", g, new Vector3(0, 1.0f, 0), new Vector3(0.95f, 2.3f, 0.55f), stone);
+            LocalPrim(PrimitiveType.Cube, "KanjiPlate", g, new Vector3(0, 1.35f, 0.29f), new Vector3(0.55f, 0.65f, 0.04f), plate);
+            Marker("Rune_" + elem, p, yaw);
+        }
+
+        Rune("Water", Ground(-24f, 4f), ShorePoint(180f, 1.2f));        // près du ponton ouest
+        Rune("Fire", Ground(6.5f, -2.8f), new Vector3(4f, 0, -6f));      // près du chemin, au sud de la maison
+        var bush = ShorePoint(-12f, 0.86f);
+        Rune("Wind", Ground(bush.x - 3.5f, bush.z - 3.8f), house);       // près du buisson rose est
+        // Terre : derrière le torii, à moitié caché ; blocs pivotants au point de visée
+        var right = Vector3.Cross(Vector3.up, ToriiFwd);
+        var rp = ToriiPos + ToriiFwd * 2.2f - right * 2.4f;
+        Rune("Earth", Ground(rp.x, rp.z), ToriiPos - ToriiFwd * 4f);
+        var view = ToriiPos - ToriiFwd * 3f;
+        var blockM = Mat("EarthBlock", new Color(0.5f, 0.48f, 0.43f), 0.15f);
+        for (int i = 0; i < 4; i++)
+        {
+            var p = view + right * (2.6f) + ToriiFwd * (i - 1.5f) * 0.9f;
+            var g = Prim(PrimitiveType.Cube, "Earth_Block_" + i, parent, Ground(p.x, p.z, 0.4f), new Vector3(0, R(0, 4) * 90f, 0),
+                Vector3.one * 0.75f, blockM);
+            Marker("Earth_Block_" + i, g.transform.position, 0f);
+        }
+    }
+
+    // =====================================================================
+    // Nénuphars et lotus
+    // =====================================================================
+    static void Pond()
+    {
+        var parent = Group("Pond", root);
+        var pad = Mat("LilyPad", new Color(0.25f, 0.45f, 0.18f), 0.4f);
+        var lotusM = Mat("LotusClosed", new Color(0.95f, 0.75f, 0.8f), 0.3f);
+        void Field(Vector3 c, Vector2 size, int count)
+        {
+            for (int i = 0; i < count; i++)
+            {
+                var p = c + new Vector3(R(-size.x, size.x), 0.03f, R(-size.y, size.y));
+                if (D(p.x, p.z) < 1.08f) continue;
+                if (Mathf.Abs(p.z) < 1.8f && p.x < -29f && p.x > -45f) continue; // libère le ponton ouest
+                float s = R(0.4f, 0.9f);
+                Prim(PrimitiveType.Cylinder, "Pad", parent, p, new Vector3(0, R(0, 360), 0), new Vector3(s, 0.01f, s), pad);
+            }
+        }
+        Field(ShorePoint(-150f, 1.25f), new Vector2(7f, 6f), 70);   // sud-ouest (premier plan de la référence)
+        Field(ShorePoint(185f, 1.3f), new Vector2(6f, 7f), 50);     // autour du ponton ouest
+        Field(ShorePoint(-25f, 1.25f), new Vector2(5f, 6f), 45);    // est
+
+        // Sept lotus fermés au bout du ponton ouest, côté sud (énigme de l'Eau)
+        var dock = ShorePoint(180f, 0.97f) + Vector3.left * 9f;
+        for (int i = 0; i < 7; i++)
+        {
+            float a = Mathf.Lerp(-150f, -30f, i / 6f) * Mathf.Deg2Rad;
+            var p = new Vector3(dock.x + Mathf.Cos(a) * 4.5f, 0.12f, dock.z + Mathf.Sin(a) * 3.5f - 1.6f);
+            Prim(PrimitiveType.Cylinder, "LotusPad_" + i, parent, new Vector3(p.x, 0.03f, p.z), Vector3.zero, new Vector3(1f, 0.01f, 1f), pad);
+            Prim(PrimitiveType.Sphere, "Lotus_" + i, parent, p, Vector3.zero, new Vector3(0.4f, 0.45f, 0.4f), lotusM);
+            Marker("Water_Lotus_" + i, p, 0f);
+        }
+    }
+
+    // =====================================================================
+    // Décor lointain : falaises boisées (gauche), montagne enneigée (centre), collines (droite)
+    // =====================================================================
+    static void Backdrop()
+    {
+        var rock = Mat("CliffRock", new Color(0.45f, 0.42f, 0.36f), 0.1f);
+        var forest = Mat("ForestFar", new Color(0.2f, 0.33f, 0.18f), 0.05f);
+        var mount = Mat("Mountain", new Color(0.38f, 0.38f, 0.42f), 0.1f);
+        var snow = Mat("Snow", new Color(0.93f, 0.94f, 0.97f), 0.4f);
+
+        // Montagne type Fuji
+        var mg = Group("Mountain", backdrop);
+        MeshObj("Mountain_Body", mg, Cone("Mountain_Body", 380f, 250f, 0f, 1f, 0f, 7), MountainPos, mount);
+        MeshObj("Mountain_Snow", mg, Cone("Mountain_Snow", 380f, 250f, 0f, 0.42f, 1.2f, 8), MountainPos, snow);
+        Marker("Mountain_Peak", MountainPos + Vector3.up * 250f, 0f);
+
+        // Falaises verticales coiffées de forêt (azimut ~20° depuis la caméra de référence)
+        var cg = Group("Cliffs", backdrop);
+        var cliffC = new Vector3(-70f, 0f, 330f);
+        for (int i = 0; i < 9; i++)
+        {
+            var p = cliffC + new Vector3(R(-60f, 50f), 0f, R(-25f, 35f));
+            float h = R(55f, 95f), w = R(22f, 40f);
+            Prim(PrimitiveType.Cube, "Cliff_" + i, cg, p + Vector3.up * h / 2f, new Vector3(0, R(0, 90), 0), new Vector3(w, h, w * R(0.7f, 1.2f)), rock);
+            Prim(PrimitiveType.Sphere, "CliffForest_" + i, cg, p + Vector3.up * h, Vector3.zero, new Vector3(w * 1.3f, w * 0.5f, w * 1.3f), forest);
+        }
+
+        // Collines boisées à droite
+        var hg = Group("Hills", backdrop);
+        for (int i = 0; i < 7; i++)
+        {
+            var p = new Vector3(250f, 0f, 270f) + new Vector3(R(-60f, 80f), 0f, R(-60f, 60f));
+            float s = R(50f, 90f);
+            Prim(PrimitiveType.Sphere, "Hill_" + i, hg, p, Vector3.zero, new Vector3(s * 1.4f, s * R(0.7f, 1.1f), s), forest);
+        }
+
+        // Rive boisée lointaine tout autour du lac (côté visible)
+        var sg = Group("FarShore", backdrop);
+        for (float az = -60f; az <= 110f; az += 6f)
+        {
+            float dist = R(300f, 380f);
+            var p = new Vector3(Mathf.Sin(az * Mathf.Deg2Rad), 0f, Mathf.Cos(az * Mathf.Deg2Rad)) * dist;
+            float s = R(35f, 60f);
+            Prim(PrimitiveType.Sphere, "Shore_" + az, sg, p, Vector3.zero, new Vector3(s * 1.6f, s * R(0.35f, 0.6f), s), forest);
+        }
+        foreach (Transform t in backdrop.GetComponentsInChildren<Transform>())
+        {
+            var c = t.GetComponent<Collider>(); if (c) UnityEngine.Object.DestroyImmediate(c);
+            t.gameObject.isStatic = true;
+        }
+    }
+
+    // =====================================================================
+    // Lumière dorée rasante et caméra de référence
+    // =====================================================================
+    static void LightAndCamera()
+    {
+        var sun = GameObject.Find("Sun");
+        if (sun)
+        {
+            // Soleil bas venant de l'ouest-nord-ouest (arrière-gauche de la vue de référence)
+            sun.transform.rotation = Quaternion.Euler(13f, 140f, 0f);
+            var l = sun.GetComponent<Light>();
+            l.color = new Color(1f, 0.78f, 0.52f);
+            l.intensity = 1.8f;
+            l.shadows = LightShadows.Soft;
+        }
+        RenderSettings.fog = true;
+        RenderSettings.fogMode = FogMode.Linear;
+        RenderSettings.fogStartDistance = 150f;
+        RenderSettings.fogEndDistance = 1400f;
+        RenderSettings.fogColor = new Color(0.74f, 0.79f, 0.84f);
+        RenderSettings.ambientMode = AmbientMode.Trilight;
+        RenderSettings.ambientSkyColor = new Color(0.55f, 0.65f, 0.8f);
+        RenderSettings.ambientEquatorColor = new Color(0.55f, 0.52f, 0.45f);
+        RenderSettings.ambientGroundColor = new Color(0.2f, 0.22f, 0.18f);
+
+        var cam = Camera.main;
+        if (cam)
+        {
+            cam.transform.position = RefCamPos;
+            cam.transform.LookAt(RefCamTarget);
+            cam.fieldOfView = 55f;
+            cam.farClipPlane = 3000f;
+            cam.nearClipPlane = 0.1f;
+        }
+        Marker("RefCamera", RefCamPos, 0f).transform.LookAt(RefCamTarget);
+    }
+
+    // =====================================================================
+    // Outils
+    // =====================================================================
+    static float R(float a, float b) => a + (float)rng.NextDouble() * (b - a);
+
+    static Transform Group(string name, Transform parent)
+    {
+        var g = new GameObject(name).transform;
+        g.SetParent(parent, false);
+        return g;
+    }
+
+    static GameObject Marker(string name, Vector3 pos, float yaw)
+    {
+        var g = new GameObject(name);
+        g.transform.SetParent(markers, false);
+        g.transform.SetPositionAndRotation(pos, Quaternion.Euler(0, yaw, 0));
+        return g;
+    }
+
+    static GameObject Prim(PrimitiveType type, string name, Transform parent, Vector3 pos, Vector3 euler, Vector3 scale, Material m)
+    {
+        var go = GameObject.CreatePrimitive(type);
+        go.name = name;
+        go.transform.SetParent(parent, false);
+        go.transform.SetPositionAndRotation(pos, Quaternion.Euler(euler));
+        go.transform.localScale = scale;
+        go.GetComponent<Renderer>().sharedMaterial = m;
+        return go;
+    }
+
+    static GameObject LocalPrim(PrimitiveType type, string name, Transform parent, Vector3 localPos, Vector3 scale, Material m)
+    {
+        var go = GameObject.CreatePrimitive(type);
+        go.name = name;
+        go.transform.SetParent(parent, false);
+        go.transform.localPosition = localPos;
+        go.transform.localScale = scale;
+        go.GetComponent<Renderer>().sharedMaterial = m;
+        return go;
+    }
+
+    static GameObject MeshObj(string name, Transform parent, Mesh mesh, Vector3 pos, Material m)
+    {
+        var go = new GameObject(name);
+        go.transform.SetParent(parent, false);
+        go.transform.position = pos;
+        go.AddComponent<MeshFilter>().sharedMesh = mesh;
+        go.AddComponent<MeshRenderer>().sharedMaterial = m;
+        go.AddComponent<MeshCollider>().sharedMesh = mesh;
+        return go;
+    }
+
+    static Material Mat(string name, Color c, float smooth)
+    {
+        if (mats.TryGetValue(name, out var cached)) return cached;
+        string path = MatDir + "/M_" + name + ".mat";
+        var m = AssetDatabase.LoadAssetAtPath<Material>(path);
+        if (!m)
+        {
+            m = new Material(Shader.Find("Universal Render Pipeline/Lit"));
+            AssetDatabase.CreateAsset(m, path);
+        }
+        m.SetColor("_BaseColor", c);
+        m.SetFloat("_Smoothness", smooth);
+        EditorUtility.SetDirty(m);
+        mats[name] = m;
+        return m;
+    }
+
+    static Mesh SaveMesh(Mesh m)
+    {
+        string path = MeshDir + "/" + m.name + ".asset";
+        var existing = AssetDatabase.LoadAssetAtPath<Mesh>(path);
+        if (existing)
+        {
+            existing.Clear();
+            EditorUtility.CopySerialized(m, existing);
+            EditorUtility.SetDirty(existing);
+            return existing;
+        }
+        AssetDatabase.CreateAsset(m, path);
+        return m;
+    }
+
+    /// <summary>Toit à quatre pans (irimoya simplifié) avec débord : base w × d, hauteur h, faîtage.</summary>
+    static Mesh HipRoof(string name, float w, float d, float h, float thickness)
+    {
+        float hw = w / 2f, hd = d / 2f, ridge = Mathf.Max(w - d, 0.5f) / 2f;
+        Vector3 b0 = new Vector3(-hw, 0, -hd), b1 = new Vector3(hw, 0, -hd), b2 = new Vector3(hw, 0, hd), b3 = new Vector3(-hw, 0, hd);
+        Vector3 r0 = new Vector3(-ridge, h, 0), r1 = new Vector3(ridge, h, 0);
+        var v = new List<Vector3>(); var t = new List<int>();
+        void Tri(Vector3 a, Vector3 b, Vector3 c) { int i = v.Count; v.Add(a); v.Add(b); v.Add(c); t.AddRange(new[] { i, i + 1, i + 2 }); }
+        void Quad(Vector3 a, Vector3 b, Vector3 c, Vector3 e) { Tri(a, b, c); Tri(a, c, e); }
+        Quad(b0, r0, r1, b1);           // pan sud
+        Quad(b2, r1, r0, b3);           // pan nord
+        Tri(b1, r1, b2);                // croupe est
+        Tri(b3, r0, b0);                // croupe ouest
+        var dn = Vector3.down * thickness;
+        Quad(b0 + dn, b1 + dn, b2 + dn, b3 + dn); // dessous
+        Quad(b0, b1, b1 + dn, b0 + dn); Quad(b1, b2, b2 + dn, b1 + dn); Quad(b2, b3, b3 + dn, b2 + dn); Quad(b3, b0, b0 + dn, b3 + dn);
+        var m = new Mesh { name = name };
+        m.SetVertices(v); m.SetTriangles(t, 0);
+        m.RecalculateNormals(); m.RecalculateBounds();
+        return SaveMesh(m);
+    }
+
+    /// <summary>Montagne conique bruitée ; rStart..rEnd en fraction du rayon (pour la calotte neigeuse).</summary>
+    static Mesh Cone(string name, float radius, float height, float rStart, float rEnd, float lift, int seed)
+    {
+        const int seg = 64, rings = 24;
+        var v = new List<Vector3>(); var t = new List<int>();
+        for (int r = 0; r <= rings; r++)
+        {
+            float f = Mathf.Lerp(rStart, rEnd, r / (float)rings);
+            for (int s = 0; s <= seg; s++)
+            {
+                float a = s / (float)seg * Mathf.PI * 2f;
+                float n = Mathf.PerlinNoise(Mathf.Cos(a) * 2f + 5f, Mathf.Sin(a) * 2f + f * 6f);
+                float ridges = 0.06f * Mathf.Sin(a * 13f + f * 4f) * f;
+                float rr = radius * f * (1f + 0.12f * (n - 0.5f) + ridges);
+                // Profil concave type stratovolcan, plateau sommital étroit
+                float y = height * Mathf.Pow(1f - Mathf.Clamp01(f), 1.6f) + lift;
+                if (f < 0.04f) y = height * Mathf.Pow(1f - 0.04f, 1.6f) + lift;
+                // Bord de la calotte neigeuse irrégulier
+                if (lift > 0f && r == rings) y -= 18f * Mathf.PerlinNoise(a * 3f + seed, 1f);
+                v.Add(new Vector3(Mathf.Cos(a) * rr, y, Mathf.Sin(a) * rr));
+            }
+        }
+        for (int r = 0; r < rings; r++)
+            for (int s = 0; s < seg; s++)
+            {
+                int a = r * (seg + 1) + s, b = a + 1, c = a + seg + 1, d = c + 1;
+                t.AddRange(new[] { a, b, c, b, d, c });
+            }
+        var m = new Mesh { name = name };
+        m.SetVertices(v); m.SetTriangles(t, 0);
+        m.RecalculateNormals(); m.RecalculateBounds();
+        return SaveMesh(m);
+    }
+
+    static void EnsureFolder(string path)
+    {
+        if (AssetDatabase.IsValidFolder(path)) return;
+        var parent = System.IO.Path.GetDirectoryName(path).Replace('\\', '/');
+        EnsureFolder(parent);
+        AssetDatabase.CreateFolder(parent, System.IO.Path.GetFileName(path));
+    }
+}
