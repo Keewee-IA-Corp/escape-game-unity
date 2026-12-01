@@ -379,9 +379,10 @@ public static class DressIsland
 
         RenderSettings.fog = true;
         RenderSettings.fogMode = FogMode.Linear;
-        RenderSettings.fogStartDistance = 120f;
-        RenderSettings.fogEndDistance = 1500f;
-        RenderSettings.fogColor = new Color(0.72f, 0.76f, 0.8f);
+        // Perspective atmosphérique : le lointain s'éclaircit et bleuit (référence)
+        RenderSettings.fogStartDistance = 70f;
+        RenderSettings.fogEndDistance = 1300f;
+        RenderSettings.fogColor = new Color(0.72f, 0.78f, 0.86f);
     }
 
     // =====================================================================
