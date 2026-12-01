@@ -1,0 +1,129 @@
+using System;
+using System.IO;
+using System.Linq;
+using UnityEditor;
+using UnityEditor.Build.Reporting;
+using UnityEngine;
+
+namespace KiriNoShima.EditorTools
+{
+    /// <summary>
+    /// Builds du jeu.
+    /// - Menu « Build > WebGL (GitHub Pages) » dans l'éditeur.
+    /// - En ligne de commande :
+    ///   Unity -batchmode -quit -projectPath . -buildTarget WebGL -executeMethod KiriNoShima.EditorTools.BuildScript.BuildWebGL -logFile Builds/build.log
+    ///   (l'alias global <c>BuildScript.BuildWebGL</c> existe aussi, voir la classe en bas du fichier).
+    /// Le build WebGL est écrit dans Builds/WebGL/ ; le script tools/deploy-webgl.* le publie sur la branche gh-pages.
+    /// </summary>
+    public static class BuildScript
+    {
+        public const string WebGLOutput = "Builds/WebGL";
+        public const string WindowsOutput = "Builds/Windows";
+        public const string WebGLTemplate = "PROJECT:KiriNoShima";
+
+        [MenuItem("Build/WebGL (GitHub Pages)", priority = 1)]
+        public static void BuildWebGLMenu() => BuildWebGL();
+
+        [MenuItem("Build/Windows (64 bits)", priority = 2)]
+        public static void BuildWindowsMenu() => BuildWindows();
+
+        [MenuItem("Build/Appliquer les réglages WebGL", priority = 20)]
+        public static void ApplyWebGLSettingsMenu()
+        {
+            ApplyWebGLSettings();
+            Debug.Log("[BuildScript] Réglages WebGL appliqués.");
+        }
+
+        /// <summary>
+        /// Réglages Player compatibles GitHub Pages : Gzip + Decompression Fallback
+        /// (GitHub Pages n'envoie pas l'en-tête Content-Encoding attendu par Unity).
+        /// </summary>
+        public static void ApplyWebGLSettings()
+        {
+            PlayerSettings.companyName = "Keewee IA Corp";
+            PlayerSettings.productName = "Kiri no Shima";
+
+            PlayerSettings.WebGL.compressionFormat = WebGLCompressionFormat.Gzip;
+            PlayerSettings.WebGL.decompressionFallback = true;
+            PlayerSettings.WebGL.dataCaching = true;
+            PlayerSettings.WebGL.nameFilesAsHashes = false;
+            PlayerSettings.WebGL.template = WebGLTemplate;
+            PlayerSettings.WebGL.exceptionSupport = WebGLExceptionSupport.ExplicitlyThrownExceptionsOnly;
+            PlayerSettings.WebGL.showDiagnostics = false;
+
+            // Le jeu continue de tourner si l'onglet perd le focus (évite les gels pendant les tests).
+            PlayerSettings.runInBackground = true;
+            AssetDatabase.SaveAssets();
+        }
+
+        /// <summary>Point d'entrée en ligne de commande et du menu. Quitte avec le code 1 en cas d'échec (batchmode).</summary>
+        public static bool BuildWebGL()
+        {
+            ApplyWebGLSettings();
+            return Build(BuildTarget.WebGL, WebGLOutput, WebGLOutput);
+        }
+
+        /// <summary>Build Windows (utilisé pour la release GitHub).</summary>
+        public static bool BuildWindows()
+        {
+            return Build(BuildTarget.StandaloneWindows64, WindowsOutput,
+                Path.Combine(WindowsOutput, "KiriNoShima.exe"));
+        }
+
+        private static bool Build(BuildTarget target, string folder, string locationPath)
+        {
+            string[] scenes = EditorBuildSettings.scenes
+                .Where(s => s.enabled && !string.IsNullOrEmpty(s.path))
+                .Select(s => s.path)
+                .ToArray();
+
+            if (scenes.Length == 0)
+            {
+                Fail("Aucune scène activée dans les Build Settings.");
+                return false;
+            }
+
+            // On repart d'un dossier propre pour ne pas publier de vieux fichiers.
+            if (Directory.Exists(folder)) Directory.Delete(folder, true);
+            Directory.CreateDirectory(folder);
+
+            var options = new BuildPlayerOptions
+            {
+                scenes = scenes,
+                locationPathName = locationPath,
+                target = target,
+                options = BuildOptions.None
+            };
+
+            Debug.Log($"[BuildScript] Build {target} → {locationPath} ({scenes.Length} scènes)");
+            BuildReport report = BuildPipeline.BuildPlayer(options);
+            BuildSummary summary = report.summary;
+
+            if (summary.result != BuildResult.Succeeded)
+            {
+                Fail($"Build {target} échoué : {summary.result}, {summary.totalErrors} erreur(s).");
+                return false;
+            }
+
+            Debug.Log($"[BuildScript] Build {target} réussi en {summary.totalTime.TotalSeconds:F0} s, " +
+                      $"{summary.totalSize / (1024f * 1024f):F1} Mo.");
+            return true;
+        }
+
+        private static void Fail(string message)
+        {
+            Debug.LogError("[BuildScript] " + message);
+            if (Application.isBatchMode) EditorApplication.Exit(1);
+        }
+    }
+}
+
+/// <summary>
+/// Alias sans namespace pour pouvoir appeler <c>-executeMethod BuildScript.BuildWebGL</c>
+/// comme indiqué dans la documentation du projet.
+/// </summary>
+public static class BuildScript
+{
+    public static void BuildWebGL() => KiriNoShima.EditorTools.BuildScript.BuildWebGL();
+    public static void BuildWindows() => KiriNoShima.EditorTools.BuildScript.BuildWindows();
+}

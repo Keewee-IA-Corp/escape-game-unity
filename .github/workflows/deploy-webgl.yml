@@ -1,0 +1,53 @@
+# Déploiement automatique WebGL avec GameCI — OPTIONNEL, désactivé par défaut.
+# Déclenchement manuel uniquement (onglet Actions > « Deploy WebGL » > Run workflow).
+#
+# Secrets à renseigner soi-même dans GitHub (Settings > Secrets and variables > Actions) :
+#   UNITY_LICENSE  (contenu du fichier .ulf, licence Personal)  — ou UNITY_SERIAL (licence Pro)
+#   UNITY_EMAIL
+#   UNITY_PASSWORD
+# Le workflow refuse de tourner tant que la variable de dépôt ENABLE_GAMECI ne vaut pas "true".
+name: Deploy WebGL (GameCI)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-deploy:
+    if: ${{ vars.ENABLE_GAMECI == 'true' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: true
+
+      - uses: actions/cache@v4
+        with:
+          path: Library
+          key: Library-WebGL-${{ hashFiles('Assets/**', 'Packages/**', 'ProjectSettings/**') }}
+          restore-keys: Library-WebGL-
+
+      - uses: game-ci/unity-builder@v4
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_SERIAL: ${{ secrets.UNITY_SERIAL }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        with:
+          unityVersion: 6000.6.11f1
+          targetPlatform: WebGL
+          buildMethod: BuildScript.BuildWebGL
+
+      - name: Ajouter .nojekyll et désactiver LFS
+        run: |
+          sudo touch Builds/WebGL/.nojekyll
+          printf '* -filter -diff -merge text=auto\n' | sudo tee Builds/WebGL/.gitattributes
+
+      - uses: peaceiris/actions-gh-pages@v4
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_branch: gh-pages
+          publish_dir: Builds/WebGL
+          enable_jekyll: false

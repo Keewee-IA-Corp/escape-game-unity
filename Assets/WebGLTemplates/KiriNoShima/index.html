@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8">
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+    <meta name="viewport" content="width=device-width, height=device-height, initial-scale=1.0, user-scalable=no, shrink-to-fit=yes">
+    <title>{{{ PRODUCT_NAME }}} — 霧の島</title>
+    <link rel="stylesheet" href="TemplateData/style.css">
+#if SHOW_DIAGNOSTICS
+    <link rel="stylesheet" href="<<<TemplateData/diagnostics.css>>>">
+    <script src="<<<TemplateData/diagnostics.js>>>"></script>
+#endif
+#if DEVELOPMENT_PLAYER
+    <script src="<<<TemplateData/profiler.js>>>"></script>
+#endif
+  </head>
+  <body>
+    <div id="game">
+      <canvas id="unity-canvas" tabindex="-1"></canvas>
+
+      <!-- Écran de chargement -->
+      <div id="loading">
+        <div class="mist"></div>
+        <div class="logo">
+          <div class="kanji">霧の島</div>
+          <div class="title">Kiri no Shima</div>
+          <div class="subtitle">L'Île du Brouillard</div>
+        </div>
+        <div class="bar"><div class="bar-fill" id="bar-fill"></div></div>
+        <div class="bar-label" id="bar-label">Le brouillard se lève… 0 %</div>
+      </div>
+
+      <!-- Invitation à cliquer (capture de la souris) -->
+      <div id="click-to-play" class="hidden">
+        <div class="logo small">
+          <div class="kanji">霧の島</div>
+          <div class="title">Kiri no Shima</div>
+        </div>
+        <div class="cta">Cliquez pour jouer</div>
+        <div class="controls">
+          <div><b>ZQSD / WASD / flèches</b> se déplacer</div>
+          <div><b>Souris</b> regarder · <b>E</b> interagir</div>
+          <div><b>Tab / J</b> carnet · <b>H</b> indice · <b>Échap</b> pause</div>
+          <div class="mobile-only">Sur mobile : joystick à gauche, glisser à droite pour regarder</div>
+        </div>
+      </div>
+
+      <div id="warning"></div>
+      <button id="fullscreen" title="Plein écran" aria-label="Plein écran">⛶</button>
+    </div>
+
+    <script>
+      var canvas = document.querySelector("#unity-canvas");
+      var isMobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
+      if (isMobile) document.body.classList.add("is-mobile");
+
+      // Messages non bloquants (et erreurs permanentes) au-dessus du jeu.
+      function unityShowBanner(msg, type) {
+        var banner = document.querySelector("#warning");
+        var div = document.createElement("div");
+        div.textContent = msg;
+        div.className = type === "error" ? "banner error" : "banner";
+        banner.appendChild(div);
+        if (type !== "error") setTimeout(function () { banner.removeChild(div); }, 5000);
+      }
+
+      var buildUrl = "Build";
+      var loaderUrl = buildUrl + "/{{{ LOADER_FILENAME }}}";
+      var config = {
+        arguments: [],
+#if PROGRESSIVE_ASSET_LOADING
+        primaryDataUrls: {{{ JSON.stringify(PRIMARY_DATA_FILES) }}},
+        secondaryDataUrls: {{{ JSON.stringify(SECONDARY_DATA_FILES) }}},
+#else
+        dataUrl: buildUrl + "/{{{ DATA_FILENAME }}}",
+#endif
+        frameworkUrl: buildUrl + "/{{{ FRAMEWORK_FILENAME }}}",
+#if USE_WASM
+        codeUrl: buildUrl + "/{{{ CODE_FILENAME }}}",
+#endif
+#if SYMBOLS_FILENAME
+        symbolsUrl: buildUrl + "/{{{ SYMBOLS_FILENAME }}}",
+#endif
+        streamingAssetsUrl: "StreamingAssets",
+        fullscreenElementID: "game",
+        companyName: {{{ JSON.stringify(COMPANY_NAME) }}},
+        productName: {{{ JSON.stringify(PRODUCT_NAME) }}},
+        productVersion: {{{ JSON.stringify(PRODUCT_VERSION) }}},
+        showBanner: unityShowBanner,
+      };
+      // Sur mobile, on limite la résolution pour garder un bon framerate.
+      if (isMobile) config.devicePixelRatio = Math.min(window.devicePixelRatio || 1, 1.5);
+
+      var loading = document.querySelector("#loading");
+      var barFill = document.querySelector("#bar-fill");
+      var barLabel = document.querySelector("#bar-label");
+      var clickToPlay = document.querySelector("#click-to-play");
+
+      var script = document.createElement("script");
+      script.src = loaderUrl;
+      script.onload = function () {
+        createUnityInstance(canvas, config, function (progress) {
+          var pct = Math.round(progress * 100);
+          barFill.style.width = pct + "%";
+          barLabel.textContent = "Le brouillard se lève… " + pct + " %";
+        }).then(function (unityInstance) {
+          loading.classList.add("hidden");
+          clickToPlay.classList.remove("hidden");
+
+          // Le clic donne le focus au canvas ; le jeu demande alors le Pointer Lock.
+          clickToPlay.addEventListener("click", function () {
+            clickToPlay.classList.add("hidden");
+            canvas.focus();
+          });
+          clickToPlay.addEventListener("touchend", function () {
+            clickToPlay.classList.add("hidden");
+            canvas.focus();
+          });
+
+          document.querySelector("#fullscreen").onclick = function () {
+            unityInstance.SetFullscreen(1);
+          };
+#if SHOW_DIAGNOSTICS
+          var icon = document.createElement("button");
+          icon.id = "diagnostics"; icon.textContent = "diag";
+          icon.onclick = function () { unityDiagnostics.openDiagnosticsDiv(unityInstance.GetMetricsInfo); };
+          document.querySelector("#game").appendChild(icon);
+#endif
+        }).catch(function (message) {
+          unityShowBanner(String(message), "error");
+        });
+      };
+      document.body.appendChild(script);
+    </script>
+  </body>
+</html>

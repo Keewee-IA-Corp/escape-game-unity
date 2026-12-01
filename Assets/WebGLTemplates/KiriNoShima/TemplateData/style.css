@@ -1,0 +1,65 @@
+/* Template WebGL « Kiri no Shima » : plein écran, fond sombre, ambiance brume et or. */
+html, body {
+  margin: 0; padding: 0; width: 100%; height: 100%;
+  overflow: hidden; background: #0b0f14; color: #e9e2d0;
+  font-family: "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif JP", Georgia, serif;
+  -webkit-user-select: none; user-select: none; touch-action: none;
+}
+#game { position: fixed; inset: 0; background: #0b0f14; }
+#unity-canvas { width: 100%; height: 100%; display: block; background: #0b0f14; outline: none; }
+.hidden { display: none !important; }
+
+/* --- Chargement --- */
+#loading {
+  position: absolute; inset: 0; display: flex; flex-direction: column;
+  align-items: center; justify-content: center; gap: 28px;
+  background: radial-gradient(ellipse at 50% 40%, #1f2a33 0%, #0b0f14 70%);
+}
+#loading .mist {
+  position: absolute; inset: 0; pointer-events: none; opacity: .35;
+  background:
+    radial-gradient(ellipse 60% 18% at 30% 65%, rgba(220,225,230,.35), transparent 70%),
+    radial-gradient(ellipse 55% 15% at 70% 72%, rgba(220,225,230,.28), transparent 70%);
+  animation: drift 14s ease-in-out infinite alternate;
+}
+@keyframes drift { from { transform: translateX(-4%); } to { transform: translateX(4%); } }
+
+.logo { text-align: center; position: relative; }
+.logo .kanji { font-size: 64px; letter-spacing: 8px; color: #f1e6c8; text-shadow: 0 0 24px rgba(240,200,120,.35); }
+.logo .title { font-size: 28px; letter-spacing: 6px; margin-top: 6px; color: #d8b56a; }
+.logo .subtitle { font-size: 15px; letter-spacing: 3px; margin-top: 4px; color: #9aa7b0; font-style: italic; }
+.logo.small .kanji { font-size: 48px; }
+.logo.small .title { font-size: 22px; }
+
+.bar { width: min(420px, 70vw); height: 4px; background: rgba(255,255,255,.1); border-radius: 2px; overflow: hidden; position: relative; }
+.bar-fill { height: 100%; width: 0; background: linear-gradient(90deg, #c9504a, #e8a87c, #f3d27a); transition: width .2s ease-out; }
+.bar-label { font-size: 13px; color: #8d99a3; letter-spacing: 1px; position: relative; }
+
+/* --- Cliquez pour jouer --- */
+#click-to-play {
+  position: absolute; inset: 0; display: flex; flex-direction: column;
+  align-items: center; justify-content: center; gap: 26px; cursor: pointer;
+  background: rgba(8,11,15,.72); backdrop-filter: blur(2px);
+}
+#click-to-play .cta {
+  font-size: 22px; letter-spacing: 4px; color: #f3d27a; padding: 12px 28px;
+  border: 1px solid rgba(243,210,122,.5); border-radius: 2px;
+  animation: pulse 2.4s ease-in-out infinite;
+}
+@keyframes pulse { 50% { opacity: .55; } }
+#click-to-play .controls { font-size: 14px; line-height: 1.9; color: #b9c2c9; text-align: center; font-family: system-ui, sans-serif; }
+#click-to-play .controls b { color: #e9e2d0; font-weight: 600; }
+.mobile-only { display: none; }
+.is-mobile .mobile-only { display: block; }
+
+/* --- Divers --- */
+#fullscreen {
+  position: absolute; right: 12px; bottom: 12px; width: 38px; height: 38px;
+  border: 1px solid rgba(255,255,255,.25); border-radius: 4px;
+  background: rgba(11,15,20,.5); color: #e9e2d0; font-size: 20px; cursor: pointer;
+}
+#fullscreen:hover { background: rgba(60,70,80,.7); }
+#warning { position: absolute; top: 10px; left: 50%; transform: translateX(-50%); width: min(90%, 700px); }
+.banner { background: rgba(240,200,90,.9); color: #222; padding: 10px; margin-bottom: 6px; border-radius: 3px; font-family: system-ui, sans-serif; }
+.banner.error { background: #b3261e; color: #fff; }
+#diagnostics { position: absolute; left: 12px; bottom: 12px; }
