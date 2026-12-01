@@ -52,3 +52,9 @@
 *.ttf  filter=lfs diff=lfs merge=lfs -text
 *.otf  filter=lfs diff=lfs merge=lfs -text
 *.zip  filter=lfs diff=lfs merge=lfs -text
+
+# Exceptions : fichiers Unity toujours binaires, même en mode Force Text
+**/LightingData.asset binary
+**/*TerrainData.asset binary
+*.terrainlayer text eol=lf merge=unityyamlmerge
+*.lighting     text eol=lf merge=unityyamlmerge
