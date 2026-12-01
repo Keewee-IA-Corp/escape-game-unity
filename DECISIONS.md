@@ -14,4 +14,4 @@
 | 10 | 2026-12-01 | `tools/deploy-webgl.ps1` délègue à `deploy-webgl.sh` via le Bash de Git for Windows | Une seule logique de déploiement à maintenir. |
 | 11 | 2026-12-01 | Build lancé **dans l'éditeur ouvert** quand il y en a un (`script run --detach`) | Unity refuse d'ouvrir le même projet deux fois en batchmode. |
 | 12 | 2026-12-01 | Image du README dans `docs/media/` (LFS) | `Screenshots/` sert aux captures de travail et n'est pas versionné. |
-| 13 | 2026-12-01 | WebGL n'utilise que le niveau de qualité « Mobile » (Forward) ; « PC » (Forward+) exclu pour WebGL | Sinon URP retire toutes les variantes ForwardLit en WebGL (objets invisibles). Un profil « WebGL » dédié sera créé en phase 4. |
+| 13 | 2026-12-01 | `BuildScript.BuildWebGL()` bascule la plateforme active sur WebGL **avant** le build | URP ne recalcule le shader prefiltering que pour la plateforme active ; sinon `Mobile_RPAsset` reste périmé et toutes les variantes ForwardLit sont retirées (objets invisibles). Un profil « WebGL » dédié sera créé en phase 4. |

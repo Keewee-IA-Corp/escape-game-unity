@@ -59,6 +59,12 @@ namespace KiriNoShima.EditorTools
         /// <summary>Point d'entrée en ligne de commande et du menu. Quitte avec le code 1 en cas d'échec (batchmode).</summary>
         public static bool BuildWebGL()
         {
+            // IMPORTANT : basculer sur WebGL AVANT le build. URP recalcule le « shader prefiltering »
+            // des RP assets de la plateforme active ; sans bascule préalable, celui du niveau « Mobile »
+            // (utilisé par WebGL) reste périmé et toutes les variantes ForwardLit sont retirées
+            // (objets opaques invisibles dans le navigateur). Voir NOTES.md, phase 1.
+            if (EditorUserBuildSettings.activeBuildTarget != BuildTarget.WebGL)
+                EditorUserBuildSettings.SwitchActiveBuildTarget(BuildTargetGroup.WebGL, BuildTarget.WebGL);
             ApplyWebGLSettings();
             return Build(BuildTarget.WebGL, WebGLOutput, WebGLOutput);
         }
