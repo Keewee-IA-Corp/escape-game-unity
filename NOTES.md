@@ -62,3 +62,11 @@ tools/deploy-webgl.sh [--skip-build] [--no-push]
 - **Terrain en WebGL** : avec 4 couches × (couleur + normale + masque), le shader `Terrain/Lit` dépasse les 16 unités de texture de WebGL (« GLSL link error … exceeds MAX_TEXTURE_IMAGE_UNITS(16) », visible seulement dans la console du navigateur). Correctif : couches sans masque (8 textures).
 - **Mesure des FPS dans le navigateur impossible via l'extension Chrome** : l'onglet d'automatisation est limité à 1 image/s par Chrome (vérifié : `requestAnimationFrame` à 1,0/s même sur example.com). Mesurer à la main avec `?fps` dans l'adresse ou la touche F3.
 - Taille du build WebGL : 74 Mo → 32 Mo (Crunch, normales/masques en 512, maillages compressés, sans écran de démarrage). Données 22 Mo, wasm 10,5 Mo.
+
+## Phase 5 — Brouillard et boucle de jeu
+- Chaîne complète : `bash AgentScripts/Rebuild.sh <capture>` = BuildIsland → DressIsland → DressTrees → DressBackdrop → DressProps → CompressMeshes → BuildPlayer → **BuildGameplay** → **BakeLighting**. La cuisson est en dernier pour que la sonde de réflexion voie la scène finale (sans le décor lointain, calque 8 « Backdrop »).
+- Le brouillard n'existe qu'à l'exécution (le `FogController` place et met à l'échelle l'anneau) : vérifier en Play mode (`AgentScripts/LoopStates.cs` pour placer le joueur et éveiller les runes entre deux captures).
+- Générateurs rejouables : `BuildGameplay` doit retirer ses propres ajouts sous les runes (« Kanji », « Glow », « Beam ») — sinon un ancien kanji 水 se superposait au nouveau (vu sur la rune du Feu).
+- Le faisceau de 0,1 m était invisible en plein jour : 0,22 m et matériau additif en intensité HDR (3×) pour que le bloom le fasse rayonner.
+- Dans `script eval`, ne pas nommer une fonction locale `Wait` (conflit avec l'outil `Wait.Until`).
+- Résultats de `TestLoop` : palier 0 (marge 22 m, décor caché, 4 sceaux) → après 水 : palier 1, marge 44 m, falaises visibles, sceau de l'Eau brisé → après les 4 : palier 4, tout le décor visible, porte descellée puis ouverte → réinitialisation → brouillard forcé au minimum, joueur au bout du ponton : ramené au point sûr (1 événement).

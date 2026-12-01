@@ -18,7 +18,7 @@ namespace KiriNoShima.Core
         private void Update()
         {
             var input = GameInput.Instance;
-            if (input == null) return;
+            if (input == null || DebugMenu.IsOpen) { wasLocked = false; return; }
             bool touch = input.LastDevice == InputDeviceKind.Touch || Application.isMobilePlatform;
             bool locked = Cursor.lockState == CursorLockMode.Locked;
 

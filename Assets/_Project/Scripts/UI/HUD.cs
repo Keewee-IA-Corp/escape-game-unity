@@ -22,6 +22,8 @@ namespace KiriNoShima.UI
         private Image ringImage;
         private TextMeshProUGUI prompt, message, inspectTitle, inspectBody, inspectHint, pauseText;
         private CanvasGroup messageGroup, inspectGroup, pauseGroup, reticleGroup;
+        private Image fade;
+        private float fadeFrom, fadeTo, fadeTime, fadeDuration;
         private float messageUntil;
         private bool inspecting;
 
@@ -42,6 +44,7 @@ namespace KiriNoShima.UI
             EventBus.Subscribe<ShowMessageEvent>(OnMessage);
             EventBus.Subscribe<InspectionEvent>(OnInspection);
             EventBus.Subscribe<PauseChangedEvent>(OnPause);
+            EventBus.Subscribe<ScreenFadeEvent>(OnFade);
         }
 
         private void OnDisable()
@@ -49,11 +52,17 @@ namespace KiriNoShima.UI
             EventBus.Unsubscribe<ShowMessageEvent>(OnMessage);
             EventBus.Unsubscribe<InspectionEvent>(OnInspection);
             EventBus.Unsubscribe<PauseChangedEvent>(OnPause);
+            EventBus.Unsubscribe<ScreenFadeEvent>(OnFade);
         }
 
         private void Update()
         {
             UpdateFps();
+            if (fadeTime < fadeDuration)
+            {
+                fadeTime += Time.unscaledDeltaTime;
+                var c = fade.color; c.a = Mathf.Lerp(fadeFrom, fadeTo, Mathf.SmoothStep(0, 1, fadeTime / fadeDuration)); fade.color = c;
+            }
             string p = interactor != null ? interactor.PromptText : null;
             bool hasTarget = !string.IsNullOrEmpty(p);
             prompt.text = hasTarget ? p : "";
@@ -105,6 +114,13 @@ namespace KiriNoShima.UI
         }
 
         private void OnPause(PauseChangedEvent e) { }
+
+        private void OnFade(ScreenFadeEvent e)
+        {
+            fadeFrom = fade.color.a; fadeTo = e.Alpha;
+            fade.color = new Color(e.Color.r, e.Color.g, e.Color.b, fadeFrom);
+            fadeTime = 0f; fadeDuration = Mathf.Max(0.01f, e.Duration);
+        }
 
         private static string InspectHint()
         {
@@ -180,6 +196,11 @@ namespace KiriNoShima.UI
             pauseGroup = pause.gameObject.AddComponent<CanvasGroup>();
             pauseGroup.alpha = 0f; pauseGroup.blocksRaycasts = false;
             pauseText = Text("Text", pause, Vector2.zero, new Vector2(1500, 500), 34, Ink, TextAlignmentOptions.Center);
+
+            // Fondu plein écran (au-dessus de tout le reste du HUD)
+            var fadeRt = ImageRect("Fade", root, Vector2.zero, Vector2.zero, null, new Color(1, 1, 1, 0));
+            fadeRt.anchorMin = Vector2.zero; fadeRt.anchorMax = Vector2.one; fadeRt.sizeDelta = Vector2.zero;
+            fade = fadeRt.GetComponent<Image>();
 
             fpsText = Text("Fps", root, new Vector2(20, -20), new Vector2(400, 40), 24, new Color(0.7f, 1f, 0.7f), TextAlignmentOptions.TopLeft, top: true);
             var fr = fpsText.rectTransform; fr.anchorMin = fr.anchorMax = new Vector2(0f, 1f); fr.pivot = new Vector2(0f, 1f);

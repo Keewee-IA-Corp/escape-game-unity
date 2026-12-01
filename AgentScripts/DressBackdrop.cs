@@ -47,6 +47,8 @@ public static class DressBackdrop
         Cliffs(root, new Vector3(-70f, 0f, 330f));
         Hills(root);
         FarShore(root);
+        SetBackdropLayer();
+        foreach (var t in root.GetComponentsInChildren<Transform>(true)) t.gameObject.layer = 8;
         foreach (var r in root.GetComponentsInChildren<MeshRenderer>())
         {
             r.gameObject.isStatic = true;
@@ -164,6 +166,15 @@ public static class DressBackdrop
         m.SetVertices(v); m.SetNormals(n); m.SetUVs(0, uv); m.SetTriangles(tri, 0); m.RecalculateBounds();
         AssetDatabase.AddObjectToAsset(m, bank);
         Place("Crest", parent, m, Vector3.zero, new[] { treeCards });
+    }
+
+    /// <summary>Nomme le calque 8 « Backdrop » (décor lointain, exclu des reflets).</summary>
+    static void SetBackdropLayer()
+    {
+        var tm = new SerializedObject(AssetDatabase.LoadAllAssetsAtPath("ProjectSettings/TagManager.asset")[0]);
+        var layers = tm.FindProperty("layers");
+        layers.GetArrayElementAtIndex(8).stringValue = "Backdrop";
+        tm.ApplyModifiedPropertiesWithoutUndo();
     }
 
     // ---------------------------------------------------------------- outils

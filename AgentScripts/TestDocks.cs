@@ -20,7 +20,7 @@ var inland = start + (start - boat).normalized * 3f;
 var p = await Walk(inland, boat, 6f);
 string r = $"passerelle SE: arrivée ({p.x:F1},{p.y:F2},{p.z:F1}), distance au bout = {Vector2.Distance(new Vector2(p.x, p.z), new Vector2(boat.x, boat.z)):F1} m (bout à ~3 m de la barque)\n";
 var dock = GameObject.Find("Island_Blockout/Docks/Dock_South").transform.position;
-var land = new Vector3(dock.x * 0.6f, 0, dock.z * 0.6f);
+var toCenter = new Vector3(-dock.x, 0, -dock.z).normalized; var land = new Vector3(dock.x, 0, dock.z) + toCenter * 5.5f;   // juste devant la plate-forme, côté rive
 p = await Walk(land, dock, 4f);
 r += $"plate-forme sud: arrivée ({p.x:F1},{p.y:F2},{p.z:F1}), centre ({dock.x:F1},{dock.z:F1})";
 st.editorInputBehaviorInPlayMode = old;

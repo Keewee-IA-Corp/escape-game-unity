@@ -85,10 +85,10 @@ Conséquences pour le blockout : orientation monde **+Z = nord**, île ~60 × 40
 - [x] Volume URP : Bloom, Color Adjustments, Vignette légère (DoF selon décision 7). Profil qualité « WebGL ».
 - [x] 2–3 boucles capture → correction vs référence.
 
-### Phase 5 — Brouillard et boucle de jeu
-- [ ] `FogController` (fog URP + anneau de plans à shader de brouillard animé), avance lente, recul par rune, révélation falaises → forêt → montagne.
-- [ ] Retour doux au dernier point sûr si le joueur entre dans le brouillard.
-- [ ] `GameManager`, `GameState`, `EventBus`, `RuneStone`, `DoorSeal`, `MainDoor`. Debug F1.
+### Phase 5 — Brouillard et boucle de jeu ✅ (2026-12-01)
+- [x] `FogController` (fog URP + anneau de plans à shader de brouillard animé), avance lente, recul par rune, révélation falaises → forêt → montagne.
+- [x] Retour doux au dernier point sûr si le joueur entre dans le brouillard.
+- [x] `GameManager`, `GameState`, `EventBus`, `RuneStone`, `DoorSeal`, `MainDoor`. Debug F1.
 
 ### Phase 6 — Énigmes des runes (testées une par une en Play mode)
 - [ ] `PuzzleConfig` (ScriptableObject) + option codes aléatoires cohérents ; `PuzzleBase`.

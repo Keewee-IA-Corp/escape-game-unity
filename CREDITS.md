@@ -13,6 +13,7 @@ Chaque asset externe est listé ici avec sa source, son auteur et sa licence.
 | Asset | Source | Auteur | Licence | Utilisé pour |
 |---|---|---|---|---|
 | Police LiberationSans (TMP Essential Resources) | Package Unity uGUI / TextMeshPro | Red Hat / Ascender | SIL Open Font License 1.1 (`Assets/TextMesh Pro/Fonts/LiberationSans - OFL.txt`) | Texte de l'interface |
+| Noto Serif JP (Bold, sous-ensemble JP) | [notofonts/noto-cjk](https://github.com/notofonts/noto-cjk) | Google, Adobe | SIL Open Font License 1.1 (`Assets/_Project/Art/Fonts/NotoSerifJP-OFL.txt`) | Kanji des runes, des sceaux et de l'interface |
 | Forest Ground 04 (`forest_ground_04`) | [Poly Haven](https://polyhaven.com/a/forest_ground_04) | Rob Tuytel, Rico Cilliers | CC0 | Sol du sous-bois (terrain) |
 | Mossy Rock (`mossy_rock`) | [Poly Haven](https://polyhaven.com/a/mossy_rock) | Rob Tuytel | CC0 | Pentes rocheuses, lanterne moussue, runes, forêt lointaine |
 | Rock Surface (`rock_surface`) | [Poly Haven](https://polyhaven.com/a/rock_surface) | Amal Kumar | CC0 | Pierres du chemin, montagne, falaises |

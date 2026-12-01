@@ -17,6 +17,54 @@ namespace KiriNoShima.Core
         public PauseChangedEvent(bool paused) { Paused = paused; }
     }
 
+    /// <summary>Une énigme est résolue : sa rune s'éveille.</summary>
+    public readonly struct RuneSolvedEvent
+    {
+        public readonly Element Element;
+        public readonly int SolvedCount;
+        public RuneSolvedEvent(Element element, int solvedCount) { Element = element; SolvedCount = solvedCount; }
+    }
+
+    /// <summary>Une rune est remise à zéro (débogage).</summary>
+    public readonly struct RuneResetEvent
+    {
+        public readonly Element Element;
+        public readonly int SolvedCount;
+        public RuneResetEvent(Element element, int solvedCount) { Element = element; SolvedCount = solvedCount; }
+    }
+
+    /// <summary>Le faisceau d'une rune a atteint la porte : le sceau correspondant se brise.</summary>
+    public readonly struct SealBrokenEvent
+    {
+        public readonly Element Element;
+        public SealBrokenEvent(Element element) { Element = element; }
+    }
+
+    /// <summary>Les quatre sceaux sont brisés : la porte peut s'ouvrir.</summary>
+    public readonly struct AllSealsBrokenEvent { }
+
+    /// <summary>La porte principale s'est ouverte.</summary>
+    public readonly struct DoorOpenedEvent { }
+
+    /// <summary>Le brouillard a changé de palier (0 à 4 runes éveillées).</summary>
+    public readonly struct FogStageChangedEvent
+    {
+        public readonly int Stage;
+        public FogStageChangedEvent(int stage) { Stage = stage; }
+    }
+
+    /// <summary>Le joueur s'est perdu dans le brouillard et a été ramené au dernier point sûr.</summary>
+    public readonly struct PlayerRescuedEvent { }
+
+    /// <summary>Fondu plein écran (couleur, opacité visée, durée en secondes).</summary>
+    public readonly struct ScreenFadeEvent
+    {
+        public readonly UnityEngine.Color Color;
+        public readonly float Alpha;
+        public readonly float Duration;
+        public ScreenFadeEvent(UnityEngine.Color color, float alpha, float duration) { Color = color; Alpha = alpha; Duration = duration; }
+    }
+
     /// <summary>L'examen rapproché d'un objet commence (Title/Description non nuls) ou se termine (Active = false).</summary>
     public readonly struct InspectionEvent
     {

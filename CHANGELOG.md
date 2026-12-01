@@ -4,6 +4,16 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 
 ## [Non publié]
 
+### Phase 5 — Brouillard et boucle de jeu (2026-12-01)
+- `GameManager` / `GameState` (sérialisable) ; événements `RuneSolved`, `SealBroken`, `AllSealsBroken`, `DoorOpened`, `FogStageChanged`, `PlayerRescued`, `ScreenFade`.
+- `RuneStone` : kanji gravé (police Noto Serif JP) qui s'illumine à la couleur de l'élément, lumière, faisceau en arc jusqu'au sceau de la porte.
+- `DoorSeal` ×4 (ofuda) : éclat, étincelles, le papier se consume. `MainDoor` : deux panneaux de shōji coulissants, ouverture après les 4 sceaux.
+- `FogController` + shader `KiriNoShima/FogWall` : mur de brume elliptique à ~22 m du rivage qui avance lentement (1,2 m/min), repoussé de 22 m par rune ; paliers : falaises → collines et forêt → montagne → dissipation.
+- Dans le brouillard : vision blanchie et floue (volume de post-traitement), puis fondu et retour au dernier point sûr, avec une phrase de Sora. Pas de game over.
+- Menu de débogage F1 (éditeur et builds de développement) : résoudre / réinitialiser chaque rune, ouvrir la porte, faire avancer ou reculer le brouillard.
+- Décor lointain sur un calque « Backdrop » exclu de la sonde de réflexion (le lac ne reflète plus la montagne cachée).
+- Sondes : `AgentScripts/TestLoop.cs` (runes → sceaux → porte, paliers, secours), `LoopStates.cs` (captures).
+
 ### Phase 4 — Environnement et rendu (2026-12-01)
 - Assets CC0 : 13 textures, 3 modèles et un ciel HDRI de Poly Haven, herbe ambientCG (liste dans `CREDITS.md`). Import et matériaux URP par `AgentScripts/ImportAssets.cs` (masques ARM → URP, alpha du feuillage).
 - `DressIsland` : Terrain Unity (herbe, sous-bois, roche moussue, vase) peint par pente et altitude ; rochers moussus ; UV à l'échelle réelle ; ciel HDRI orienté sur le soleil ; soleil doré au sud-ouest ; brouillard de perspective atmosphérique ; post-traitement (ACES, bloom, couleurs, vignette) ; éclairage d'ambiance précalculé.

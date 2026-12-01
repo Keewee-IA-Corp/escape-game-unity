@@ -57,7 +57,7 @@ public static class DressIsland
         EditorSceneManager.MarkSceneDirty(scene);
         EditorSceneManager.SaveScene(scene);
         AssetDatabase.SaveAssets();
-        BakeEnvironment(); log.Add("éclairage d'ambiance");
+        // (Éclairage d'ambiance : précalculé en fin de chaîne par AgentScripts/BakeLighting.cs)
         return string.Join(", ", log) + $" | maillages générés : {meshCache.Count}";
     }
 
@@ -509,6 +509,8 @@ public static class DressIsland
         probe.boxProjection = false;
         probe.importance = 1;
         probe.farClipPlane = 2500f;
+        // Le décor lointain (calque 8 « Backdrop ») est caché par le brouillard au début : pas de reflet
+        probe.cullingMask = ~(1 << 8);
     }
 
     static void BakeEnvironment()

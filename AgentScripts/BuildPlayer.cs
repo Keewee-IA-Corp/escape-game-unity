@@ -91,22 +91,11 @@ public static class BuildPlayer
             "Une estampe délavée : la silhouette d'une montagne au sommet enneigé.",
             0.5f, new Vector3(-80f, 0f, 0f));
 
-        // Porte principale : scellée pour l'instant
-        var door = GameObject.Find("Island_Blockout/House/MainDoor_Shoji");
-        var doorI = door.AddComponent<Interactable>();
-        doorI.Configure("Ouvrir", "Quatre sceaux scellent la porte. Il faudra réveiller les pierres runiques.");
-
-        // Runes éteintes
-        foreach (var elem in new[] { "Water", "Fire", "Wind", "Earth" })
-        {
-            var rune = GameObject.Find("Island_Blockout/Runes/Rune_" + elem);
-            var it = rune.AddComponent<Interactable>();
-            it.Configure("Examiner", "Un kanji éteint est gravé dans la pierre moussue.");
-        }
+        // (Porte et runes : composants de jeu ajoutés par BuildGameplay, phase 5)
 
         EditorSceneManager.MarkSceneDirty(scene);
         EditorSceneManager.SaveScene(scene);
-        return "Joueur au ponton ouest, HUD, commandes tactiles, 3 objets examinables, porte et runes interactives";
+        return "Joueur au ponton ouest, HUD, commandes tactiles, 3 objets examinables";
     }
 
     static Transform Marker(string name) => GameObject.Find("Markers/" + name).transform;
