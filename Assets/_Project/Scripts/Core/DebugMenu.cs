@@ -18,7 +18,9 @@ namespace KiriNoShima.Core
 
         private void Awake()
         {
-            if (!Application.isEditor && !Debug.isDebugBuild) enabled = false;
+            // Aussi dans le build publié si l'adresse contient « debug » (tests en ligne avant les énigmes)
+            bool urlDebug = !string.IsNullOrEmpty(Application.absoluteURL) && Application.absoluteURL.Contains("debug");
+            if (!Application.isEditor && !Debug.isDebugBuild && !urlDebug) enabled = false;
         }
 
         private void Update()

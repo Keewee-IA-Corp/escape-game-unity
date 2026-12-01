@@ -38,3 +38,4 @@
 | 34 | 2026-12-01 | Avancée 1,2 m/min, de 22 m à 3,5 m de marge (≈ 15 min) ; +22 m par rune | Pression d'ambiance : le brouillard finit par toucher le bout des pontons, jamais le cœur de l'île. |
 | 35 | 2026-12-01 | Police japonaise : asset TextMeshPro **statique** (56 caractères) de Noto Serif JP, en secours de LiberationSans | Le .otf de 6 Mo n'entre pas dans le build. Ajouter des caractères dans `AgentScripts/ImportFont.cs` puis relancer. |
 | 36 | 2026-12-01 | Les énigmes appelleront `GameManager.SolveRune(élément)` ; tout le reste réagit aux événements | Aucune référence croisée entre énigmes, runes, porte, brouillard, dialogues et sauvegarde. |
+| 37 | 2026-12-01 | Menu F1 aussi actif dans le build publié avec `?debug` dans l'adresse | Permet de tester la boucle de jeu en ligne avant les énigmes. À retirer (ou garder caché) en phase 10. |
