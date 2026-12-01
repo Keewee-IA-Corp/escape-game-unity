@@ -1,0 +1,146 @@
+{
+ "leafy_grass": {
+  "name": "Leafy Grass",
+  "authors": [
+   "Charlotte Baglioni"
+  ],
+  "type": 1
+ },
+ "forest_ground_04": {
+  "name": "Forest Ground 04",
+  "authors": [
+   "Rob Tuytel",
+   "Rico Cilliers"
+  ],
+  "type": 1
+ },
+ "mossy_rock": {
+  "name": "Mossy Rock",
+  "authors": [
+   "Rob Tuytel"
+  ],
+  "type": 1
+ },
+ "rock_surface": {
+  "name": "Rock Surface",
+  "authors": [
+   "Amal Kumar"
+  ],
+  "type": 1
+ },
+ "japanese_cedar_planks": {
+  "name": "Japanese Cedar Planks",
+  "authors": [
+   "Charlotte Baglioni",
+   "Rico Cilliers"
+  ],
+  "type": 1
+ },
+ "dark_wooden_planks": {
+  "name": "Dark Wooden Planks",
+  "authors": [
+   "Amal Kumar"
+  ],
+  "type": 1
+ },
+ "hinoki_planks": {
+  "name": "Hinoki Planks",
+  "authors": [
+   "Charlotte Baglioni"
+  ],
+  "type": 1
+ },
+ "sakura_bark": {
+  "name": "Sakura Bark",
+  "authors": [
+   "Charlotte Baglioni"
+  ],
+  "type": 1
+ },
+ "japanese_zelkova_bark": {
+  "name": "Japanese Zelkova Bark",
+  "authors": [
+   "Charlotte Baglioni"
+  ],
+  "type": 1
+ },
+ "grey_roof_tiles": {
+  "name": "Grey Roof Tiles",
+  "authors": [
+   "Rob Tuytel"
+  ],
+  "type": 1
+ },
+ "tatami_mat": {
+  "name": "Tatami Mat",
+  "authors": [
+   "Charlotte Baglioni"
+  ],
+  "type": 1
+ },
+ "white_plaster_rough_01": {
+  "name": "White Plaster Rough 01",
+  "authors": [
+   "Rob Tuytel"
+  ],
+  "type": 1
+ },
+ "lichen_rock": {
+  "name": "Lichen Rock",
+  "authors": [
+   "Rico Cilliers"
+  ],
+  "type": 1
+ },
+ "coast_sand_01": {
+  "name": "Coast Sand 01",
+  "authors": [
+   "Rob Tuytel"
+  ],
+  "type": 1
+ },
+ "rock_moss_set_01": {
+  "name": "Rock Moss Set 01",
+  "authors": [
+   "Kless Gyzen"
+  ],
+  "type": 2
+ },
+ "rock_moss_set_02": {
+  "name": "Rock Moss Set 02",
+  "authors": [
+   "Kless Gyzen"
+  ],
+  "type": 2
+ },
+ "shrub_02": {
+  "name": "Shrub 02",
+  "authors": [
+   "Rico Cilliers"
+  ],
+  "type": 2
+ },
+ "shrub_04": {
+  "name": "Shrub 04",
+  "authors": [
+   "Rico Cilliers"
+  ],
+  "type": 2
+ },
+ "fern_02": {
+  "name": "Fern 02",
+  "authors": [
+   "Rob Tuytel",
+   "Rico Cilliers"
+  ],
+  "type": 2
+ },
+ "table_mountain_2_puresky": {
+  "name": "Table Mountain 2 (Pure Sky)",
+  "authors": [
+   "Greg Zaal",
+   "Jarod Guest"
+  ],
+  "type": 0
+ }
+}

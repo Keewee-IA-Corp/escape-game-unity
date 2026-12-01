@@ -1,0 +1,531 @@
+// Phase 4 — « Habillage » semi-réaliste de l'île (régénérable). À lancer APRÈS BuildIsland, AVANT BuildPlayer :
+//   unity command script run --file AgentScripts/DressIsland.cs --entry DressIsland.All --timeout 600
+// - Terrain Unity (hauteurs relevées sur le maillage du blockout) peint par pente / altitude ;
+// - rochers du rivage remplacés par les modèles « rock_moss_set » (Poly Haven, CC0) ;
+// - UV à l'échelle réelle (1 répétition = TileM mètres) sur toutes les primitives et maillages générés ;
+// - matériaux PBR (planches de cèdre, tuiles grises, pierre moussue…) ;
+// - buissons et fougères ; ciel HDRI ; soleil doré et ombres ; post-traitement ; éclairage d'ambiance.
+using System.Collections.Generic;
+using System.Linq;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
+using Random = System.Random;
+
+public static class DressIsland
+{
+    const string ScenePath = "Assets/_Project/Scenes/Island.unity";
+    const string PH = "Assets/_Project/Art/External/PolyHaven";
+    const string PHMat = "Assets/_Project/Art/Materials/PolyHaven";
+    const string GenDir = "Assets/_Project/Art/Generated";
+    const string MeshBank = GenDir + "/Island_Meshes.asset";
+    public const float SkyRotation = 160f;   // zone lumineuse de l'HDRI au lacet ≈ 40° − rotation → −120° (sud-ouest), comme le soleil
+
+    static Random rng;
+    static Mesh bankRoot;
+    static readonly Dictionary<string, Mesh> meshCache = new Dictionary<string, Mesh>();
+
+    public static string All()
+    {
+        rng = new Random(7);
+        AssetDatabase.Refresh();   // importe les shaders / textures ajoutés sur le disque
+        meshCache.Clear();
+        if (!AssetDatabase.IsValidFolder(GenDir)) AssetDatabase.CreateFolder("Assets/_Project/Art", "Generated");
+        var scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
+
+        var root = GameObject.Find("Island_Blockout").transform;
+        var old = GameObject.Find("Dressing"); if (old) Object.DestroyImmediate(old);
+        var dressing = new GameObject("Dressing").transform;
+
+        // Banque de maillages générés (un seul asset)
+        AssetDatabase.DeleteAsset(MeshBank);
+        bankRoot = new Mesh { name = "Island_Meshes" };
+        AssetDatabase.CreateAsset(bankRoot, MeshBank);
+
+        var log = new List<string>();
+        var terrain = MakeTerrain(root, dressing); log.Add("terrain");
+        Rocks(root); log.Add("rochers");
+        Materials(root); log.Add("matériaux");
+        Vegetation(dressing, terrain); log.Add("végétation");
+        SkyAndLight(); log.Add("ciel et lumière");
+        Water(root); log.Add("eau");
+        PostProcess(dressing); log.Add("post-traitement");
+        RenderPipelineSettings(); log.Add("URP");
+
+        EditorSceneManager.MarkSceneDirty(scene);
+        EditorSceneManager.SaveScene(scene);
+        AssetDatabase.SaveAssets();
+        BakeEnvironment(); log.Add("éclairage d'ambiance");
+        return string.Join(", ", log) + $" | maillages générés : {meshCache.Count}";
+    }
+
+    // =====================================================================
+    // Terrain
+    // =====================================================================
+    static Terrain MakeTerrain(Transform root, Transform dressing)
+    {
+        var meshGo = root.Find("Terrain").gameObject;
+        const int res = 257;
+        var size = new Vector3(100f, 14f, 72f);
+        var origin = new Vector3(-50f, -3.5f, -36f);
+
+        var td = new TerrainData { heightmapResolution = res };
+        td.size = size;
+        var heights = new float[res, res];
+        var col = meshGo.GetComponent<MeshCollider>();
+        for (int j = 0; j < res; j++)
+            for (int i = 0; i < res; i++)
+            {
+                float x = origin.x + i * size.x / (res - 1), z = origin.z + j * size.z / (res - 1);
+                float h = -3.2f;
+                if (col.Raycast(new Ray(new Vector3(x, 50f, z), Vector3.down), out var hit, 100f)) h = hit.point.y;
+                // Fond du lac irrégulier au-delà du maillage
+                h += 0.15f * (Mathf.PerlinNoise(x * 0.3f, z * 0.3f) - 0.5f);
+                heights[j, i] = Mathf.Clamp01((h - origin.y) / size.y);
+            }
+        td.SetHeights(0, 0, heights);
+
+        // Couches : herbe, sous-bois, roche moussue, sable
+        var layers = new[]
+        {
+            AcgLayer("Grass004", 2.2f), Layer("forest_ground_04", 3f), Layer("mossy_rock", 4f), Layer("coast_sand_01", 4f)
+        };
+        td.terrainLayers = layers;
+        td.alphamapResolution = 256;
+        int ar = td.alphamapResolution;
+        var alpha = new float[ar, ar, 4];
+        var house = GameObject.Find("Island_Blockout/House/Walls").transform.position;
+        var pathStones = GameObject.Find("Island_Blockout/Path").GetComponentsInChildren<Transform>().Skip(1).Select(t => t.position).ToArray();
+        for (int j = 0; j < ar; j++)
+            for (int i = 0; i < ar; i++)
+            {
+                float u = (i + 0.5f) / ar, v = (j + 0.5f) / ar;
+                float x = origin.x + u * size.x, z = origin.z + v * size.z;
+                float h = td.GetInterpolatedHeight(u, v) + origin.y;
+                float steep = td.GetSteepness(u, v);
+                float n = Mathf.PerlinNoise(x * 0.18f + 3f, z * 0.18f + 9f);
+
+                float sand = Mathf.InverseLerp(0.55f, 0.1f, h);
+                float rock = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(24f, 38f, steep)) * (1f - sand);
+                // Sous-bois : autour de la maison, le long du chemin, taches de bruit
+                float dHouse = Vector2.Distance(new Vector2(x, z), new Vector2(house.x, house.z));
+                float nearPath = 0f;
+                foreach (var p in pathStones) { float d = Vector2.Distance(new Vector2(x, z), new Vector2(p.x, p.z)); if (d < 1.4f) nearPath = Mathf.Max(nearPath, 1f - d / 1.4f); }
+                float forest = Mathf.Clamp01(Mathf.InverseLerp(8f, 5f, dHouse) * 0.8f + nearPath * 0.7f + Mathf.InverseLerp(0.62f, 0.8f, n) * 0.6f);
+                forest *= (1f - rock) * (1f - sand);
+                float grass = Mathf.Max(0f, 1f - sand - rock - forest);
+                float sum = grass + forest + rock + sand + 1e-5f;
+                alpha[j, i, 0] = grass / sum; alpha[j, i, 1] = forest / sum; alpha[j, i, 2] = rock / sum; alpha[j, i, 3] = sand / sum;
+            }
+        td.SetAlphamaps(0, 0, alpha);
+
+        string tdPath = GenDir + "/Island_TerrainData.asset";
+        AssetDatabase.DeleteAsset(tdPath);
+        AssetDatabase.CreateAsset(td, tdPath);
+
+        var tgo = Terrain.CreateTerrainGameObject(td);
+        tgo.name = "Terrain";
+        tgo.transform.SetParent(dressing, false);
+        tgo.transform.position = origin;
+        var t = tgo.GetComponent<Terrain>();
+        string tmPath = GenDir + "/M_Terrain.mat";
+        var tm = AssetDatabase.LoadAssetAtPath<Material>(tmPath);
+        if (tm == null) { tm = new Material(Shader.Find("Universal Render Pipeline/Terrain/Lit")); AssetDatabase.CreateAsset(tm, tmPath); }
+        tm.EnableKeyword("_MASKMAP"); tm.EnableKeyword("_NORMALMAP");
+        t.materialTemplate = tm;
+        t.heightmapPixelError = 3f;
+        t.basemapDistance = 150f;
+        t.drawInstanced = true;
+        t.shadowCastingMode = ShadowCastingMode.On;
+        tgo.isStatic = true;
+
+        // L'ancien maillage du blockout ne sert plus qu'à la mesure : on le supprime.
+        Object.DestroyImmediate(meshGo);
+        return t;
+    }
+
+    /// <summary>Couche de terrain à partir d'un matériau ambientCG (CC0).</summary>
+    static TerrainLayer AcgLayer(string id, float tile)
+    {
+        const string A = "Assets/_Project/Art/External/ambientCG";
+        string path = GenDir + "/TL_" + id + ".terrainlayer";
+        var l = AssetDatabase.LoadAssetAtPath<TerrainLayer>(path);
+        if (l == null) { l = new TerrainLayer(); AssetDatabase.CreateAsset(l, path); }
+        l.diffuseTexture = AssetDatabase.LoadAssetAtPath<Texture2D>($"{A}/{id}/{id}_1K-JPG_Color.jpg");
+        l.normalMapTexture = AssetDatabase.LoadAssetAtPath<Texture2D>($"{A}/{id}/{id}_1K-JPG_NormalGL.jpg");
+        l.maskMapTexture = AssetDatabase.LoadAssetAtPath<Texture2D>($"{A}/{id}/{id}_ms.png");
+        l.tileSize = new Vector2(tile, tile);
+        l.normalScale = 1f; l.smoothness = 1f; l.metallic = 0f;
+        l.maskMapRemapMin = Vector4.zero; l.maskMapRemapMax = new Vector4(1, 1, 1, 0.5f);
+        l.diffuseRemapMin = Vector4.zero; l.diffuseRemapMax = new Vector4(1.05f, 1.08f, 0.95f, 1f);
+        EditorUtility.SetDirty(l);
+        return l;
+    }
+
+    static TerrainLayer Layer(string id, float tile)
+    {
+        string path = GenDir + "/TL_" + id + ".terrainlayer";
+        var l = AssetDatabase.LoadAssetAtPath<TerrainLayer>(path);
+        if (l == null) { l = new TerrainLayer(); AssetDatabase.CreateAsset(l, path); }
+        l.diffuseTexture = AssetDatabase.LoadAssetAtPath<Texture2D>($"{PH}/{id}/{id}_diff_1k.jpg");
+        l.normalMapTexture = AssetDatabase.LoadAssetAtPath<Texture2D>($"{PH}/{id}/{id}_nor_gl_1k.jpg");
+        l.maskMapTexture = AssetDatabase.LoadAssetAtPath<Texture2D>($"{PH}/{id}/{id}_ms_1k.png");
+        l.tileSize = new Vector2(tile, tile);
+        l.normalScale = 1f;
+        l.smoothness = 1f; l.metallic = 0f;
+        // Le masque (R métal, G AO, B hauteur=0, A lissé) est déjà au format du Terrain URP.
+        l.maskMapRemapMin = new Vector4(0, 0, 0, 0); l.maskMapRemapMax = new Vector4(1, 1, 1, 0.6f);
+        // Teinte : l'herbe Poly Haven est un peu jaune sous un soleil doré → on la verdit
+        l.diffuseRemapMin = Vector4.zero;
+        l.diffuseRemapMax = id == "leafy_grass" ? new Vector4(0.6f, 0.95f, 0.42f, 1f)
+                          : id == "coast_sand_01" ? new Vector4(0.42f, 0.42f, 0.36f, 1f)   // fond vaseux sombre
+                          : Vector4.one;
+        EditorUtility.SetDirty(l);
+        return l;
+    }
+
+    // =====================================================================
+    // Rochers : modèles moussus à la place des sphères (la collision sphérique est conservée)
+    // =====================================================================
+    static void Rocks(Transform root)
+    {
+        var pieces = new List<(Mesh mesh, Quaternion rot, Material mat)>();
+        foreach (var id in new[] { "rock_moss_set_01", "rock_moss_set_02" })
+        {
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>($"{PH}/{id}/{id}_1k.fbx");
+            var mat = AssetDatabase.LoadAssetAtPath<Material>($"{PHMat}/M_{id}.mat");
+            foreach (var mf in prefab.GetComponentsInChildren<MeshFilter>())
+                pieces.Add((mf.sharedMesh, mf.transform.rotation, mat));
+        }
+        // Rochers moussus un peu éclaircis (ils paraissaient presque noirs à contre-jour)
+        foreach (var id in new[] { "rock_moss_set_01", "rock_moss_set_02" })
+        {
+            var rm = AssetDatabase.LoadAssetAtPath<Material>($"{PHMat}/M_{id}.mat");
+            rm.SetColor("_BaseColor", new Color(1.0f, 1.18f, 1.02f)); EditorUtility.SetDirty(rm);
+        }
+        var rocks = root.Find("Rocks");
+        foreach (Transform s in rocks.Cast<Transform>().ToList())
+        {
+            var mr = s.GetComponent<MeshRenderer>(); if (mr == null) continue;
+            var p = pieces[rng.Next(pieces.Count)];
+            // Taille visée = taille de la sphère du blockout, un peu plus grande (les rochers réels sont moins pleins)
+            Vector3 target = s.localScale * 1.15f;
+            var go = new GameObject("RockModel");
+            go.transform.SetParent(rocks, false);           // frère de la sphère : pas d'échelle non uniforme héritée
+            var yaw = Quaternion.Euler(0f, (float)rng.NextDouble() * 360f, 0f);
+            go.transform.rotation = yaw * p.rot;
+            go.AddComponent<MeshFilter>().sharedMesh = p.mesh;
+            var r = go.AddComponent<MeshRenderer>(); r.sharedMaterial = p.mat;
+            go.transform.localScale = Vector3.one;
+            var b = r.bounds;
+            float k = (target.x / Mathf.Max(b.size.x, 0.01f) + target.y / Mathf.Max(b.size.y, 0.01f) + target.z / Mathf.Max(b.size.z, 0.01f)) / 3f;
+            go.transform.localScale = Vector3.one * k;
+            // Centre sur la sphère en XZ, bas du rocher un peu enfoncé dans le sol
+            var nb = r.bounds;
+            go.transform.position += new Vector3(s.position.x - nb.center.x, s.position.y - s.localScale.y * 0.4f - nb.min.y, s.position.z - nb.center.z);
+            Object.DestroyImmediate(mr);
+            Object.DestroyImmediate(s.GetComponent<MeshFilter>());
+            go.isStatic = true;
+        }
+    }
+
+    // =====================================================================
+    // Matériaux et UV à l'échelle réelle
+    // =====================================================================
+    static Material PHM(string id) => AssetDatabase.LoadAssetAtPath<Material>($"{PHMat}/M_{id}.mat");
+
+    static Material Variant(string name, string baseId, Color tint, float smooth = 1f)
+    {
+        string path = GenDir + "/M_" + name + ".mat";
+        var m = AssetDatabase.LoadAssetAtPath<Material>(path);
+        if (m == null) { m = new Material(PHM(baseId)); AssetDatabase.CreateAsset(m, path); }
+        else m.CopyPropertiesFromMaterial(PHM(baseId));
+        m.SetColor("_BaseColor", tint);
+        m.SetFloat("_Smoothness", smooth);
+        m.enableInstancing = true;
+        EditorUtility.SetDirty(m);
+        return m;
+    }
+
+    static void Materials(Transform root)
+    {
+        // Correspondance matériau du blockout → matériau PBR, et taille d'une répétition de texture (m)
+        var map = new Dictionary<string, (Material m, float tile)>
+        {
+            { "M_Planks",       (Variant("DockPlanks", "dark_wooden_planks", new Color(0.85f, 0.78f, 0.7f)), 1.6f) },
+            { "M_WoodDark",     (Variant("WoodDark", "japanese_cedar_planks", new Color(0.42f, 0.27f, 0.18f)), 1.8f) },
+            { "M_WoodLight",    (Variant("WoodFloor", "hinoki_planks", new Color(0.8f, 0.66f, 0.5f)), 1.6f) },
+            { "M_RoofTiles",    (Variant("Roof", "grey_roof_tiles", new Color(0.62f, 0.64f, 0.68f)), 2.2f) },
+            { "M_Shoji",        (Variant("Plaster", "white_plaster_rough_01", new Color(0.95f, 0.92f, 0.84f)), 1.5f) },
+            { "M_PathStone",    (Variant("PathStone", "rock_surface", new Color(0.9f, 0.9f, 0.88f)), 1.2f) },
+            { "M_LanternStone", (Variant("LanternStone", "lichen_rock", new Color(0.95f, 0.95f, 0.92f)), 1.0f) },
+            { "M_LanternMossy", (Variant("LanternMossy", "mossy_rock", Color.white), 1.0f) },
+            { "M_RuneStone",    (Variant("RuneStone", "mossy_rock", new Color(0.85f, 0.9f, 0.85f)), 1.4f) },
+            { "M_RunePlate",    (Variant("RunePlate", "lichen_rock", new Color(0.45f, 0.45f, 0.45f)), 0.8f) },
+            { "M_EarthBlock",   (Variant("EarthBlock", "rock_surface", new Color(0.8f, 0.78f, 0.72f)), 1.0f) },
+            { "M_ToriiRed",     (Variant("ToriiLacquer", "japanese_cedar_planks", new Color(0.85f, 0.2f, 0.12f), 0.6f), 2.0f) },
+            { "M_ToriiBlack",   (Variant("ToriiBlack", "japanese_cedar_planks", new Color(0.12f, 0.11f, 0.1f), 0.6f), 2.0f) },
+            { "M_Bark",         (Variant("BarkSakura", "sakura_bark", Color.white), 1.5f) },
+        };
+        foreach (var r in root.GetComponentsInChildren<MeshRenderer>(true))
+        {
+            var cur = r.sharedMaterial; if (cur == null) continue;
+            if (!map.TryGetValue(cur.name, out var target)) continue;
+            r.sharedMaterial = target.m;
+            var mf = r.GetComponent<MeshFilter>();
+            if (mf != null && mf.sharedMesh != null) mf.sharedMesh = WorldUV(mf.sharedMesh, r.transform.lossyScale, target.tile);
+        }
+    }
+
+    /// <summary>
+    /// Copie d'un maillage avec des UV « en mètres » (projection boîte selon la normale),
+    /// en tenant compte de l'échelle de l'objet : une répétition de texture = <paramref name="tile"/> mètres.
+    /// Les copies sont mises en cache par (maillage, échelle) et rangées dans un seul asset.
+    /// </summary>
+    static Mesh WorldUV(Mesh src, Vector3 scale, float tile)
+    {
+        string key = $"{src.name}_{scale.x:F2}_{scale.y:F2}_{scale.z:F2}_{tile:F2}";
+        if (meshCache.TryGetValue(key, out var cached)) return cached;
+        var m = Object.Instantiate(src);
+        m.name = key;
+        var v = m.vertices; var n = m.normals;
+        if (n == null || n.Length != v.Length) { m.RecalculateNormals(); n = m.normals; }
+        var uv = new Vector2[v.Length];
+        for (int i = 0; i < v.Length; i++)
+        {
+            var p = Vector3.Scale(v[i], scale) / tile;
+            var a = new Vector3(Mathf.Abs(n[i].x * scale.y * scale.z), Mathf.Abs(n[i].y * scale.x * scale.z), Mathf.Abs(n[i].z * scale.x * scale.y));
+            if (a.y >= a.x && a.y >= a.z) uv[i] = new Vector2(p.x, p.z);
+            else if (a.x >= a.z) uv[i] = new Vector2(p.z, p.y);
+            else uv[i] = new Vector2(p.x, p.y);
+        }
+        m.uv = uv;
+        m.RecalculateTangents();
+        AssetDatabase.AddObjectToAsset(m, bankRoot);
+        meshCache[key] = m;
+        return m;
+    }
+
+    // =====================================================================
+    // Végétation basse : buissons et fougères (Poly Haven), posés sur le terrain
+    // =====================================================================
+    static void Vegetation(Transform dressing, Terrain terrain)
+    {
+        var parent = new GameObject("Vegetation").transform;
+        parent.SetParent(dressing, false);
+        var shrubs = Pieces("shrub_02"); var ferns = Pieces("fern_02");
+        var blockers = new List<Vector3>();
+        foreach (var n in new[] { "Island_Blockout/House", "Island_Blockout/Runes", "Island_Blockout/Lanterns", "Island_Blockout/Torii", "Island_Blockout/Path", "Markers" })
+            foreach (Transform t in GameObject.Find(n).GetComponentsInChildren<Transform>()) blockers.Add(t.position);
+        var house = GameObject.Find("Island_Blockout/House/Walls").transform.position;
+
+        int placed = 0, tries = 0;
+        while (placed < 70 && tries++ < 4000)
+        {
+            float x = (float)(rng.NextDouble() * 64 - 32), z = (float)(rng.NextDouble() * 44 - 22);
+            float h = terrain.SampleHeight(new Vector3(x, 0, z)) + terrain.transform.position.y;
+            if (h < 1.0f) continue;                                   // pas dans l'eau ni sur la grève
+            var p = new Vector3(x, h, z);
+            if (Mathf.Abs(x - house.x) < 7.5f && Mathf.Abs(z - house.z) < 6.5f) continue;
+            if (blockers.Any(b => (new Vector2(b.x - x, b.z - z)).sqrMagnitude < 2.2f * 2.2f)) continue;
+            bool fern = rng.NextDouble() < 0.45;
+            var (mesh, rot, mat, baseScale) = fern ? ferns[rng.Next(ferns.Count)] : shrubs[rng.Next(shrubs.Count)];
+            var go = new GameObject(fern ? "Fern" : "Shrub");
+            go.transform.SetParent(parent, false);
+            go.transform.SetPositionAndRotation(p + Vector3.down * 0.05f, Quaternion.Euler(0, (float)rng.NextDouble() * 360f, 0) * rot);
+            float s = fern ? 1.2f + (float)rng.NextDouble() * 0.6f : 0.9f + (float)rng.NextDouble() * 0.7f;
+            go.transform.localScale = baseScale * s;
+            go.AddComponent<MeshFilter>().sharedMesh = mesh;
+            var r = go.AddComponent<MeshRenderer>(); r.sharedMaterial = mat;
+            r.shadowCastingMode = fern ? ShadowCastingMode.Off : ShadowCastingMode.On;
+            go.isStatic = true;
+            blockers.Add(p);
+            placed++;
+        }
+    }
+
+    static List<(Mesh, Quaternion, Material, Vector3)> Pieces(string id)
+    {
+        var prefab = AssetDatabase.LoadAssetAtPath<GameObject>($"{PH}/{id}/{id}_1k.fbx");
+        var mat = PHM(id);
+        return prefab.GetComponentsInChildren<MeshFilter>().Select(mf => (mf.sharedMesh, mf.transform.rotation, mat, mf.transform.lossyScale)).ToList();
+    }
+
+    // =====================================================================
+    // Ciel, soleil, brouillard d'ambiance
+    // =====================================================================
+    static void SkyAndLight()
+    {
+        var sky = AssetDatabase.LoadAssetAtPath<Material>("Assets/_Project/Art/Materials/M_Sky_TableMountain.mat");
+        sky.SetFloat("_Rotation", SkyRotation);
+        sky.SetFloat("_Exposure", 1.15f);
+        sky.SetColor("_Tint", new Color(0.5f, 0.5f, 0.5f));
+        RenderSettings.skybox = sky;
+        RenderSettings.ambientMode = AmbientMode.Skybox;
+        RenderSettings.ambientIntensity = 1f;
+        RenderSettings.defaultReflectionMode = DefaultReflectionMode.Skybox;
+        RenderSettings.reflectionIntensity = 1f;
+
+        var sun = GameObject.Find("Sun").GetComponent<Light>();
+        sun.transform.rotation = Quaternion.Euler(14f, 60f, 0f);    // soleil bas au sud-ouest (devant-gauche de la vue de référence)
+        sun.color = new Color(1f, 0.8f, 0.58f);
+        sun.intensity = 2.3f;
+        sun.shadows = LightShadows.Soft;
+        sun.shadowStrength = 0.85f;
+        sun.shadowBias = 0.04f; sun.shadowNormalBias = 0.3f;
+        RenderSettings.sun = sun;
+
+        RenderSettings.fog = true;
+        RenderSettings.fogMode = FogMode.Linear;
+        RenderSettings.fogStartDistance = 120f;
+        RenderSettings.fogEndDistance = 1500f;
+        RenderSettings.fogColor = new Color(0.72f, 0.76f, 0.8f);
+    }
+
+    // =====================================================================
+    // Eau : shader maison, normal map tuilable générée, sonde de réflexion
+    // =====================================================================
+    static void Water(Transform root)
+    {
+        string nPath = GenDir + "/T_WaterNormal.png";
+        if (!System.IO.File.Exists(nPath))
+        {
+            const int N = 512;
+            var waves = new List<(int kx, int ky, float a, float ph)>();
+            var wr = new Random(11);
+            for (int k = 0; k < 26; k++)
+            {
+                int kx = wr.Next(-9, 10), ky = wr.Next(-9, 10);
+                if (kx == 0 && ky == 0) continue;
+                float f = Mathf.Sqrt(kx * kx + ky * ky);
+                waves.Add((kx, ky, 1f / Mathf.Pow(f, 1.2f), (float)wr.NextDouble() * 6.283f));
+            }
+            var px = new Color32[N * N];
+            for (int y = 0; y < N; y++)
+                for (int x = 0; x < N; x++)
+                {
+                    float u = x / (float)N, v = y / (float)N, dx = 0, dy = 0;
+                    foreach (var w in waves)
+                    {
+                        float arg = 6.2832f * (w.kx * u + w.ky * v) + w.ph;
+                        float c = Mathf.Cos(arg) * w.a;
+                        dx += c * w.kx; dy += c * w.ky;   // dérivées de Σ a·sin(...)
+                    }
+                    var n = new Vector3(-dx * 0.08f, -dy * 0.08f, 1f).normalized;
+                    px[y * N + x] = new Color32((byte)((n.x * 0.5f + 0.5f) * 255), (byte)((n.y * 0.5f + 0.5f) * 255), (byte)((n.z * 0.5f + 0.5f) * 255), 255);
+                }
+            var tex = new Texture2D(N, N, TextureFormat.RGBA32, false, true);
+            tex.SetPixels32(px); tex.Apply();
+            System.IO.File.WriteAllBytes(nPath, tex.EncodeToPNG());
+            Object.DestroyImmediate(tex);
+            AssetDatabase.ImportAsset(nPath);
+            var ti = (TextureImporter)AssetImporter.GetAtPath(nPath);
+            ti.textureType = TextureImporterType.NormalMap; ti.wrapMode = TextureWrapMode.Repeat; ti.maxTextureSize = 512;
+            ti.SaveAndReimport();
+        }
+
+        string mPath = GenDir + "/M_Water.mat";
+        var m = AssetDatabase.LoadAssetAtPath<Material>(mPath);
+        if (m == null) { m = new Material(Shader.Find("KiriNoShima/Water")); AssetDatabase.CreateAsset(m, mPath); }
+        m.shader = Shader.Find("KiriNoShima/Water");
+        m.SetTexture("_NormalMap", AssetDatabase.LoadAssetAtPath<Texture2D>(nPath));
+        // Lac calme, presque miroir (référence) : vaguelettes larges et faibles
+        m.SetFloat("_NormalStrength", 0.22f);
+        m.SetFloat("_NormalTiling", 16f);
+        m.SetFloat("_WaveSpeed", 0.02f);
+        m.SetFloat("_DepthDistance", 1.8f);
+        m.SetColor("_ShallowColor", new Color(0.16f, 0.27f, 0.25f, 0.6f));
+        m.SetColor("_DeepColor", new Color(0.025f, 0.075f, 0.11f, 1f));
+        m.SetFloat("_SpecPower", 900f);
+        EditorUtility.SetDirty(m);
+
+        var water = root.Find("Water").GetComponent<MeshRenderer>();
+        water.sharedMaterial = m;
+        water.shadowCastingMode = ShadowCastingMode.Off;
+        water.receiveShadows = true;
+        water.reflectionProbeUsage = ReflectionProbeUsage.BlendProbes;
+
+        // Sonde de réflexion au sud de l'île, à fleur d'eau : l'eau reflète l'île vue depuis le lac.
+        var old = GameObject.Find("Dressing/Water_ReflectionProbe"); if (old) Object.DestroyImmediate(old);
+        var pgo = new GameObject("Water_ReflectionProbe");
+        pgo.transform.SetParent(GameObject.Find("Dressing").transform, false);
+        pgo.transform.position = new Vector3(0f, 1.2f, -34f);
+        var probe = pgo.AddComponent<ReflectionProbe>();
+        probe.mode = ReflectionProbeMode.Baked;
+        probe.size = new Vector3(400f, 200f, 400f);
+        probe.resolution = 256;
+        probe.hdr = true;
+        probe.boxProjection = false;
+        probe.importance = 1;
+        probe.farClipPlane = 2500f;
+    }
+
+    static void BakeEnvironment()
+    {
+        // Pas de lightmaps : on calcule seulement l'éclairage d'ambiance et la réflexion du ciel.
+        string lsPath = GenDir + "/Island_LightingSettings.lighting";
+        var ls = AssetDatabase.LoadAssetAtPath<LightingSettings>(lsPath);
+        if (ls == null) { ls = new LightingSettings(); AssetDatabase.CreateAsset(ls, lsPath); }
+        ls.bakedGI = false; ls.realtimeGI = false; ls.autoGenerate = false;
+        Lightmapping.lightingSettings = ls;
+        Lightmapping.Bake();
+        EditorSceneManager.SaveScene(EditorSceneManager.GetActiveScene());
+    }
+
+    // =====================================================================
+    // Post-traitement léger (compatible WebGL)
+    // =====================================================================
+    static void PostProcess(Transform dressing)
+    {
+        string path = GenDir + "/Island_Volume.asset";
+        var profile = AssetDatabase.LoadAssetAtPath<VolumeProfile>(path);
+        if (profile == null) { profile = ScriptableObject.CreateInstance<VolumeProfile>(); AssetDatabase.CreateAsset(profile, path); }
+        foreach (var c in profile.components.ToList()) { profile.Remove(c.GetType()); }
+        foreach (var o in AssetDatabase.LoadAllAssetsAtPath(path)) if (o != profile) Object.DestroyImmediate(o, true);
+
+        var tone = profile.Add<Tonemapping>(true); tone.mode.Override(TonemappingMode.ACES);
+        var bloom = profile.Add<Bloom>(true); bloom.threshold.Override(1.05f); bloom.intensity.Override(0.55f); bloom.scatter.Override(0.65f);
+        var ca = profile.Add<ColorAdjustments>(true); ca.postExposure.Override(0.35f); ca.contrast.Override(14f); ca.saturation.Override(16f);
+        var wb = profile.Add<WhiteBalance>(true); wb.temperature.Override(5f); wb.tint.Override(2f);
+        var smh = profile.Add<ShadowsMidtonesHighlights>(true);
+        smh.shadows.Override(new Vector4(0.95f, 1f, 1.08f, 0f)); smh.highlights.Override(new Vector4(1.06f, 1.02f, 0.94f, 0f));
+        var vig = profile.Add<Vignette>(true); vig.intensity.Override(0.22f); vig.smoothness.Override(0.45f);
+        foreach (var c in profile.components) AssetDatabase.AddObjectToAsset(c, profile);
+        EditorUtility.SetDirty(profile);
+
+        var go = new GameObject("PostProcess_Volume");
+        go.transform.SetParent(dressing, false);
+        var vol = go.AddComponent<Volume>();
+        vol.isGlobal = true; vol.priority = 0; vol.sharedProfile = profile;
+
+        foreach (var cam in Object.FindObjectsByType<Camera>(FindObjectsInactive.Include))
+        {
+            var data = cam.GetUniversalAdditionalCameraData();
+            data.renderPostProcessing = true;
+            data.antialiasing = AntialiasingMode.FastApproximateAntialiasing;
+            cam.allowHDR = true;
+        }
+    }
+
+    static void RenderPipelineSettings()
+    {
+        foreach (var guid in AssetDatabase.FindAssets("t:UniversalRenderPipelineAsset", new[] { "Assets" }))
+        {
+            var a = AssetDatabase.LoadAssetAtPath<UniversalRenderPipelineAsset>(AssetDatabase.GUIDToAssetPath(guid));
+            a.supportsHDR = true;
+            a.supportsCameraDepthTexture = true;   // pour l'eau (phase 4, étape B)
+            a.shadowDistance = 75f;
+            a.shadowCascadeCount = 2;
+            var so = new SerializedObject(a);
+            void SetInt(string p, int v) { var sp = so.FindProperty(p); if (sp != null) sp.intValue = v; }
+            void SetBool(string p, bool v) { var sp = so.FindProperty(p); if (sp != null) sp.boolValue = v; }
+            SetInt("m_MainLightShadowmapResolution", 2048);
+            SetBool("m_SoftShadowsSupported", true);
+            SetBool("m_MainLightShadowsSupported", true);
+            so.ApplyModifiedPropertiesWithoutUndo();
+            EditorUtility.SetDirty(a);
+        }
+    }
+}

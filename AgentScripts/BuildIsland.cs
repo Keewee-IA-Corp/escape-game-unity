@@ -93,7 +93,7 @@ public static class BuildIsland
         float h;
         if (d < 0.78f) h = top;
         else if (d < 1f) h = Mathf.Lerp(top, 0.35f, Mathf.Pow(Mathf.SmoothStep(0f, 1f, (d - 0.78f) / 0.22f), 1.6f));
-        else h = Mathf.Lerp(0.35f, -3f, Mathf.Clamp01((d - 1f) / 0.25f));
+        else h = Mathf.Lerp(0.35f, -3f, Mathf.Clamp01((d - 1f) / 0.12f));   // talus sous-marin abrupt
 
         // Terre-plein de la maison
         float dx = Mathf.Max(Mathf.Abs(x - HouseC.x) - HouseW * 0.5f, 0f);
