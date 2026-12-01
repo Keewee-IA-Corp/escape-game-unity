@@ -33,6 +33,10 @@ Chaque asset externe est listé ici avec sa source, son auteur et sa licence.
 | Fern 02 (`fern_02`) | [Poly Haven](https://polyhaven.com/a/fern_02) | Rob Tuytel, Rico Cilliers | CC0 | Fougères |
 | Table Mountain 2 (Pure Sky) (`table_mountain_2_puresky`) | [Poly Haven](https://polyhaven.com/a/table_mountain_2_puresky) | Greg Zaal, Jarod Guest | CC0 | Ciel (HDRI) |
 | Grass004 | [ambientCG](https://ambientcg.com/view?id=Grass004) | ambientCG (Lennart Demes) | CC0 | Herbe (terrain) |
+| Impact Sounds (sélection : pas sur bois, herbe, pierre, moquette ; planche ; pierre) | [Kenney](https://kenney.nl/assets/impact-sounds) | Kenney | CC0 (`Assets/_Project/Audio/Kenney/Kenney_ImpactSounds_License.txt`) | Bruits de pas, pierres de la Terre |
+| RPG Audio (sélection : livre, tissu, grincements) | [Kenney](https://kenney.nl/assets/rpg-audio) | Kenney | CC0 (`Assets/_Project/Audio/Kenney/Kenney_RPGAudio_License.txt`) | Carnet, examen des objets, porte |
 
 ## Contenu généré par code
 Textures de feuillage (grappes de feuilles, fleurs de cerisier), papier des shōji, normal map de l'eau, arbres, buissons, maison, torii, lanternes, montagne, falaises : générés par les scripts de `AgentScripts/` (aucune licence tierce).
+
+Musique (koto, nappes), vent, clapotis, oiseaux, clochettes, gong et la plupart des bruitages : synthétisés à l'exécution par `Assets/_Project/Scripts/Audio/SynthAudio.cs` (aucun fichier, aucune licence tierce).

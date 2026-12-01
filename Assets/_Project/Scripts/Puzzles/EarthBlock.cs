@@ -27,6 +27,9 @@ namespace KiriNoShima.Puzzles
         {
             Quarter = (Quarter + 1) % 4;
             anim = StartCoroutine(Rotate());
+            KiriNoShima.Audio.AudioManager.PlayAt(KiriNoShima.Audio.SynthAudio.StoneGrind(), transform.position, 0.8f, 0.08f);
+            var lib = KiriNoShima.Audio.AudioManager.Instance != null ? KiriNoShima.Audio.AudioManager.Instance.Library : null;
+            if (lib != null) KiriNoShima.Audio.AudioManager.PlayAt(KiriNoShima.Audio.AudioLibrary.Pick(lib.stone), transform.position, 0.35f, 0.1f);
             puzzle.OnBlockTurned(this);
         }
 

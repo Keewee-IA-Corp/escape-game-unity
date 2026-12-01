@@ -5831,6 +5831,7 @@ Transform:
   m_Children:
   - {fileID: 1237329673}
   - {fileID: 220773452}
+  - {fileID: 594574737}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!114 &146566372
@@ -21866,6 +21867,100 @@ SphereCollider:
   serializedVersion: 3
   m_Radius: 0.5
   m_Center: {x: 0, y: 0, z: 0}
+--- !u!1 &594574736
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 594574737}
+  - component: {fileID: 594574741}
+  - component: {fileID: 594574740}
+  - component: {fileID: 594574739}
+  - component: {fileID: 594574738}
+  m_Layer: 0
+  m_Name: Audio
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &594574737
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 594574736}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 146566371}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &594574738
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 594574736}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6cbcc145fea029143ac9c280ee9475ad, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::KiriNoShima.Audio.SfxDirector
+--- !u!114 &594574739
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 594574736}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 877b1b79055eee84eadb55fef7a44273, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::KiriNoShima.Audio.MusicDirector
+  endingMode: 0
+  padVolume: 0.32
+  kotoVolume: 0.5
+--- !u!114 &594574740
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 594574736}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0f88bb9aaa45dc6409de05268c5f0d04, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::KiriNoShima.Audio.AmbienceController
+  windVolume: 0.35
+  waterVolume: 0.45
+  droneVolume: 0.5
+  birdVolume: 0.55
+  houseCenter: {x: 0, y: 4.25, z: 6}
+  houseHalfSize: {x: 4.5, y: 3.5}
+--- !u!114 &594574741
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 594574736}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: eae82f740a21f6444bef9037664cca6e, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::KiriNoShima.Audio.AudioManager
+  library: {fileID: 11400000, guid: 5126041bb648d8f499e2762c69289862, type: 2}
+  poolSize: 12
 --- !u!1 &602396201
 GameObject:
   m_ObjectHideFlags: 0
@@ -53267,6 +53362,7 @@ GameObject:
   - component: {fileID: 1462310615}
   - component: {fileID: 1462310614}
   - component: {fileID: 1462310613}
+  - component: {fileID: 1462310616}
   m_Layer: 2
   m_Name: Player
   m_TagString: Untagged
@@ -53340,6 +53436,20 @@ Transform:
   - {fileID: 941322003}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1462310616
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1462310612}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2b4ebbb84b7625a49a0fb70341aab1e8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::KiriNoShima.Audio.Footsteps
+  stride: 1.7
+  volume: 0.45
 --- !u!1 &1464442117
 GameObject:
   m_ObjectHideFlags: 0

@@ -35,6 +35,7 @@ namespace KiriNoShima.Puzzles
         public void Interact(PlayerInteractor interactor)
         {
             SetLit(true, puff: false);
+            KiriNoShima.Audio.AudioManager.PlayAt(KiriNoShima.Audio.SynthAudio.Ignite(), transform.position + Vector3.up, 0.7f, 0.1f);
             puzzle.OnLanternLit(this);
         }
 

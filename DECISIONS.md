@@ -53,3 +53,6 @@
 | 49 | 2026-12-02 | Le mode Défi n'est pas sauvegardé et ne touche pas à la partie en cours | Le défi se joue d'une traite ; il ne doit pas écraser une partie normale. |
 | 50 | 2026-12-02 | Indice automatique limité au niveau 1, non compté dans l'écran de fin | L'aide spontanée oriente sans donner la solution ; seuls les indices demandés sont comptés. |
 | 51 | 2026-12-02 | Voiles sombres de l'interface plus opaques (0,9 à 0,95) | Projet en espace colorimétrique linéaire : un voile sombre paraît beaucoup plus léger que son alpha. |
+| 52 | 2026-12-02 | Musique et ambiances **synthétisées à l'exécution**, Kenney CC0 seulement pour les pas, le carnet, le tissu, le bois et la pierre | Poids quasi nul dans le build, ambiance qui suit le brouillard et les runes ; les enregistrements réels là où la synthèse sonne faux. |
+| 53 | 2026-12-02 | Gamme « in » (miyako-bushi) puis « yo » une fois l'île libérée | Couleur japonaise immédiate ; le passage du mystérieux au lumineux raconte la libération de l'île. |
+| 54 | 2026-12-02 | Pas d'AudioMixer ni de filtres audio Unity : volumes par catégorie gérés dans `AudioManager` | Mixer et filtres (passe-bas…) non pris en charge en WebGL. |

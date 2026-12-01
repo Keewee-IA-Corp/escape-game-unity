@@ -36,6 +36,7 @@ namespace KiriNoShima.Puzzles
         public void Interact(PlayerInteractor interactor)
         {
             SetOpen(true, instant: false);
+            KiriNoShima.Audio.AudioManager.PlayAt(KiriNoShima.Audio.SynthAudio.WaterPlop(), transform.position, 0.7f, 0.1f);
             puzzle.OnLotusOpened(this);
         }
 

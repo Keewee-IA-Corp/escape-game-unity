@@ -6,7 +6,7 @@
 
 Escape game 3D à la première personne, dans un Japon traditionnel onirique. Vous vous réveillez sur une petite île cernée par un brouillard surnaturel : réveillez les quatre pierres runiques des éléments, ouvrez la maison de Sora, l'esprit gardien, et invoquez la barque qui vous ramènera.
 
-> État : **phase 8 (narration et interface)** — menu principal, prologue, dialogues de Sora, carnet, indices, sauvegarde, mode Défi, français / anglais. L'audio arrive en phase 9.
+> État : **phase 9 (audio)** — le jeu est complet : musique générative, ambiances, bruitages, menus, dialogues, sauvegarde, FR / EN. Finitions et tests en phase 10, publication en phase 11.
 
 ## Contrôles
 

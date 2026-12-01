@@ -9,6 +9,8 @@ var fpc = Object.FindAnyObjectByType<FirstPersonController>();
 var s = GameObject.Find("Markers/PlayerSpawn").transform; fpc.Teleport(s.position + Vector3.up * 0.05f, s.eulerAngles.y, 0f);
 async System.Threading.Tasks.Task F(int n) { int f = Time.frameCount + n; await Wait.Until(() => Time.frameCount >= f); }
 void T(int id, UnityEngine.InputSystem.TouchPhase ph, Vector2 pos) => InputSystem.QueueStateEvent(ts, new TouchState { touchId = id, phase = ph, position = pos });
+// Laisser passer les premières images (chargement, calcul des sons) : des événements tactiles s'y perdent
+await System.Threading.Tasks.Task.Delay(2000);
 await F(3);
 var p0 = fpc.transform.position; float y0 = fpc.Yaw;
 Vector2 a = new Vector2(Screen.width * 0.2f, Screen.height * 0.3f);

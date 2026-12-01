@@ -25,6 +25,20 @@ namespace KiriNoShima.Core
             set { PlayerPrefs.SetFloat("settings.masterVolume", Mathf.Clamp01(value)); PlayerPrefs.Save(); AudioListener.volume = MasterVolume; }
         }
 
+        /// <summary>Volume de la musique (0 à 1).</summary>
+        public static float MusicVolume
+        {
+            get => PlayerPrefs.GetFloat("settings.musicVolume", 0.7f);
+            set { PlayerPrefs.SetFloat("settings.musicVolume", Mathf.Clamp01(value)); PlayerPrefs.Save(); }
+        }
+
+        /// <summary>Volume des effets et ambiances (0 à 1).</summary>
+        public static float SfxVolume
+        {
+            get => PlayerPrefs.GetFloat("settings.sfxVolume", 0.9f);
+            set { PlayerPrefs.SetFloat("settings.sfxVolume", Mathf.Clamp01(value)); PlayerPrefs.Save(); }
+        }
+
         /// <summary>Sous-titres en grands caractères (accessibilité).</summary>
         public static bool LargeSubtitles
         {

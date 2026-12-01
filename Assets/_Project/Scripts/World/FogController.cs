@@ -47,6 +47,8 @@ namespace KiriNoShima.World
         [SerializeField] private float timeBeforeRescue = 2.2f;
 
         public float Margin { get; private set; }
+        /// <summary>0 = hors du brouillard, 1 = perdu dans le Kiri (sert aussi au son).</summary>
+        public float Immersion => immersion;
         public int Stage { get; private set; }
 
         private FirstPersonController player;

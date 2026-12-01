@@ -107,8 +107,8 @@ Conséquences pour le blockout : orientation monde **+Z = nord**, île ~60 × 40
 - [x] HUD, carnet (Tab/J : fragments, indices, croquis), menus principal/pause/options, écran de fin + crédits, mode Défi (30 min).
 - [x] Sauvegarde JSON dans `PlayerPrefs` à chaque rune ; localisation FR/EN simple.
 
-### Phase 9 — Audio
-- [ ] `AudioManager`, ambiances (vent, clapotis, oiseaux), SFX d'interaction, musique — selon décision 3.
+### Phase 9 — Audio ✅ (2026-12-02)
+- [x] `AudioManager`, ambiances (vent, clapotis, oiseaux), SFX d'interaction, musique — selon décision 3.
 
 ### Phase 10 — Polish et tests
 - [ ] Parcours complet de bout en bout (tests Play mode versionnés), aucune énigme bloquante, ordre libre des runes.

@@ -1,0 +1,65 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fa3817b3d414fa9429eed96a7a8bb738, type: 3}
+  m_Name: AudioLibrary
+  m_EditorClassIdentifier: Assembly-CSharp::KiriNoShima.Audio.AudioLibrary
+  stepWood:
+  - {fileID: 8300000, guid: 9f566f2e6f9bf9240b930a0b2ad66c44, type: 3}
+  - {fileID: 8300000, guid: a81849308358f42448d6d518bcca3960, type: 3}
+  - {fileID: 8300000, guid: 855e86f4e5c5b9849b8975f76e09f1b8, type: 3}
+  - {fileID: 8300000, guid: d4399ba82b086ce46a9793bc691fe593, type: 3}
+  - {fileID: 8300000, guid: 4be9c07f508ae3d448978fed3502a167, type: 3}
+  stepGrass:
+  - {fileID: 8300000, guid: 7d8eefac1acc26c44b0962236d179519, type: 3}
+  - {fileID: 8300000, guid: b61ad2db98ceedb4a95e24fe941bf36b, type: 3}
+  - {fileID: 8300000, guid: c88fb8c9ac6e32244b48a2132e981d17, type: 3}
+  - {fileID: 8300000, guid: b34f26884f1d9fa40afd0dadded52f4c, type: 3}
+  - {fileID: 8300000, guid: ebbc5dda45e360b4484de947a62a8d5f, type: 3}
+  stepStone:
+  - {fileID: 8300000, guid: b813aceb8df9a7b449eec2e97b4529df, type: 3}
+  - {fileID: 8300000, guid: 5fbbfd703b1d85144befd54d4009a795, type: 3}
+  - {fileID: 8300000, guid: 20aa529aefd7ed54589f9764a1b74b88, type: 3}
+  - {fileID: 8300000, guid: b627d7d94885f5e49b28f0e338b3189c, type: 3}
+  - {fileID: 8300000, guid: b29da15346012cb4b8104bb62625a75d, type: 3}
+  stepTatami:
+  - {fileID: 8300000, guid: dbe6d645ffd07bc4d8fc0c76901ccf42, type: 3}
+  - {fileID: 8300000, guid: cad3882bda76ff146b3a0f031ab20886, type: 3}
+  - {fileID: 8300000, guid: 55aaaff79627efe4fadacd1eff0b396b, type: 3}
+  - {fileID: 8300000, guid: f22ede2614936f14384c67c452311c90, type: 3}
+  - {fileID: 8300000, guid: 3b3784dc6de4d1f46bb1f41299809346, type: 3}
+  bookOpen: {fileID: 8300000, guid: a27427ad79527fa4e812ee4a7d87f334, type: 3}
+  bookClose: {fileID: 8300000, guid: 42866d98ec025794e81f2e1f4a13c4eb, type: 3}
+  bookFlip:
+  - {fileID: 8300000, guid: d5102b11537422547af0893bf6567aa4, type: 3}
+  - {fileID: 8300000, guid: 61acd895480dcf0479fb469316f3dce7, type: 3}
+  - {fileID: 8300000, guid: bc588f61eba2a2b44bb896a366f80885, type: 3}
+  cloth:
+  - {fileID: 8300000, guid: a4874f691a910df4aa54e982e782508f, type: 3}
+  - {fileID: 8300000, guid: 56cba637dc56c1c459ff390e7763de68, type: 3}
+  - {fileID: 8300000, guid: fa2ff9f991bedad4aa3298509d885f5f, type: 3}
+  - {fileID: 8300000, guid: b06074dfd1bee1446b9b4cd5762b8079, type: 3}
+  creak:
+  - {fileID: 8300000, guid: aba3ef59a83f11b47be61fe454cc71ab, type: 3}
+  - {fileID: 8300000, guid: 6d1f2fbf77cd2e54d9340fe2546b0a7a, type: 3}
+  - {fileID: 8300000, guid: 236b05f6b9c1a1d4cb1fc5edc1532885, type: 3}
+  plank:
+  - {fileID: 8300000, guid: 91bab7253cf35584aaeadf0978463346, type: 3}
+  - {fileID: 8300000, guid: 99cf82cf55c7650469a781e3a3000bd3, type: 3}
+  - {fileID: 8300000, guid: f0bc36626635f504fba802adc9c7f17a, type: 3}
+  - {fileID: 8300000, guid: 4a4ae031c5097994280cff84dd4815d6, type: 3}
+  - {fileID: 8300000, guid: 52d9e9163f69bac46b9d6c6658c15e49, type: 3}
+  stone:
+  - {fileID: 8300000, guid: 6f26c4c8206fa5048839d0e568fd22c5, type: 3}
+  - {fileID: 8300000, guid: 8c1cdeeef6519ba4a863ef5621eb41e7, type: 3}
+  - {fileID: 8300000, guid: 1014e2d33a8824a40b67a6977b2bd73d, type: 3}
+  - {fileID: 8300000, guid: cf21b511201e96d44b9bf7010fda1ee1, type: 3}
+  - {fileID: 8300000, guid: 1bc5e8f8af597f0449ac76eaa61800d2, type: 3}

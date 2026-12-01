@@ -73,6 +73,7 @@ namespace KiriNoShima.UI
             var b = img.gameObject.AddComponent<Button>();
             var colors = b.colors; colors.normalColor = Color.white; colors.highlightedColor = new Color(1.6f, 1.3f, 0.9f); colors.pressedColor = new Color(0.8f, 0.7f, 0.5f);
             colors.selectedColor = new Color(1.4f, 1.2f, 0.85f); colors.colorMultiplier = 1.6f; b.colors = colors;
+            b.onClick.AddListener(KiriNoShima.Audio.AudioManager.UIClick);
             b.onClick.AddListener(() => onClick?.Invoke());
             var t = Label(img.transform, labelKey, fontSize, Vector2.zero, size, Ink);
             // Liseré doré
@@ -85,7 +86,7 @@ namespace KiriNoShima.UI
         public static Slider Slider(Transform parent, string labelKey, Vector2 pos, float value, Action<float> onChange, float min = 0f, float max = 1f)
         {
             var row = Rect("Slider_" + labelKey, parent, pos, new Vector2(900, 60));
-            Label(row, labelKey, 30, new Vector2(-230, 0), new Vector2(440, 60), Ink, TextAlignmentOptions.MidlineRight);
+            Label(row, labelKey, 30, new Vector2(-260, 0), new Vector2(500, 60), Ink, TextAlignmentOptions.MidlineRight);
             var bar = Panel("Bar", row, new Vector2(220, 0), new Vector2(380, 10), new Color(1, 1, 1, 0.25f));
             var fillArea = Rect("FillArea", bar.transform, Vector2.zero, Vector2.zero); Fill(fillArea);
             var fill = Panel("Fill", fillArea, Vector2.zero, Vector2.zero, Gold); Fill((RectTransform)fill.transform);
@@ -102,7 +103,7 @@ namespace KiriNoShima.UI
         public static Button Cycle(Transform parent, string labelKey, Vector2 pos, Func<string> valueText, Action onClick)
         {
             var row = Rect("Cycle_" + labelKey, parent, pos, new Vector2(900, 60));
-            Label(row, labelKey, 30, new Vector2(-230, 0), new Vector2(440, 60), Ink, TextAlignmentOptions.MidlineRight);
+            Label(row, labelKey, 30, new Vector2(-260, 0), new Vector2(500, 60), Ink, TextAlignmentOptions.MidlineRight);
             var b = Button(row, valueText(), new Vector2(220, 0), new Vector2(380, 56), null, 28);
             var lt = b.GetComponentInChildren<LocalizedText>();
             lt.SetDynamic(valueText);

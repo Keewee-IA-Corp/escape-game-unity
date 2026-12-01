@@ -100,3 +100,12 @@ tools/deploy-webgl.sh [--skip-build] [--no-push]
 - Sondes : toutes appellent `MainMenu.DismissForTests()` en premier (sinon le joueur est bloqué par le menu). `AgentScripts/Phase8States.cs` : clic sur un bouton par son libellé, carnet, pause, langue, indice, temps de jeu, écran de fin (`script run --file AgentScripts/Phase8States.cs --entry Phase8States.Click --args '["Options"]'`).
 - Sauvegarde : `GameManager.Awake` relit l'état en mode Continuer, avant tous les `Start()` ; `FogController` ne doit pas écraser le point sûr chargé ; `SaveManager.Start` replace le joueur.
 - Les heredocs Bash contenant à la fois des apostrophes et des `\n` sont mal transmis par l'outil : écrire les scripts Python dans un fichier.
+
+## Phase 9 — Audio
+- Générateur : `BuildAudio` (après `BuildNarrative` dans `Rebuild.sh`) : import des sons Kenney (mono, Vorbis, décompressés au chargement), `Data/AudioLibrary.asset`, `Systems/Audio` dans Island, musique de fin dans Ending, `Footsteps` sur le joueur.
+- Kenney : la page ne donne pas le lien du zip ; il vient de `https://kenney.nl/download-link/<hex("assets/<pack>")>` (lien signé, même chose que « Continue without donating »).
+- WebGL : `AudioClip.Create` + `SetData` fonctionnent ; **pas** d'`OnAudioFilterRead`, pas d'AudioMixer, pas de filtres (passe-bas). D'où la synthèse en clips précalculés et des volumes gérés dans le code.
+- Coût : une nappe calculée avec `Mathf.Sin` par échantillon prenait 250 ms ; oscillateurs par récurrence (rotation complexe) + 11 kHz → 31 ms. Les `Start` audio sont des coroutines (un clip par image).
+- Contrôle sans écouter : `script run --file AgentScripts/AudioReport.cs --entry AudioReport.Synth` (durée, crête, RMS, raccord, WAV dans `Builds/AudioPreview/`). La pierre saturait (crête 1,87) → limitation automatique dans `SynthAudio.Store`.
+- Pas : le sol de la maison est le même collider que l'engawa (`Floor_Engawa`) → zone « tatami » (Bounds) dans `Footsteps`.
+- Sondes : `TestTouch` attend 2 s avant de toucher (des événements tactiles se perdaient dans les longues premières images du Play mode).

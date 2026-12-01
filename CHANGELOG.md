@@ -4,6 +4,15 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 
 ## [Non publié]
 
+### Phase 9 — Audio (2026-12-02)
+- **Musique générative** (`MusicDirector`) : nappe tenue et phrases de koto improvisées sur la gamme « in » (ré, mi♭, sol, la, si♭) ; plus dense à chaque rune ; passage à la gamme « yo », lumineuse, quand l'île est libérée et dans la scène de fin ; arpège à l'éveil d'une rune, deux notes frottées en cas d'erreur ; silence dans le Kiri.
+- **Ambiances** (`AmbienceController`) : vent (plus fort en hauteur et dans la brume), clapotis selon la distance au rivage, bourdon grave dans le Kiri, oiseaux (pépiements et uguisu) de plus en plus nombreux à chaque rune ; atténuées dans la maison.
+- **Bruitages** : pas sur bois, herbe, pierre et tatami (`Footsteps`), lotus, lanterne, pierre qui pivote, sceau déchiré, porte coulissante, éveil d'une rune, fragment, carnet (ouverture, pages), examen d'un objet, clic des boutons.
+- **Tout est synthétisé par code** (`SynthAudio` : Karplus-Strong, oscillateurs, bruit filtré, boucles raccordées), sauf 42 sons Kenney CC0 (pas, carnet, tissu, bois, pierre ; 0,5 Mo).
+- `AudioManager` : catégories Musique / Effets réglables dans les Options (nouveaux curseurs), réserve de sources 3D, sons d'interface audibles en pause. Pas d'AudioMixer (mal pris en charge en WebGL).
+- Calcul des sons étalé sur plusieurs images (≈ 0,3 s au total, 80 ms au plus par image) ; crêtes limitées à 0,9.
+- Sonde `AgentScripts/TestAudio.cs` et rapport `AgentScripts/AudioReport.cs` (durée de calcul, crête, RMS, raccord de boucle, export WAV dans `Builds/AudioPreview/`).
+
 ### Phase 8 — Narration et interface (2026-12-02)
 - **Menu principal** par-dessus l'île : caméra qui tourne lentement dans la brume, profondeur de champ douce, voile en dégradé ; Continuer (si une partie est sauvegardée), Nouvelle partie, Mode Défi, Options, Quitter (hors navigateur).
 - **Prologue** : écran noir, le joueur ouvre les yeux allongé sous l'abri du ponton (deux clignements), se redresse ; Sora parle. Réveil passable (E / clic).
