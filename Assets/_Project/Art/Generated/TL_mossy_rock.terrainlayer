@@ -9,12 +9,12 @@ TerrainLayer:
   m_Name: TL_mossy_rock
   m_DiffuseTexture: {fileID: 2800000, guid: 360b57f44334f8448ad2dbcab8aeb1c7, type: 3}
   m_NormalMapTexture: {fileID: 2800000, guid: 3b5e05cfc0197f940871d4bad67fdbf9, type: 3}
-  m_MaskMapTexture: {fileID: 2800000, guid: 96b6b168233e18e45844c02bfac38330, type: 3}
+  m_MaskMapTexture: {fileID: 0}
   m_TileSize: {x: 4, y: 4}
   m_TileOffset: {x: 0, y: 0}
   m_Specular: {r: 0, g: 0, b: 0, a: 0}
   m_Metallic: 0
-  m_Smoothness: 1
+  m_Smoothness: 0.12
   m_NormalScale: 1
   m_DiffuseRemapMin: {x: 0, y: 0, z: 0, w: 0}
   m_DiffuseRemapMax: {x: 1, y: 1, z: 1, w: 1}

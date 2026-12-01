@@ -9,12 +9,12 @@ TerrainLayer:
   m_Name: TL_Grass004
   m_DiffuseTexture: {fileID: 2800000, guid: 5aeb1a5821486d34984f397ecd0d2b9c, type: 3}
   m_NormalMapTexture: {fileID: 2800000, guid: 7c72a03856a25d9498f4f31d08b0f120, type: 3}
-  m_MaskMapTexture: {fileID: 2800000, guid: da9163e564a6e2945b90a6e34ba68c87, type: 3}
+  m_MaskMapTexture: {fileID: 0}
   m_TileSize: {x: 2.2, y: 2.2}
   m_TileOffset: {x: 0, y: 0}
   m_Specular: {r: 0, g: 0, b: 0, a: 0}
   m_Metallic: 0
-  m_Smoothness: 1
+  m_Smoothness: 0.1
   m_NormalScale: 1
   m_DiffuseRemapMin: {x: 0, y: 0, z: 0, w: 0}
   m_DiffuseRemapMax: {x: 1.05, y: 1.08, z: 0.95, w: 1}

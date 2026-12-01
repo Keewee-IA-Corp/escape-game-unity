@@ -133,7 +133,7 @@ public static class DressIsland
         string tmPath = GenDir + "/M_Terrain.mat";
         var tm = AssetDatabase.LoadAssetAtPath<Material>(tmPath);
         if (tm == null) { tm = new Material(Shader.Find("Universal Render Pipeline/Terrain/Lit")); AssetDatabase.CreateAsset(tm, tmPath); }
-        tm.EnableKeyword("_MASKMAP"); tm.EnableKeyword("_NORMALMAP");
+        tm.DisableKeyword("_MASKMAP"); tm.EnableKeyword("_NORMALMAP");
         t.materialTemplate = tm;
         t.heightmapPixelError = 3f;
         t.basemapDistance = 150f;
@@ -155,9 +155,9 @@ public static class DressIsland
         if (l == null) { l = new TerrainLayer(); AssetDatabase.CreateAsset(l, path); }
         l.diffuseTexture = AssetDatabase.LoadAssetAtPath<Texture2D>($"{A}/{id}/{id}_1K-JPG_Color.jpg");
         l.normalMapTexture = AssetDatabase.LoadAssetAtPath<Texture2D>($"{A}/{id}/{id}_1K-JPG_NormalGL.jpg");
-        l.maskMapTexture = AssetDatabase.LoadAssetAtPath<Texture2D>($"{A}/{id}/{id}_ms.png");
+        l.maskMapTexture = null;   // limite de 16 unités de texture en WebGL (voir Layer)
         l.tileSize = new Vector2(tile, tile);
-        l.normalScale = 1f; l.smoothness = 1f; l.metallic = 0f;
+        l.normalScale = 1f; l.smoothness = 0.1f; l.metallic = 0f;
         l.maskMapRemapMin = Vector4.zero; l.maskMapRemapMax = new Vector4(1, 1, 1, 0.5f);
         l.diffuseRemapMin = Vector4.zero; l.diffuseRemapMax = new Vector4(1.05f, 1.08f, 0.95f, 1f);
         EditorUtility.SetDirty(l);
@@ -171,10 +171,11 @@ public static class DressIsland
         if (l == null) { l = new TerrainLayer(); AssetDatabase.CreateAsset(l, path); }
         l.diffuseTexture = AssetDatabase.LoadAssetAtPath<Texture2D>($"{PH}/{id}/{id}_diff_1k.jpg");
         l.normalMapTexture = AssetDatabase.LoadAssetAtPath<Texture2D>($"{PH}/{id}/{id}_nor_gl_1k.jpg");
-        l.maskMapTexture = AssetDatabase.LoadAssetAtPath<Texture2D>($"{PH}/{id}/{id}_ms_1k.png");
+        // Pas de masque : 4 couches × (couleur + normale + masque) dépassent les 16 unités de texture de WebGL
+        l.maskMapTexture = null;
         l.tileSize = new Vector2(tile, tile);
         l.normalScale = 1f;
-        l.smoothness = 1f; l.metallic = 0f;
+        l.smoothness = 0.12f; l.metallic = 0f;
         // Le masque (R métal, G AO, B hauteur=0, A lissé) est déjà au format du Terrain URP.
         l.maskMapRemapMin = new Vector4(0, 0, 0, 0); l.maskMapRemapMax = new Vector4(1, 1, 1, 0.6f);
         // Teinte : l'herbe Poly Haven est un peu jaune sous un soleil doré → on la verdit
