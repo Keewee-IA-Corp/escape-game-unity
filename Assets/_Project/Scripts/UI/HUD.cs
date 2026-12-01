@@ -25,10 +25,16 @@ namespace KiriNoShima.UI
         private float messageUntil;
         private bool inspecting;
 
+        // Compteur d'images par seconde : touche F3, ou « ?fps » dans l'adresse de la page (WebGL)
+        private TextMeshProUGUI fpsText;
+        private bool showFps;
+        private float fpsTimer; private int fpsFrames;
+
         private void Awake()
         {
             if (interactor == null) interactor = FindAnyObjectByType<PlayerInteractor>();
             Build();
+            showFps = !string.IsNullOrEmpty(Application.absoluteURL) && Application.absoluteURL.Contains("fps");
         }
 
         private void OnEnable()
@@ -47,6 +53,7 @@ namespace KiriNoShima.UI
 
         private void Update()
         {
+            UpdateFps();
             string p = interactor != null ? interactor.PromptText : null;
             bool hasTarget = !string.IsNullOrEmpty(p);
             prompt.text = hasTarget ? p : "";
@@ -67,6 +74,18 @@ namespace KiriNoShima.UI
             pauseGroup.alpha = Mathf.MoveTowards(pauseGroup.alpha, GamePause.IsPaused ? 1f : 0f, Time.unscaledDeltaTime * 6f);
             if (inspecting) inspectHint.text = InspectHint();
             if (GamePause.IsPaused) pauseText.text = PauseHint();
+        }
+
+        private void UpdateFps()
+        {
+            var kb = UnityEngine.InputSystem.Keyboard.current;
+            if (kb != null && kb.f3Key.wasPressedThisFrame) showFps = !showFps;
+            fpsFrames++; fpsTimer += Time.unscaledDeltaTime;
+            if (fpsTimer >= 0.5f)
+            {
+                fpsText.text = showFps ? $"{fpsFrames / fpsTimer:F0} FPS  ({fpsTimer * 1000f / fpsFrames:F1} ms)" : "";
+                fpsFrames = 0; fpsTimer = 0f;
+            }
         }
 
         // ------------------------------------------------------------------ événements
@@ -161,6 +180,9 @@ namespace KiriNoShima.UI
             pauseGroup = pause.gameObject.AddComponent<CanvasGroup>();
             pauseGroup.alpha = 0f; pauseGroup.blocksRaycasts = false;
             pauseText = Text("Text", pause, Vector2.zero, new Vector2(1500, 500), 34, Ink, TextAlignmentOptions.Center);
+
+            fpsText = Text("Fps", root, new Vector2(20, -20), new Vector2(400, 40), 24, new Color(0.7f, 1f, 0.7f), TextAlignmentOptions.TopLeft, top: true);
+            var fr = fpsText.rectTransform; fr.anchorMin = fr.anchorMax = new Vector2(0f, 1f); fr.pivot = new Vector2(0f, 1f);
         }
 
         private static RectTransform Rect(string name, Transform parent, Vector2 pos, Vector2 size)

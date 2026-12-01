@@ -12,7 +12,7 @@ public static class ImportAssets
     public const string MatDir = "Assets/_Project/Art/Materials/PolyHaven";
     public const string AcgRoot = "Assets/_Project/Art/External/ambientCG";
 
-    static readonly string[] Foliage = { "shrub_02", "shrub_04", "fern_02" };
+    static readonly string[] Foliage = { "shrub_02", "fern_02" };
 
     public static string All()
     {
@@ -87,8 +87,9 @@ public static class ImportAssets
             mi.materialImportMode = ModelImporterMaterialImportMode.None;
             mi.importCameras = false; mi.importLights = false; mi.importAnimation = false;
             mi.meshCompression = ModelImporterMeshCompression.Medium;
-            mi.isReadable = false;
+            mi.isReadable = true;     // lecture nécessaire pour extraire un niveau de LOD (DressIsland) ; le FBX lui-même n'entre pas dans le build
             mi.addCollider = false;
+            mi.generateMeshLods = true;   // LOD automatiques (Unity 6.2+), aussi utilisés pour les ombres
             mi.SaveAndReimport();
         }
         log.Add("réglages FBX");

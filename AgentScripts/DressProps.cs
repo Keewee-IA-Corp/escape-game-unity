@@ -1,0 +1,673 @@
+// Phase 4, étape E — Éléments rapprochés détaillés (régénérable). À lancer après DressBackdrop :
+//   unity command script run --file AgentScripts/DressProps.cs --entry DressProps.All --timeout 600
+// Maison (poteaux, poutres, panneaux, toits courbes), torii, lanternes Kasuga, runes, nénuphars, lotus,
+// pierres du chemin. Les colliders du blockout sont conservés ; seuls les visuels sont remplacés.
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.Rendering;
+using Random = System.Random;
+
+public static class DressProps
+{
+    const string GenDir = "Assets/_Project/Art/Generated";
+    const string PHMat = "Assets/_Project/Art/Materials/PolyHaven";
+    const string Bank = GenDir + "/Props_Meshes.asset";
+
+    // Dimensions de la maison (identiques à BuildIsland)
+    static readonly Vector3 HouseC = new Vector3(0f, 0f, 6f);
+    const float HouseW = 9f, HouseD = 7f, PadH = 3.5f;
+
+    static Random rng;
+    static Mesh bank;
+    static Material wood, woodLight, plaster, roofTiles, soffit, shoji, lacquer, black, stone, mossy, slate, lily, lotus, windowDark;
+
+    public static string All()
+    {
+        rng = new Random(5);
+        EditorSceneManager.OpenScene("Assets/_Project/Scenes/Island.unity", OpenSceneMode.Single);
+        AssetDatabase.DeleteAsset(Bank);
+        bank = new Mesh { name = "Props_Meshes" };
+        AssetDatabase.CreateAsset(bank, Bank);
+        LoadMaterials();
+
+        var old = GameObject.Find("Dressing/Props"); if (old) UnityEngine.Object.DestroyImmediate(old);
+        var props = new GameObject("Props").transform;
+        props.SetParent(GameObject.Find("Dressing").transform, false);
+
+        House(props);
+        Torii(props);
+        Lanterns();
+        Runes();
+        Pond();
+        PathStones();
+
+        // Optimisation : fusion des petits objets statiques par matériau (moins d'appels de rendu)
+        int merged = 0;
+        merged += Combine(GameObject.Find("Dressing/Props/House").transform);
+        merged += Combine(GameObject.Find("Dressing/Trees/Bushes").transform);
+        merged += Combine(GameObject.Find("Island_Blockout/Pond").transform, t => t.name.StartsWith("Pad") || t.name.StartsWith("LotusPad"));
+        merged += Combine(GameObject.Find("Island_Blockout/Path").transform);
+        merged += Combine(GameObject.Find("Island_Blockout/Rocks").transform);
+        merged += Combine(GameObject.Find("Island_Blockout/Docks").transform);
+        merged += Combine(GameObject.Find("Dressing/Props/Torii").transform);
+        merged += Combine(GameObject.Find("Dressing/Vegetation").transform);
+        foreach (Transform l in GameObject.Find("Island_Blockout/Lanterns").transform) merged += Combine(l.Find("Model"));
+
+        EditorSceneManager.SaveScene(EditorSceneManager.GetActiveScene());
+        AssetDatabase.SaveAssets();
+        return $"maison, torii, lanternes, runes, nénuphars, lotus, pierres du chemin ; {merged} rendus fusionnés";
+    }
+
+    // =====================================================================
+    // Matériaux
+    // =====================================================================
+    static void LoadMaterials()
+    {
+        Material G(string n) => AssetDatabase.LoadAssetAtPath<Material>(GenDir + "/" + n + ".mat");
+        wood = G("M_WoodDark"); woodLight = G("M_WoodFloor"); plaster = G("M_Plaster"); roofTiles = G("M_Roof");
+        lacquer = G("M_ToriiLacquer"); black = G("M_ToriiBlack"); stone = G("M_LanternStone"); mossy = G("M_LanternMossy");
+        slate = G("M_RunePlate");
+        soffit = Variant("M_Soffit", wood, new Color(0.3f, 0.2f, 0.14f));
+        shoji = ShojiMaterial();
+        windowDark = Flat("M_WindowDark", new Color(0.05f, 0.04f, 0.03f), 0.1f);
+        lily = Flat("M_LilyPad", new Color(0.2f, 0.36f, 0.13f), 0.65f);
+        lotus = Flat("M_LotusBud", new Color(0.97f, 0.72f, 0.78f), 0.3f);
+    }
+
+    static Material Variant(string name, Material src, Color tint)
+    {
+        string path = GenDir + "/" + name + ".mat";
+        var m = AssetDatabase.LoadAssetAtPath<Material>(path);
+        if (m == null) { m = new Material(src); AssetDatabase.CreateAsset(m, path); } else m.CopyPropertiesFromMaterial(src);
+        m.SetColor("_BaseColor", tint); EditorUtility.SetDirty(m); return m;
+    }
+
+    static Material Flat(string name, Color c, float smooth)
+    {
+        string path = GenDir + "/" + name + ".mat";
+        var m = AssetDatabase.LoadAssetAtPath<Material>(path);
+        if (m == null) { m = new Material(Shader.Find("Universal Render Pipeline/Lit")); AssetDatabase.CreateAsset(m, path); }
+        m.SetColor("_BaseColor", c); m.SetFloat("_Smoothness", smooth); m.enableInstancing = true;
+        EditorUtility.SetDirty(m); return m;
+    }
+
+    /// <summary>Papier de shōji (blanc cassé, léger grain) avec quadrillage de baguettes en bois, généré par code.</summary>
+    static Material ShojiMaterial()
+    {
+        string tPath = GenDir + "/T_Shoji.png";
+        if (!System.IO.File.Exists(tPath))
+        {
+            const int N = 512;
+            var px = new Color32[N * N];
+            var tr = new Random(2);
+            for (int y = 0; y < N; y++)
+                for (int x = 0; x < N; x++)
+                {
+                    float grain = 0.94f + 0.04f * Mathf.PerlinNoise(x * 0.08f, y * 0.5f) + 0.02f * (float)tr.NextDouble();
+                    var c = new Color(0.96f * grain, 0.93f * grain, 0.84f * grain);
+                    // Baguettes : 3 colonnes × 6 rangées, cadre épais
+                    int cx = x % (N / 3), cy = y % (N / 6);
+                    bool frame = x < 22 || x > N - 23 || y < 22 || y > N - 23;
+                    bool bar = cx < 5 || cx > N / 3 - 5 || cy < 4 || cy > N / 6 - 4;
+                    if (frame || bar) c = new Color(0.36f, 0.24f, 0.15f) * (0.9f + 0.1f * Mathf.PerlinNoise(x * 0.3f, y * 0.02f));
+                    px[y * N + x] = c;
+                }
+            var tex = new Texture2D(N, N, TextureFormat.RGBA32, true);
+            tex.SetPixels32(px); tex.Apply();
+            System.IO.File.WriteAllBytes(tPath, tex.EncodeToPNG());
+            UnityEngine.Object.DestroyImmediate(tex);
+            AssetDatabase.ImportAsset(tPath);
+        }
+        string path = GenDir + "/M_ShojiPaper.mat";
+        var m = AssetDatabase.LoadAssetAtPath<Material>(path);
+        if (m == null) { m = new Material(Shader.Find("Universal Render Pipeline/Lit")); AssetDatabase.CreateAsset(m, path); }
+        var t = AssetDatabase.LoadAssetAtPath<Texture2D>(tPath);
+        m.SetTexture("_BaseMap", t); m.SetColor("_BaseColor", Color.white); m.SetFloat("_Smoothness", 0.1f);
+        // Lueur chaude derrière le papier
+        m.EnableKeyword("_EMISSION"); m.SetTexture("_EmissionMap", t); m.SetColor("_EmissionColor", new Color(0.07f, 0.05f, 0.025f));
+        m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.None;
+        EditorUtility.SetDirty(m);
+        return m;
+    }
+
+    // =====================================================================
+    // Maison
+    // =====================================================================
+    static void House(Transform props)
+    {
+        var bh = GameObject.Find("Island_Blockout/House").transform;
+        // On masque le blockout (sauf la porte, qui porte l'interaction, et le plancher/rambardes déjà texturés)
+        foreach (var r in bh.GetComponentsInChildren<MeshRenderer>())
+            if (r.name is "Walls" or "Walls_Upper" or "Roof_Lower" or "Roof_Upper" or "Annex_Roof") r.enabled = false;
+
+        var g = new GameObject("House").transform; g.SetParent(props, false);
+        float floorTop = PadH + 0.75f, wallH = 2.7f, top = floorTop + wallH;
+        float hw = HouseW / 2f, hd = HouseD / 2f;
+
+        // Pierres de fondation sous les pilotis
+        for (int ix = -2; ix <= 2; ix++)
+            for (int iz = -1; iz <= 1; iz++)
+            {
+                var p = HouseC + new Vector3(ix * (HouseW + 2f) / 4f, PadH - 0.05f, iz * (HouseD + 2f) / 2f);
+                Obj("Foundation", g, Stone("FoundationStone", 0.32f, 0.22f, 9), p, mossy, Quaternion.Euler(0, R(0, 360), 0));
+            }
+
+        // Poteaux du corps principal
+        int nx = 5, nz = 4;
+        var postsX = Enumerable.Range(0, nx + 1).Select(i => -hw + i * HouseW / nx).ToArray();
+        var postsZ = Enumerable.Range(0, nz + 1).Select(i => -hd + i * HouseD / nz).ToArray();
+        foreach (var x in postsX) foreach (var z in new[] { -hd, hd }) Box("Post", g, HouseC + new Vector3(x, floorTop + wallH / 2f, z), new Vector3(0.22f, wallH, 0.22f), wood);
+        foreach (var z in postsZ) foreach (var x in new[] { -hw, hw }) Box("Post", g, HouseC + new Vector3(x, floorTop + wallH / 2f, z), new Vector3(0.22f, wallH, 0.22f), wood);
+
+        // Poutres horizontales (seuil, nageshi, sablière)
+        foreach (var y in new[] { floorTop + 0.08f, floorTop + wallH * 0.66f, top - 0.1f })
+        {
+            Box("Beam", g, HouseC + new Vector3(0, y, -hd - 0.02f), new Vector3(HouseW + 0.3f, 0.16f, 0.18f), wood);
+            Box("Beam", g, HouseC + new Vector3(0, y, hd + 0.02f), new Vector3(HouseW + 0.3f, 0.16f, 0.18f), wood);
+            Box("Beam", g, HouseC + new Vector3(-hw - 0.02f, y, 0), new Vector3(0.18f, 0.16f, HouseD + 0.3f), wood);
+            Box("Beam", g, HouseC + new Vector3(hw + 0.02f, y, 0), new Vector3(0.18f, 0.16f, HouseD + 0.3f), wood);
+        }
+
+        // Panneaux : bas en planches, haut en enduit ; shōji en façade (sauf la porte centrale, gérée à part)
+        void Bays(float[] posts, bool alongX, float fixedCoord, bool front)
+        {
+            for (int i = 0; i < posts.Length - 1; i++)
+            {
+                float a = posts[i], b = posts[i + 1], mid = (a + b) / 2f, w = (b - a) - 0.22f;
+                bool doorBay = front && alongX && Mathf.Abs(mid) < 1.0f;
+                if (doorBay) continue;
+                Vector3 C(float y) => alongX ? HouseC + new Vector3(mid, y, fixedCoord) : HouseC + new Vector3(fixedCoord, y, mid);
+                Vector3 S(float h) => alongX ? new Vector3(w, h, 0.07f) : new Vector3(0.07f, h, w);
+                float lowH = 0.85f, midY = floorTop + wallH * 0.66f;
+                Box("Panel_Low", g, C(floorTop + 0.16f + lowH / 2f), S(lowH), wood);
+                if (front || (!alongX && i % 2 == 1))
+                    Box("Shoji", g, C((floorTop + 0.16f + lowH + midY) / 2f), S(midY - floorTop - 0.16f - lowH - 0.08f), shoji);
+                else
+                    Box("Panel_Plaster", g, C((floorTop + 0.16f + lowH + midY) / 2f), S(midY - floorTop - 0.16f - lowH - 0.08f), plaster);
+                Box("Panel_High", g, C((midY + top - 0.1f) / 2f), S(top - midY - 0.26f), plaster);
+            }
+        }
+        Bays(postsX, true, -hd - 0.01f, true);
+        Bays(postsX, true, hd + 0.01f, false);
+        Bays(postsZ, false, -hw - 0.01f, false);
+        Bays(postsZ, false, hw + 0.01f, false);
+        // Imposte au-dessus de la porte
+        Box("Door_Header", g, HouseC + new Vector3(0, (floorTop + 2.25f + top - 0.1f) / 2f, -hd - 0.01f), new Vector3(1.6f, top - 0.1f - floorTop - 2.25f, 0.07f), plaster);
+
+        // Porte principale : le blockout (avec son Interactable) reçoit le matériau shōji
+        var door = bh.Find("MainDoor_Shoji");
+        door.GetComponent<MeshRenderer>().sharedMaterial = shoji;
+
+        // Poteaux de l'engawa qui portent l'avant-toit
+        float ex = hw + 1.1f, ez = hd + 1.1f;
+        foreach (var x in new[] { -ex, -ex / 2f, 0f, ex / 2f, ex })
+            foreach (var z in new[] { -ez, ez })
+                Box("EngawaPost", g, HouseC + new Vector3(x, floorTop + (wallH + 0.2f) / 2f, z), new Vector3(0.16f, wallH + 0.2f, 0.16f), wood);
+        foreach (var z in new[] { -ez / 2f, 0f, ez / 2f })
+            foreach (var x in new[] { -ex, ex })
+                Box("EngawaPost", g, HouseC + new Vector3(x, floorTop + (wallH + 0.2f) / 2f, z), new Vector3(0.16f, wallH + 0.2f, 0.16f), wood);
+
+        // Toits courbes à rives relevées
+        float roof1 = top + 0.1f;
+        Obj("Roof_Lower", g, CurvedRoof("Roof_Lower", HouseW + 4.4f, HouseD + 4.4f, 1.9f, 0.55f), HouseC + Vector3.up * roof1, new[] { roofTiles, soffit });
+        // Étage
+        float upW = HouseW * 0.55f, upD = HouseD * 0.6f;
+        Box("Upper_Walls", g, HouseC + Vector3.up * (roof1 + 1.15f), new Vector3(upW, 1.5f, upD), plaster);
+        foreach (var x in new[] { -upW / 2f, 0f, upW / 2f }) foreach (var z in new[] { -upD / 2f, upD / 2f })
+            Box("Upper_Post", g, HouseC + new Vector3(x, roof1 + 1.15f, z), new Vector3(0.18f, 1.5f, 0.18f), wood);
+        Box("Upper_Beam", g, HouseC + Vector3.up * (roof1 + 1.85f), new Vector3(upW + 0.2f, 0.16f, upD + 0.2f), wood);
+        Obj("Roof_Upper", g, CurvedRoof("Roof_Upper", upW + 3.2f, upD + 3.2f, 2.0f, 0.5f), HouseC + Vector3.up * (roof1 + 1.9f), new[] { roofTiles, soffit });
+
+        // Escalier de planches à la place de la rampe du ponton ouest (la rampe garde sa collision)
+        var ramp = GameObject.Find("Island_Blockout/Docks/Dock_West_Ramp");
+        if (ramp)
+        {
+            var rr = ramp.GetComponent<MeshRenderer>(); rr.enabled = false;
+            var planks = AssetDatabase.LoadAssetAtPath<Material>(GenDir + "/M_DockPlanks.mat");
+            var tr = ramp.transform; float len = tr.localScale.z, wdt = tr.localScale.x;
+            var dirUp = -tr.forward; if (dirUp.y < 0) dirUp = -dirUp;            // vers le haut de la rampe
+            var bottom = tr.position - dirUp * len / 2f;
+            float rise = dirUp.y * len, run = new Vector2(dirUp.x, dirUp.z).magnitude * len;
+            int steps = Mathf.Max(3, Mathf.RoundToInt(rise / 0.19f));
+            var flat = new Vector3(dirUp.x, 0, dirUp.z).normalized;
+            var stairs = new GameObject("Dock_Stairs").transform; stairs.SetParent(g, false);
+            for (int i = 0; i < steps; i++)
+            {
+                float f = (i + 0.5f) / steps;
+                var p = bottom + flat * run * f + Vector3.up * (rise * (i + 1) / steps - 0.05f);
+                var st = Box("Step", stairs, p, new Vector3(wdt, 0.08f, run / steps + 0.06f), planks);
+                st.transform.rotation = Quaternion.LookRotation(flat);
+            }
+            foreach (var side in new[] { -1f, 1f })
+            {
+                var right = Vector3.Cross(Vector3.up, flat);
+                var stringer = Box("Stringer", stairs, tr.position + right * side * (wdt / 2f + 0.05f), new Vector3(0.08f, 0.25f, len), wood);
+                stringer.transform.rotation = tr.rotation;
+            }
+        }
+
+        // Toit de la dépendance
+        var annex = bh.Find("Annex");
+        Obj("Annex_Roof", g, CurvedRoof("Annex_Roof", 4f, 3.8f, 1.1f, 0.3f), annex.position + Vector3.up * 1.2f, new[] { roofTiles, soffit });
+        // Abri du ponton ouest
+        var shelter = GameObject.Find("Island_Blockout/Docks/Shelter_Roof");
+        if (shelter)
+        {
+            shelter.GetComponent<MeshRenderer>().enabled = false;
+            Obj("Shelter_Roof", g, CurvedRoof("Shelter_Roof", 3.8f, 3.4f, 0.95f, 0.3f), shelter.transform.position, new[] { roofTiles, soffit });
+        }
+    }
+
+    /// <summary>
+    /// Toit à quatre pans courbe : pentes légèrement concaves, coins relevés (style japonais),
+    /// UV alignées sur les rangées de tuiles, sous-face en bois (2e sous-maillage).
+    /// </summary>
+    static Mesh CurvedRoof(string name, float w, float d, float h, float curl)
+    {
+        float hw = w / 2f, hd = d / 2f, ridge = Mathf.Max(w - d, 0.6f) / 2f;
+        const int NU = 16, NS = 8;
+        var v = new List<Vector3>(); var uv = new List<Vector2>(); var top = new List<int>(); var under = new List<int>();
+        // Les 4 pans : ligne d'égout (A→B) et ligne de faîtage (RA→RB)
+        var planes = new[]
+        {
+            (new Vector3(-hw, 0, -hd), new Vector3(hw, 0, -hd), new Vector3(-ridge, h, 0), new Vector3(ridge, h, 0)),
+            (new Vector3(hw, 0, hd), new Vector3(-hw, 0, hd), new Vector3(ridge, h, 0), new Vector3(-ridge, h, 0)),
+            (new Vector3(hw, 0, -hd), new Vector3(hw, 0, hd), new Vector3(ridge, h, 0), new Vector3(ridge, h, 0)),
+            (new Vector3(-hw, 0, hd), new Vector3(-hw, 0, -hd), new Vector3(-ridge, h, 0), new Vector3(-ridge, h, 0)),
+        };
+        foreach (var (A, B, RA, RB) in planes)
+        {
+            float eaveLen = Vector3.Distance(A, B);
+            for (int pass = 0; pass < 2; pass++)
+            {
+                int i0 = v.Count;
+                for (int s = 0; s <= NS; s++)
+                    for (int u = 0; u <= NU; u++)
+                    {
+                        float fu = u / (float)NU, fs = s / (float)NS;
+                        var eave = Vector3.Lerp(A, B, fu);
+                        var rid = Vector3.Lerp(RA, RB, fu);
+                        var p = Vector3.Lerp(eave, rid, fs);
+                        p.y = h * Mathf.Pow(fs, 1.35f);                                   // pente concave
+                        float corner = Mathf.Pow(Mathf.Abs(fu * 2f - 1f), 3f);
+                        p.y += curl * corner * Mathf.Pow(1f - fs, 2f);                    // coins relevés
+                        if (pass == 1) p.y -= 0.18f;                                       // épaisseur : sous-face
+                        v.Add(p);
+                        float slopeLen = Vector3.Distance(eave, rid);
+                        uv.Add(new Vector2(fu * eaveLen / 2.2f, fs * slopeLen / 2.2f));
+                    }
+                var list = pass == 0 ? top : under;
+                for (int s = 0; s < NS; s++)
+                    for (int u = 0; u < NU; u++)
+                    {
+                        int a = i0 + s * (NU + 1) + u, b = a + 1, c = a + NU + 1, e = c + 1;
+                        if (pass == 0) list.AddRange(new[] { a, c, b, b, c, e });
+                        else list.AddRange(new[] { a, b, c, b, e, c });
+                    }
+            }
+        }
+        // Faîtage
+        int r0 = v.Count;
+        var ridgeBox = new[] { new Vector3(-ridge - 0.3f, h - 0.05f, -0.2f), new Vector3(ridge + 0.3f, h - 0.05f, -0.2f), new Vector3(ridge + 0.3f, h + 0.25f, 0), new Vector3(-ridge - 0.3f, h + 0.25f, 0),
+                                   new Vector3(-ridge - 0.3f, h - 0.05f, 0.2f), new Vector3(ridge + 0.3f, h - 0.05f, 0.2f) };
+        v.AddRange(ridgeBox); for (int i = 0; i < 6; i++) uv.Add(new Vector2(ridgeBox[i].x / 2.2f, ridgeBox[i].y));
+        top.AddRange(new[] { r0, r0 + 3, r0 + 2, r0, r0 + 2, r0 + 1, r0 + 4, r0 + 5, r0 + 2, r0 + 4, r0 + 2, r0 + 3 });
+
+        var m = new Mesh { name = name };
+        m.SetVertices(v); m.SetUVs(0, uv);
+        m.subMeshCount = 2; m.SetTriangles(top, 0); m.SetTriangles(under, 1);
+        m.RecalculateNormals(); m.RecalculateTangents(); m.RecalculateBounds();
+        AssetDatabase.AddObjectToAsset(m, bank);
+        return m;
+    }
+
+    // =====================================================================
+    // Torii
+    // =====================================================================
+    static void Torii(Transform props)
+    {
+        var bt = GameObject.Find("Island_Blockout/Torii").transform;
+        var pillars = new List<Transform>();
+        foreach (Transform c in bt) { c.GetComponent<MeshRenderer>().enabled = false; if (c.name == "Pillar") pillars.Add(c); }
+        var a = pillars[0].position; var b = pillars[1].position;
+        var center = (a + b) / 2f; center.y = a.y - 1.7f;          // pied des poteaux
+        var right = (b - a).normalized; var fwd = Vector3.Cross(right, Vector3.up);
+        var rot = Quaternion.LookRotation(fwd, Vector3.up);
+        var g = new GameObject("Torii").transform; g.SetParent(props, false);
+        g.SetPositionAndRotation(center, rot);
+        float half = Vector3.Distance(a, b) / 2f;
+
+        foreach (var s in new[] { -1f, 1f })
+        {
+            // Poteaux légèrement inclinés vers l'intérieur, effilés
+            var post = Obj("Hashira", g, Lathe("Hashira", 14, 6, t => 3.4f * t, (an, t) => 0.17f - 0.03f * t, 1f), Vector3.zero, lacquer, Quaternion.identity);
+            post.transform.localPosition = new Vector3(s * half, 0f, 0f);
+            post.transform.localRotation = Quaternion.Euler(0f, 0f, -s * 2f);
+            // Socles noirs (kamebara)
+            var foot = Obj("Kamebara", g, Lathe("Kamebara", 14, 3, t => 0.25f * t, (an, t) => 0.24f - 0.05f * t, 1f), Vector3.zero, black, Quaternion.identity);
+            foot.transform.localPosition = new Vector3(s * half, -0.02f, 0f);
+        }
+        LocalBox("Nuki", g, new Vector3(0, 2.6f, 0), new Vector3(half * 2f + 0.9f, 0.18f, 0.14f), lacquer);
+        LocalBox("Gakuzuka", g, new Vector3(0, 3.05f, 0), new Vector3(0.18f, 0.75f, 0.12f), lacquer);
+        var kasagi = Obj("Kasagi", g, CurvedBeam("Kasagi", half * 2f + 1.6f, 0.26f, 0.34f, 0.22f), Vector3.zero, lacquer, Quaternion.identity);
+        kasagi.transform.localPosition = new Vector3(0, 3.35f, 0); kasagi.transform.localRotation = Quaternion.identity;
+        var shimaki = Obj("Shimaki", g, CurvedBeam("Shimaki", half * 2f + 2.0f, 0.14f, 0.4f, 0.28f), Vector3.zero, black, Quaternion.identity);
+        shimaki.transform.localPosition = new Vector3(0, 3.6f, 0); shimaki.transform.localRotation = Quaternion.identity;
+    }
+
+    /// <summary>Poutre dont les extrémités se relèvent (kasagi).</summary>
+    static Mesh CurvedBeam(string name, float len, float hgt, float depth, float lift)
+    {
+        const int N = 24;
+        var v = new List<Vector3>(); var uv = new List<Vector2>(); var t = new List<int>();
+        for (int i = 0; i <= N; i++)
+        {
+            float f = i / (float)N, x = (f - 0.5f) * len, y = lift * Mathf.Pow(Mathf.Abs(f * 2f - 1f), 2.2f);
+            float hh = hgt * (1f + 0.25f * Mathf.Abs(f * 2f - 1f));
+            v.Add(new Vector3(x, y, -depth / 2)); v.Add(new Vector3(x, y + hh, -depth / 2)); v.Add(new Vector3(x, y + hh, depth / 2)); v.Add(new Vector3(x, y, depth / 2));
+            for (int k = 0; k < 4; k++) uv.Add(new Vector2(x / 2f, k * 0.25f));
+        }
+        for (int i = 0; i < N; i++)
+            for (int k = 0; k < 4; k++)
+            {
+                int a = i * 4 + k, b = i * 4 + (k + 1) % 4, c = a + 4, d = b + 4;
+                t.AddRange(new[] { a, b, c, b, d, c });
+            }
+        // Bouts
+        t.AddRange(new[] { 0, 2, 1, 0, 3, 2 });
+        int e = N * 4; t.AddRange(new[] { e, e + 1, e + 2, e, e + 2, e + 3 });
+        var m = new Mesh { name = name };
+        m.SetVertices(v); m.SetUVs(0, uv); m.SetTriangles(t, 0);
+        m.RecalculateNormals(); m.RecalculateTangents(); m.RecalculateBounds();
+        AssetDatabase.AddObjectToAsset(m, bank);
+        return m;
+    }
+
+    // =====================================================================
+    // Lanternes de pierre (style Kasuga, hexagonales)
+    // =====================================================================
+    static void Lanterns()
+    {
+        var parts = new (string name, Mesh mesh, float y)[]
+        {
+            ("Kiso", Lathe("Kiso", 6, 2, t => 0.2f * t, (a, t) => 0.4f - 0.08f * t, 0.6f), 0f),
+            ("Sao", Lathe("Sao", 10, 4, t => 0.72f * t, (a, t) => 0.12f + (Mathf.Abs(t - 0.5f) < 0.06f ? 0.03f : 0f), 0.6f), 0.2f),
+            ("Chudai", Lathe("Chudai", 6, 2, t => 0.16f * t, (a, t) => 0.22f + 0.14f * t, 0.6f), 0.9f),
+            ("Hibukuro", Lathe("Hibukuro", 6, 2, t => 0.36f * t, (a, t) => 0.22f, 0.6f), 1.06f),
+            ("Kasa", Lathe("Kasa", 6, 5, t => 0.26f * t + (t < 0.2f ? 0.05f * (1 - t / 0.2f) : 0f), (a, t) => Mathf.Lerp(0.5f, 0.06f, Mathf.Pow(t, 0.7f)), 0.6f), 1.42f),
+            ("Hoju", Lathe("Hoju", 10, 6, t => 0.2f * t, (a, t) => 0.09f * Mathf.Sin(Mathf.PI * Mathf.Min(1f, t * 1.15f)) + 0.01f, 0.6f), 1.66f),
+        };
+        var lanterns = GameObject.Find("Island_Blockout/Lanterns").transform;
+        foreach (Transform l in lanterns)
+        {
+            Material m = l.name == "Lantern_Moss" ? mossy : stone;
+            foreach (Transform c in l) c.GetComponent<MeshRenderer>().enabled = false;
+            var model = new GameObject("Model").transform; model.SetParent(l, false);
+            foreach (var p in parts)
+            {
+                var go = new GameObject(p.name); go.transform.SetParent(model, false);
+                go.transform.localPosition = new Vector3(0, p.y, 0);
+                go.AddComponent<MeshFilter>().sharedMesh = p.mesh;
+                go.AddComponent<MeshRenderer>().sharedMaterial = m;
+            }
+            // Ouvertures sombres du foyer (deux faces opposées) : elles s'allumeront en phase 6
+            foreach (var yaw in new[] { 0f, 180f })
+            {
+                var w = GameObject.CreatePrimitive(PrimitiveType.Quad); UnityEngine.Object.DestroyImmediate(w.GetComponent<Collider>());
+                w.name = "FireWindow"; w.transform.SetParent(model, false);
+                w.transform.localRotation = Quaternion.Euler(0, yaw + 30f, 0);
+                w.transform.localPosition = w.transform.localRotation * new Vector3(0, 0, -0.19f) + new Vector3(0, 1.25f, 0);
+                w.transform.localScale = new Vector3(0.16f, 0.22f, 1f);
+                w.GetComponent<MeshRenderer>().sharedMaterial = windowDark;
+            }
+        }
+    }
+
+    // =====================================================================
+    // Pierres runiques : monolithes irréguliers
+    // =====================================================================
+    static void Runes()
+    {
+        var runes = GameObject.Find("Island_Blockout/Runes").transform;
+        int i = 0;
+        foreach (Transform r in runes)
+        {
+            var mono = r.Find("Monolith"); if (mono == null) continue;
+            mono.GetComponent<MeshRenderer>().enabled = false;
+            float seed = i++ * 13.1f;
+            var mesh = Lathe("Monolith_" + i, 9, 10, t => 2.35f * t,
+                (a, t) => (0.52f - 0.12f * t) * (0.85f + 0.3f * Mathf.PerlinNoise(Mathf.Cos(a) + seed, Mathf.Sin(a) + t * 3f)) * (t > 0.92f ? Mathf.Sqrt((1f - t) / 0.08f) * 0.6f + 0.4f : 1f), 0.8f);
+            var go = Obj("Monolith", r, mesh, r.position + Vector3.down * 0.15f, AssetDatabase.LoadAssetAtPath<Material>(GenDir + "/M_RuneStone.mat"), r.rotation);
+            go.transform.localScale = new Vector3(1f, 1f, 0.62f);
+            // Plaque gravée posée sur la face avant
+            var plate = r.Find("KanjiPlate");
+            plate.localPosition = new Vector3(0, 1.35f, 0.31f);
+            plate.GetComponent<MeshRenderer>().sharedMaterial = slate;
+        }
+    }
+
+    // =====================================================================
+    // Nénuphars et lotus
+    // =====================================================================
+    static void Pond()
+    {
+        var padMesh = LilyPad();
+        var budMesh = Lathe("LotusBud", 10, 8, t => 0.42f * t,
+            (a, t) => 0.17f * Mathf.Sin(Mathf.PI * Mathf.Min(1f, 0.15f + t * 0.92f)) * (1f + 0.12f * Mathf.Abs(Mathf.Sin(a * 3f))), 0.3f);
+        var pond = GameObject.Find("Island_Blockout/Pond").transform;
+        foreach (Transform t in pond)
+        {
+            var mf = t.GetComponent<MeshFilter>(); var mr = t.GetComponent<MeshRenderer>();
+            if (t.name.StartsWith("Pad") || t.name.StartsWith("LotusPad"))
+            {
+                mf.sharedMesh = padMesh; mr.sharedMaterial = lily;
+                t.localScale = new Vector3(t.localScale.x, 1f, t.localScale.z);
+                t.position = new Vector3(t.position.x, 0.025f, t.position.z);
+                var c = t.GetComponent<Collider>(); if (c) UnityEngine.Object.DestroyImmediate(c);
+            }
+            else if (t.name.StartsWith("Lotus_"))
+            {
+                // Le lotus garde sa collision (il sera interactif) ; on remplace seulement le visuel
+                mr.enabled = false;
+                var bud = Obj("Bud", t, budMesh, t.position + Vector3.down * 0.1f, lotus, Quaternion.identity);
+                bud.transform.localScale = new Vector3(1f / t.localScale.x, 1f / t.localScale.y, 1f / t.localScale.z);
+            }
+        }
+    }
+
+    static Mesh LilyPad()
+    {
+        const int N = 24;
+        var v = new List<Vector3> { Vector3.zero }; var uv = new List<Vector2> { new Vector2(0.5f, 0.5f) }; var t = new List<int>();
+        for (int i = 0; i <= N; i++)
+        {
+            float a = Mathf.Lerp(0.25f, Mathf.PI * 2f - 0.25f, i / (float)N);   // encoche en V
+            v.Add(new Vector3(Mathf.Cos(a) * 0.5f, 0.01f * Mathf.Sin(a * 5f), Mathf.Sin(a) * 0.5f));
+            uv.Add(new Vector2(0.5f + Mathf.Cos(a) * 0.5f, 0.5f + Mathf.Sin(a) * 0.5f));
+        }
+        for (int i = 1; i <= N; i++) t.AddRange(new[] { 0, i + 1, i });
+        var m = new Mesh { name = "LilyPad" };
+        m.SetVertices(v); m.SetUVs(0, uv); m.SetTriangles(t, 0);
+        m.RecalculateNormals(); m.RecalculateBounds();
+        AssetDatabase.AddObjectToAsset(m, bank);
+        return m;
+    }
+
+    // =====================================================================
+    // Pierres plates du chemin
+    // =====================================================================
+    static void PathStones()
+    {
+        var variants = Enumerable.Range(0, 4).Select(i => Stone("PathStone_" + i, 0.5f, 0.09f, 11)).ToArray();
+        var mat = AssetDatabase.LoadAssetAtPath<Material>(GenDir + "/M_PathStone.mat");
+        foreach (Transform s in GameObject.Find("Island_Blockout/Path").transform)
+        {
+            var mr = s.GetComponent<MeshRenderer>(); mr.enabled = false;
+            var go = Obj("Stone", s, variants[rng.Next(variants.Length)], s.position + Vector3.down * 0.03f, mat, s.rotation);
+            var ls = s.localScale;
+            go.transform.localScale = new Vector3(1f, 1f / ls.y, 1f) * 1f;
+            go.transform.localScale = new Vector3(1f, 1f / ls.y, 1f);
+        }
+    }
+
+
+    /// <summary>
+    /// Fusionne les MeshRenderer statiques d'un groupe, par matériau (et par sous-maillage).
+    /// Les objets qui portent d'autres composants (collision, interaction) gardent leur GameObject ;
+    /// seuls leurs MeshFilter/MeshRenderer sont retirés. Renvoie le nombre de rendus fusionnés.
+    /// </summary>
+    static int Combine(Transform group, Func<Transform, bool> filter = null)
+    {
+        var byMat = new Dictionary<Material, List<CombineInstance>>();
+        var done = new List<MeshRenderer>();
+        foreach (var mr in group.GetComponentsInChildren<MeshRenderer>())
+        {
+            if (!mr.enabled) continue;
+            if (filter != null && !filter(mr.transform)) continue;
+            var mf = mr.GetComponent<MeshFilter>(); if (mf == null || mf.sharedMesh == null) continue;
+            var mats = mr.sharedMaterials;
+            for (int sm = 0; sm < mf.sharedMesh.subMeshCount && sm < mats.Length; sm++)
+            {
+                if (!byMat.TryGetValue(mats[sm], out var list)) byMat[mats[sm]] = list = new List<CombineInstance>();
+                list.Add(new CombineInstance { mesh = mf.sharedMesh, subMeshIndex = sm, transform = group.worldToLocalMatrix * mr.transform.localToWorldMatrix });
+            }
+            done.Add(mr);
+        }
+        if (done.Count < 2) return 0;
+        foreach (var kv in byMat)
+        {
+            var m = new Mesh { name = group.name + "_" + kv.Key.name, indexFormat = IndexFormat.UInt32 };
+            m.CombineMeshes(kv.Value.ToArray(), true, true);
+            m.RecalculateBounds();
+            AssetDatabase.AddObjectToAsset(m, bank);
+            var go = new GameObject("Combined_" + kv.Key.name);
+            go.transform.SetParent(group, false);
+            go.AddComponent<MeshFilter>().sharedMesh = m;
+            var r = go.AddComponent<MeshRenderer>(); r.sharedMaterial = kv.Key;
+            go.isStatic = true;
+        }
+        foreach (var mr in done)
+        {
+            var go = mr.gameObject;
+            var mf = go.GetComponent<MeshFilter>();
+            bool onlyVisual = go.GetComponents<Component>().Length == 3 && go.transform.childCount == 0; // Transform + MF + MR
+            if (onlyVisual) UnityEngine.Object.DestroyImmediate(go);
+            else { UnityEngine.Object.DestroyImmediate(mr); if (mf) UnityEngine.Object.DestroyImmediate(mf); }
+        }
+        return done.Count;
+    }
+
+    // =====================================================================
+    // Outils
+    // =====================================================================
+    /// <summary>Pierre aplatie, contour irrégulier (pour fondations et pas japonais).</summary>
+    static Mesh Stone(string name, float radius, float height, int sides)
+    {
+        float seed = R(0, 50);
+        return Lathe(name, sides, 4, t => height * t,
+            (a, t) => radius * (0.8f + 0.3f * Mathf.PerlinNoise(Mathf.Cos(a) * 1.5f + seed, Mathf.Sin(a) * 1.5f)) * (t > 0.6f ? Mathf.Lerp(1f, 0.75f, (t - 0.6f) / 0.4f) : 1f), 0.8f);
+    }
+
+    /// <summary>Maillage de révolution fermé (fond et sommet), UV en mètres.</summary>
+    static Mesh Lathe(string name, int seg, int rings, Func<float, float> height, Func<float, float, float> radius, float tile)
+    {
+        var v = new List<Vector3>(); var uv = new List<Vector2>(); var tri = new List<int>();
+        for (int r = 0; r <= rings; r++)
+        {
+            float t = r / (float)rings;
+            for (int s = 0; s <= seg; s++)
+            {
+                float a = s / (float)seg * Mathf.PI * 2f + Mathf.PI / seg;
+                float rr = radius(a, t);
+                v.Add(new Vector3(Mathf.Cos(a) * rr, height(t), Mathf.Sin(a) * rr));
+                uv.Add(new Vector2(s / (float)seg * 6.28f * rr / tile, height(t) / tile));
+            }
+        }
+        for (int r = 0; r < rings; r++)
+            for (int s = 0; s < seg; s++)
+            {
+                int a = r * (seg + 1) + s, b = a + 1, c = a + seg + 1, d = c + 1;
+                tri.AddRange(new[] { a, c, b, b, c, d });
+            }
+        // Couvercles
+        foreach (var (ring, up) in new[] { (0, false), (rings, true) })
+        {
+            int center = v.Count; float y = height(ring / (float)rings);
+            v.Add(new Vector3(0, y, 0)); uv.Add(Vector2.zero);
+            for (int s = 0; s < seg; s++)
+            {
+                int a = ring * (seg + 1) + s, b = a + 1;
+                if (up) tri.AddRange(new[] { center, b, a }); else tri.AddRange(new[] { center, a, b });
+            }
+        }
+        var m = new Mesh { name = name };
+        m.SetVertices(v); m.SetUVs(0, uv); m.SetTriangles(tri, 0);
+        m.RecalculateNormals(); m.RecalculateTangents(); m.RecalculateBounds();
+        AssetDatabase.AddObjectToAsset(m, bank);
+        return m;
+    }
+
+    static GameObject Obj(string name, Transform parent, Mesh mesh, Vector3 pos, Material mat, Quaternion rot) =>
+        Obj(name, parent, mesh, pos, new[] { mat }, rot);
+
+    static GameObject Obj(string name, Transform parent, Mesh mesh, Vector3 pos, Material[] mats, Quaternion? rot = null)
+    {
+        var go = new GameObject(name);
+        go.transform.SetParent(parent, true);
+        go.transform.SetPositionAndRotation(pos, rot ?? Quaternion.identity);
+        go.AddComponent<MeshFilter>().sharedMesh = mesh;
+        go.AddComponent<MeshRenderer>().sharedMaterials = mats;
+        go.isStatic = true;
+        return go;
+    }
+
+    static readonly Dictionary<string, Mesh> boxCache = new Dictionary<string, Mesh>();
+
+    /// <summary>Boîte aux UV en mètres (texture de 1,8 m), sans collision.</summary>
+    static GameObject Box(string name, Transform parent, Vector3 pos, Vector3 size, Material mat)
+    {
+        var go = new GameObject(name);
+        go.transform.SetParent(parent, false);
+        go.transform.position = pos;
+        go.AddComponent<MeshFilter>().sharedMesh = BoxMesh(size);
+        go.AddComponent<MeshRenderer>().sharedMaterial = mat;
+        go.isStatic = true;
+        return go;
+    }
+
+    static GameObject LocalBox(string name, Transform parent, Vector3 localPos, Vector3 size, Material mat)
+    {
+        var go = Box(name, parent, Vector3.zero, size, mat);
+        go.transform.localPosition = localPos; go.transform.localRotation = Quaternion.identity;
+        return go;
+    }
+
+    static Mesh BoxMesh(Vector3 s)
+    {
+        string key = $"{s.x:F2}_{s.y:F2}_{s.z:F2}";
+        if (boxCache.TryGetValue(key, out var m) && m != null) return m;
+        var src = Resources.GetBuiltinResource<Mesh>("Cube.fbx");
+        m = UnityEngine.Object.Instantiate(src); m.name = "Box_" + key;
+        var v = m.vertices; var n = m.normals; var uv = new Vector2[v.Length];
+        for (int i = 0; i < v.Length; i++)
+        {
+            v[i] = Vector3.Scale(v[i], s);
+            var a = new Vector3(Mathf.Abs(n[i].x), Mathf.Abs(n[i].y), Mathf.Abs(n[i].z));
+            var p = v[i] / 1.8f;
+            // Le fil du bois suit la plus grande dimension de la face
+            if (a.y > 0.5f) uv[i] = s.x >= s.z ? new Vector2(p.x, p.z) : new Vector2(p.z, p.x);
+            else if (a.x > 0.5f) uv[i] = s.y >= s.z ? new Vector2(p.z, p.y) : new Vector2(p.y, p.z);
+            else uv[i] = s.y >= s.x ? new Vector2(p.x, p.y) : new Vector2(p.y, p.x);
+        }
+        m.vertices = v; m.uv = uv; m.RecalculateBounds(); m.RecalculateTangents();
+        AssetDatabase.AddObjectToAsset(m, bank);
+        boxCache[key] = m;
+        return m;
+    }
+
+    static float R(float a, float b) => a + (float)rng.NextDouble() * (b - a);
+}

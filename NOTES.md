@@ -48,3 +48,14 @@ tools/deploy-webgl.sh [--skip-build] [--no-push]
 - Problèmes corrigés grâce aux sondes : appui sur E ignoré pendant l'arrivée de l'objet examiné ; rouleau trop haut (2,4 m → 1,85 m) ; joueur posé sur la couronne d'un cerisier (collisions de feuillage) ; joueur coincé au bord du ponton par un poteau puis par un rocher (murets invisibles, écart des rochers porté à 8°).
 - Glyphe « ❚❚ » absent de LiberationSans : remplacé par du texte.
 - `ProjectSettings.asset` change à chaque build (`preloadedAssets` : l'Input System y ajoute ses réglages pendant le build) : normal, on commite l'état d'après build.
+
+## Phase 4 — Environnement et rendu
+- Tout régénérer : `bash AgentScripts/Rebuild.sh <nom_capture>` (≈ 2 min, éclairage d'ambiance compris) ; la capture de référence est écrite dans `Screenshots/`.
+- Soleil de l'HDRI : valeurs plafonnées à 3,0 (pas de disque solaire) ; zone lumineuse trouvée empiriquement : lacet ≈ 40° − rotation du ciel.
+- **Erreur d'orientation des faces** : dans un maillage de révolution dont les anneaux montent, la face avant est `(a, c, b)`. J'avais « corrigé » à tort en `(a, b, c)` en copiant le cône du blockout, dont les anneaux descendent : le décor s'affichait de l'intérieur, avec un éclairage trompeur. Vérifier par le calcul plutôt que par l'image.
+- `Shader.Find` renvoie null tant qu'un shader écrit sur le disque n'est pas importé : `AssetDatabase.Refresh()` en début de générateur.
+- Piège Unity : `GetComponent<T>() ?? AddComponent<T>()` ne marche pas (objet « faux null »).
+- Herbe `leafy_grass` (Poly Haven) couverte de feuilles mortes → jaune sous le soleil doré ; remplacée par `Grass004` (ambientCG).
+- **Fichiers binaires** malgré Force Text : `LightingData.asset` et `*TerrainData.asset` → `binary` dans `.gitattributes` (vérifié : blobs identiques au fichier).
+- Performances (éditeur, vue du joueur) : 3,8 M triangles / 1 928 appels → 1,1 M / 324 après LOD extraits et fusion. Les rochers (11 000 tris chacun) représentaient 80 % des triangles.
+- Mesh LOD (Unity 6.2+) : `ModelImporter.generateMeshLods = true`, niveaux lus via `Mesh.GetLod(sous-maillage, niveau)` et `Mesh.AcquireReadOnlyMeshData`.

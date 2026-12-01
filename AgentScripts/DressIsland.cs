@@ -210,6 +210,8 @@ public static class DressIsland
         {
             var mr = s.GetComponent<MeshRenderer>(); if (mr == null) continue;
             var p = pieces[rng.Next(pieces.Count)];
+            // Niveau de détail réduit : LOD2 pour l'anneau principal, LOD3 pour les rochers à moitié immergés
+            p.mesh = LodMesh(p.mesh, s.position.y < 0.6f ? 3 : 2);
             // Taille visée = taille de la sphère du blockout, un peu plus grande (les rochers réels sont moins pleins)
             Vector3 target = s.localScale * 1.15f;
             var go = new GameObject("RockModel");
@@ -225,10 +227,55 @@ public static class DressIsland
             // Centre sur la sphère en XZ, bas du rocher un peu enfoncé dans le sol
             var nb = r.bounds;
             go.transform.position += new Vector3(s.position.x - nb.center.x, s.position.y - s.localScale.y * 0.4f - nb.min.y, s.position.z - nb.center.z);
+            // Anneau extérieur (à moitié dans l'eau) : pas d'ombre portée
+            if (s.position.y < 0.6f) r.shadowCastingMode = ShadowCastingMode.Off;
             Object.DestroyImmediate(mr);
             Object.DestroyImmediate(s.GetComponent<MeshFilter>());
             go.isStatic = true;
         }
+    }
+
+    /// <summary>
+    /// Extrait un niveau de LOD (généré à l'import, Unity 6.2+) dans un maillage autonome, mis en cache
+    /// dans la banque de maillages. Les sommets inutilisés sont conservés (simple et sans risque).
+    /// </summary>
+    static Mesh LodMesh(Mesh src, int lod)
+    {
+        if (src.lodCount <= 1) return src;
+        lod = Mathf.Clamp(lod, 0, src.lodCount - 1);
+        string key = $"{src.name}_LOD{lod}";
+        if (meshCache.TryGetValue(key, out var cached)) return cached;
+        var range = src.GetLod(0, lod);
+        var all = new List<int>();
+        using (var data = Mesh.AcquireReadOnlyMeshData(src))
+        {
+            var md = data[0];
+            if (md.indexFormat == IndexFormat.UInt16) { var ib = md.GetIndexData<ushort>(); for (int i = 0; i < (int)range.indexCount; i++) all.Add(ib[(int)range.indexStart + i]); }
+            else { var ib = md.GetIndexData<uint>(); for (int i = 0; i < (int)range.indexCount; i++) all.Add((int)ib[(int)range.indexStart + i]); }
+        }
+        // Compactage : on ne garde que les sommets utilisés par ce niveau de détail
+        int baseVertex = src.GetSubMesh(0).baseVertex;
+        var sv = src.vertices; var sn = src.normals; var st = src.tangents; var su = src.uv;
+        var remap = new Dictionary<int, int>();
+        var v = new List<Vector3>(); var n = new List<Vector3>(); var t = new List<Vector4>(); var u = new List<Vector2>();
+        var tri = new List<int>(all.Count);
+        foreach (var i0 in all)
+        {
+            int i = i0 + baseVertex;
+            if (!remap.TryGetValue(i, out var j))
+            {
+                j = v.Count; remap[i] = j;
+                v.Add(sv[i]); if (sn.Length > 0) n.Add(sn[i]); if (st.Length > 0) t.Add(st[i]); if (su.Length > 0) u.Add(su[i]);
+            }
+            tri.Add(j);
+        }
+        var m = new Mesh { name = key, indexFormat = v.Count > 65000 ? IndexFormat.UInt32 : IndexFormat.UInt16 };
+        m.SetVertices(v); if (n.Count > 0) m.SetNormals(n); if (t.Count > 0) m.SetTangents(t); if (u.Count > 0) m.SetUVs(0, u);
+        m.SetTriangles(tri, 0);
+        m.RecalculateBounds();
+        AssetDatabase.AddObjectToAsset(m, bankRoot);
+        meshCache[key] = m;
+        return m;
     }
 
     // =====================================================================
@@ -322,7 +369,7 @@ public static class DressIsland
         var house = GameObject.Find("Island_Blockout/House/Walls").transform.position;
 
         int placed = 0, tries = 0;
-        while (placed < 70 && tries++ < 4000)
+        while (placed < 34 && tries++ < 4000)
         {
             float x = (float)(rng.NextDouble() * 64 - 32), z = (float)(rng.NextDouble() * 44 - 22);
             float h = terrain.SampleHeight(new Vector3(x, 0, z)) + terrain.transform.position.y;
@@ -330,14 +377,14 @@ public static class DressIsland
             var p = new Vector3(x, h, z);
             if (Mathf.Abs(x - house.x) < 7.5f && Mathf.Abs(z - house.z) < 6.5f) continue;
             if (blockers.Any(b => (new Vector2(b.x - x, b.z - z)).sqrMagnitude < 2.2f * 2.2f)) continue;
-            bool fern = rng.NextDouble() < 0.45;
+            bool fern = rng.NextDouble() < 0.7;
             var (mesh, rot, mat, baseScale) = fern ? ferns[rng.Next(ferns.Count)] : shrubs[rng.Next(shrubs.Count)];
             var go = new GameObject(fern ? "Fern" : "Shrub");
             go.transform.SetParent(parent, false);
             go.transform.SetPositionAndRotation(p + Vector3.down * 0.05f, Quaternion.Euler(0, (float)rng.NextDouble() * 360f, 0) * rot);
             float s = fern ? 1.2f + (float)rng.NextDouble() * 0.6f : 0.9f + (float)rng.NextDouble() * 0.7f;
             go.transform.localScale = baseScale * s;
-            go.AddComponent<MeshFilter>().sharedMesh = mesh;
+            go.AddComponent<MeshFilter>().sharedMesh = LodMesh(mesh, fern ? 1 : 2);
             var r = go.AddComponent<MeshRenderer>(); r.sharedMaterial = mat;
             r.shadowCastingMode = fern ? ShadowCastingMode.Off : ShadowCastingMode.On;
             go.isStatic = true;
@@ -469,7 +516,7 @@ public static class DressIsland
         string lsPath = GenDir + "/Island_LightingSettings.lighting";
         var ls = AssetDatabase.LoadAssetAtPath<LightingSettings>(lsPath);
         if (ls == null) { ls = new LightingSettings(); AssetDatabase.CreateAsset(ls, lsPath); }
-        ls.bakedGI = false; ls.realtimeGI = false; ls.autoGenerate = false;
+        ls.bakedGI = false; ls.realtimeGI = false;
         Lightmapping.lightingSettings = ls;
         Lightmapping.Bake();
         EditorSceneManager.SaveScene(EditorSceneManager.GetActiveScene());

@@ -13,3 +13,25 @@ Chaque asset externe est listé ici avec sa source, son auteur et sa licence.
 | Asset | Source | Auteur | Licence | Utilisé pour |
 |---|---|---|---|---|
 | Police LiberationSans (TMP Essential Resources) | Package Unity uGUI / TextMeshPro | Red Hat / Ascender | SIL Open Font License 1.1 (`Assets/TextMesh Pro/Fonts/LiberationSans - OFL.txt`) | Texte de l'interface |
+| Forest Ground 04 (`forest_ground_04`) | [Poly Haven](https://polyhaven.com/a/forest_ground_04) | Rob Tuytel, Rico Cilliers | CC0 | Sol du sous-bois (terrain) |
+| Mossy Rock (`mossy_rock`) | [Poly Haven](https://polyhaven.com/a/mossy_rock) | Rob Tuytel | CC0 | Pentes rocheuses, lanterne moussue, runes, forêt lointaine |
+| Rock Surface (`rock_surface`) | [Poly Haven](https://polyhaven.com/a/rock_surface) | Amal Kumar | CC0 | Pierres du chemin, montagne, falaises |
+| Japanese Cedar Planks (`japanese_cedar_planks`) | [Poly Haven](https://polyhaven.com/a/japanese_cedar_planks) | Charlotte Baglioni, Rico Cilliers | CC0 | Bois sombre de la maison, torii laqué |
+| Dark Wooden Planks (`dark_wooden_planks`) | [Poly Haven](https://polyhaven.com/a/dark_wooden_planks) | Amal Kumar | CC0 | Planches des pontons |
+| Hinoki Planks (`hinoki_planks`) | [Poly Haven](https://polyhaven.com/a/hinoki_planks) | Charlotte Baglioni | CC0 | Plancher de l'engawa |
+| Sakura Bark (`sakura_bark`) | [Poly Haven](https://polyhaven.com/a/sakura_bark) | Charlotte Baglioni | CC0 | Écorce des cerisiers |
+| Japanese Zelkova Bark (`japanese_zelkova_bark`) | [Poly Haven](https://polyhaven.com/a/japanese_zelkova_bark) | Charlotte Baglioni | CC0 | Écorce des grands arbres |
+| Grey Roof Tiles (`grey_roof_tiles`) | [Poly Haven](https://polyhaven.com/a/grey_roof_tiles) | Rob Tuytel | CC0 | Tuiles des toits |
+| Tatami Mat (`tatami_mat`) | [Poly Haven](https://polyhaven.com/a/tatami_mat) | Charlotte Baglioni | CC0 | Tatamis (intérieur, phase 7) |
+| White Plaster Rough 01 (`white_plaster_rough_01`) | [Poly Haven](https://polyhaven.com/a/white_plaster_rough_01) | Rob Tuytel | CC0 | Enduit des murs, neige |
+| Lichen Rock (`lichen_rock`) | [Poly Haven](https://polyhaven.com/a/lichen_rock) | Rico Cilliers | CC0 | Lanternes de pierre, plaques des runes |
+| Coast Sand 01 (`coast_sand_01`) | [Poly Haven](https://polyhaven.com/a/coast_sand_01) | Rob Tuytel | CC0 | Fond du lac (terrain) |
+| Rock Moss Set 01 (`rock_moss_set_01`) | [Poly Haven](https://polyhaven.com/a/rock_moss_set_01) | Kless Gyzen | CC0 | Rochers du rivage |
+| Rock Moss Set 02 (`rock_moss_set_02`) | [Poly Haven](https://polyhaven.com/a/rock_moss_set_02) | Kless Gyzen | CC0 | Rochers du rivage |
+| Shrub 02 (`shrub_02`) | [Poly Haven](https://polyhaven.com/a/shrub_02) | Rico Cilliers | CC0 | Buissons |
+| Fern 02 (`fern_02`) | [Poly Haven](https://polyhaven.com/a/fern_02) | Rob Tuytel, Rico Cilliers | CC0 | Fougères |
+| Table Mountain 2 (Pure Sky) (`table_mountain_2_puresky`) | [Poly Haven](https://polyhaven.com/a/table_mountain_2_puresky) | Greg Zaal, Jarod Guest | CC0 | Ciel (HDRI) |
+| Grass004 | [ambientCG](https://ambientcg.com/view?id=Grass004) | ambientCG (Lennart Demes) | CC0 | Herbe (terrain) |
+
+## Contenu généré par code
+Textures de feuillage (grappes de feuilles, fleurs de cerisier), papier des shōji, normal map de l'eau, arbres, buissons, maison, torii, lanternes, montagne, falaises : générés par les scripts de `AgentScripts/` (aucune licence tierce).

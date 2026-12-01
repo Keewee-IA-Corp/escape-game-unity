@@ -26,3 +26,10 @@
 | 22 | 2026-12-01 | Limite de l'île = profondeur d'eau max. 0,45 m (rayon vers le bas) + **murets invisibles** le long des pontons | La limite seule coinçait le joueur au bord d'un ponton ; les murets laissent le CharacterController glisser. |
 | 23 | 2026-12-01 | Le joueur est sur le calque « Ignore Raycast » | Les rayons (sol, interaction) ne le touchent pas, sans calque personnalisé. |
 | 24 | 2026-12-01 | Pas de collision sur les feuillages ni sur le buisson rose | Ils bloquaient le rayon d'interaction (rouleau, carillons). Les troncs gardent la leur. |
+| 25 | 2026-12-01 | Sources d'assets : **Poly Haven** et **ambientCG** (CC0), téléchargées par `AgentScripts/tools/ph_download.py` | CC0 sans attribution obligatoire ; on crédite quand même chaque auteur. |
+| 26 | 2026-12-01 | **Terrain Unity** (couches PBR) au lieu d'un maillage + shader maison | Mélange de textures, LOD et collision fournis ; shaders URP éprouvés en WebGL. |
+| 27 | 2026-12-01 | **Arbres procéduraux** (branches + cartes de feuillage) plutôt que les arbres CC0 disponibles | Les arbres Poly Haven pèsent 1,7 à 17 M de polygones ; les nôtres ~2 000 triangles. |
+| 28 | 2026-12-01 | Shader d'eau écrit à la main (HLSL URP), reflets par **sonde de réflexion précalculée** | Pas de seconde caméra (réflexion planaire) : trop coûteux en WebGL. |
+| 29 | 2026-12-01 | Soleil au sud-ouest, 14° de hauteur (devant-gauche de la vue de référence) ; HDRI tourné de 160° | Reproduit l'éclairage de la référence (faces éclairées visibles, ombres vers la droite). |
+| 30 | 2026-12-01 | LOD extraits à la génération (LOD2 rochers, LOD3 rochers immergés, LOD2 buissons) + fusion par matériau | Budget WebGL : ~1 M triangles, ~330 appels de rendu. |
+| 31 | 2026-12-01 | Ordre de génération : `BuildIsland` → `DressIsland` → `DressTrees` → `DressBackdrop` → `DressProps` → `BuildPlayer` (`AgentScripts/Rebuild.sh`) | Le blockout reste la source de vérité des positions et des collisions ; l'habillage ne fait que remplacer les visuels. |

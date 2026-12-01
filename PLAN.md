@@ -77,13 +77,13 @@ Conséquences pour le blockout : orientation monde **+Z = nord**, île ~60 × 40
 - [x] `PlayerInteractor` (raycast centre écran, réticule, prompt contextuel), `IInteractable`, `Interactable`, `InspectableObject` (vue rapprochée rotative).
 - [x] Pointer Lock au clic, Échap = pause.
 
-### Phase 4 — Environnement et rendu
-- [ ] Eau (Shader Graph léger : couleur profondeur, ondulation, reflets via probe), nénuphars, lotus.
-- [ ] Végétation procédurale : feuillus, cerisiers, buissons, herbe en touffes.
-- [ ] Maison détaillée (pilotis, engawa, toit à deux niveaux, shōji, intérieur), lanternes, torii, pontons.
-- [ ] Arrière-plan : falaises boisées, montagne enneigée, collines. Ciel procédural, soleil doré bas à l'ouest.
-- [ ] Volume URP : Bloom, Color Adjustments, Vignette légère (DoF selon décision 7). Profil qualité « WebGL ».
-- [ ] 2–3 boucles capture → correction vs référence.
+### Phase 4 — Environnement et rendu ✅ (2026-12-01)
+- [x] Eau (Shader Graph léger : couleur profondeur, ondulation, reflets via probe), nénuphars, lotus.
+- [x] Végétation procédurale : feuillus, cerisiers, buissons, herbe en touffes.
+- [x] Maison détaillée (pilotis, engawa, toit à deux niveaux, shōji, intérieur), lanternes, torii, pontons.
+- [x] Arrière-plan : falaises boisées, montagne enneigée, collines. Ciel procédural, soleil doré bas à l'ouest.
+- [x] Volume URP : Bloom, Color Adjustments, Vignette légère (DoF selon décision 7). Profil qualité « WebGL ».
+- [x] 2–3 boucles capture → correction vs référence.
 
 ### Phase 5 — Brouillard et boucle de jeu
 - [ ] `FogController` (fog URP + anneau de plans à shader de brouillard animé), avance lente, recul par rune, révélation falaises → forêt → montagne.

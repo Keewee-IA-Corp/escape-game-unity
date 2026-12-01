@@ -4,6 +4,16 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 
 ## [Non publié]
 
+### Phase 4 — Environnement et rendu (2026-12-01)
+- Assets CC0 : 13 textures, 3 modèles et un ciel HDRI de Poly Haven, herbe ambientCG (liste dans `CREDITS.md`). Import et matériaux URP par `AgentScripts/ImportAssets.cs` (masques ARM → URP, alpha du feuillage).
+- `DressIsland` : Terrain Unity (herbe, sous-bois, roche moussue, vase) peint par pente et altitude ; rochers moussus ; UV à l'échelle réelle ; ciel HDRI orienté sur le soleil ; soleil doré au sud-ouest ; brouillard de perspective atmosphérique ; post-traitement (ACES, bloom, couleurs, vignette) ; éclairage d'ambiance précalculé.
+- Shader d'eau `KiriNoShima/Water` : couleur selon la profondeur, transparence près des rives, Fresnel, reflet du soleil et de l'île (sonde de réflexion), ombres, écume.
+- `DressTrees` : arbres procéduraux (troncs et branches courbes, feuillage en cartes), cerisiers en fleurs, buissons ; textures de feuilles et de fleurs dessinées par code.
+- `DressBackdrop` : montagne enneigée (ravines, limite des neiges irrégulière), falaises karstiques boisées, collines, rive lointaine.
+- `DressProps` : maison détaillée (poteaux, poutres, panneaux, shōji, toits courbes), torii (kasagi courbe), lanternes Kasuga, runes, nénuphars, boutons de lotus, pierres du chemin, escalier du ponton.
+- Performances : LOD de maillage générés à l'import et extraits (LOD2/LOD3), fusion des objets statiques par matériau : 3,8 M → 1,1 M triangles, 1 928 → 324 appels de rendu.
+- Compteur d'images (F3 ou `?fps` dans l'adresse).
+
 ### Phase 3 — Joueur et interaction (2026-12-01)
 - `FirstPersonController` : marche / course (Maj), gravité, regard souris / manette / tactile, balancement de tête, limite de l'eau (0,45 m de profondeur max.), blocage pendant l'examen.
 - `GameInput` (New Input System) : ZQSD **et** WASD avec les mêmes liaisons (positions physiques), flèches, manette, entrées tactiles virtuelles.

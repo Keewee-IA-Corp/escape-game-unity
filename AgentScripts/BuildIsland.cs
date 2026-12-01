@@ -172,7 +172,7 @@ public static class BuildIsland
         var moss = Mat("RockMoss", new Color(0.36f, 0.42f, 0.3f), 0.1f);
         int n = 0;
         // Anneau principal (gros rochers) et anneau extérieur à moitié dans l'eau
-        foreach (var ring in new[] { (k: 0.96f, count: 72, min: 1.4f, max: 3.0f), (k: 1.04f, count: 55, min: 0.9f, max: 2.0f) })
+        foreach (var ring in new[] { (k: 0.96f, count: 72, min: 1.5f, max: 3.1f), (k: 1.04f, count: 52, min: 1.0f, max: 2.1f) })
         {
             for (int i = 0; i < ring.count; i++)
             {
@@ -456,7 +456,7 @@ public static class BuildIsland
 
         // Grands feuillus vert vif (gauche de la maison, derrière au centre)
         Tree("BigTree_West", parent, new Vector2(-7.5f, 7f), 11f, 5.4f, bark, green);
-        Tree("BigTree_North", parent, new Vector2(3f, 13.5f), 13f, 6f, bark, green);
+        Tree("BigTree_North", parent, new Vector2(3.5f, 16.5f), 13f, 6f, bark, green);
         // Cerisiers
         Tree("Sakura_West", parent, new Vector2(-17f, 2f), 7.5f, 5.2f, bark, pink);
         Tree("Sakura_NorthWest", parent, new Vector2(-6f, 14f), 8.5f, 4.6f, bark, pink);

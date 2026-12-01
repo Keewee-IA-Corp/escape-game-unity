@@ -195,7 +195,7 @@ public static class DressBackdrop
                 int a = r * (seg + 1) + s, b = a + 1, c = a + seg + 1, d = c + 1;
                 float am = (s + 0.5f) / seg * Mathf.PI * 2f, tm = (r + 0.5f) / rings;
                 int k = Mathf.Clamp(pick(am, tm), 0, subCount - 1);
-                subs[k].AddRange(new[] { a, b, c, b, d, c });
+                subs[k].AddRange(new[] { a, c, b, b, c, d });   // anneaux vers le haut : (a, c, b) est la face avant
             }
         var m = new Mesh { name = name, indexFormat = IndexFormat.UInt32 };
         m.SetVertices(v); m.SetUVs(0, uv);

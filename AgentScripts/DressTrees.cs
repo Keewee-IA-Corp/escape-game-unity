@@ -107,11 +107,12 @@ public static class DressTrees
         center.y -= crown * 0.15f;
         foreach (var t in tips)
         {
-            int cards = sakura ? 10 : 13;
+            int cards = sakura ? 22 : 15;
             for (int k = 0; k < cards; k++)
             {
                 var off = Random3() * t.r;
-                float size = R(1.4f, 2.2f) * (crown / 4.5f + 0.4f);
+                // Cartes plus petites pour les cerisiers : moins visibles de près
+                float size = (sakura ? R(0.9f, 1.5f) : R(1.3f, 2.1f)) * (crown / 4.5f + 0.4f);
                 Card(b, t.p + off, size, center);
             }
         }
