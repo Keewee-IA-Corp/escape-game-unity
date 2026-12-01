@@ -59,3 +59,6 @@ tools/deploy-webgl.sh [--skip-build] [--no-push]
 - **Fichiers binaires** malgré Force Text : `LightingData.asset` et `*TerrainData.asset` → `binary` dans `.gitattributes` (vérifié : blobs identiques au fichier).
 - Performances (éditeur, vue du joueur) : 3,8 M triangles / 1 928 appels → 1,1 M / 324 après LOD extraits et fusion. Les rochers (11 000 tris chacun) représentaient 80 % des triangles.
 - Mesh LOD (Unity 6.2+) : `ModelImporter.generateMeshLods = true`, niveaux lus via `Mesh.GetLod(sous-maillage, niveau)` et `Mesh.AcquireReadOnlyMeshData`.
+- **Terrain en WebGL** : avec 4 couches × (couleur + normale + masque), le shader `Terrain/Lit` dépasse les 16 unités de texture de WebGL (« GLSL link error … exceeds MAX_TEXTURE_IMAGE_UNITS(16) », visible seulement dans la console du navigateur). Correctif : couches sans masque (8 textures).
+- **Mesure des FPS dans le navigateur impossible via l'extension Chrome** : l'onglet d'automatisation est limité à 1 image/s par Chrome (vérifié : `requestAnimationFrame` à 1,0/s même sur example.com). Mesurer à la main avec `?fps` dans l'adresse ou la touche F3.
+- Taille du build WebGL : 74 Mo → 32 Mo (Crunch, normales/masques en 512, maillages compressés, sans écran de démarrage). Données 22 Mo, wasm 10,5 Mo.

@@ -11,7 +11,8 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 - `DressTrees` : arbres procéduraux (troncs et branches courbes, feuillage en cartes), cerisiers en fleurs, buissons ; textures de feuilles et de fleurs dessinées par code.
 - `DressBackdrop` : montagne enneigée (ravines, limite des neiges irrégulière), falaises karstiques boisées, collines, rive lointaine.
 - `DressProps` : maison détaillée (poteaux, poutres, panneaux, shōji, toits courbes), torii (kasagi courbe), lanternes Kasuga, runes, nénuphars, boutons de lotus, pierres du chemin, escalier du ponton.
-- Performances : LOD de maillage générés à l'import et extraits (LOD2/LOD3), fusion des objets statiques par matériau : 3,8 M → 1,1 M triangles, 1 928 → 324 appels de rendu.
+- Performances : LOD de maillage générés à l'import et extraits (LOD2/LOD3), fusion des objets statiques par matériau : 3,8 M → 1,1 M triangles, 1 928 → 324 appels de rendu ; build WebGL 74 → 32 Mo (Crunch, cartes de données en 512, maillages compressés).
+- Correctif WebGL : couches de terrain sans masque (limite de 16 unités de texture).
 - Compteur d'images (F3 ou `?fps` dans l'adresse).
 
 ### Phase 3 — Joueur et interaction (2026-12-01)
