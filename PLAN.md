@@ -97,10 +97,10 @@ Conséquences pour le blockout : orientation monde **+Z = nord**, île ~60 × 40
 - [x] 4.3 Vent 風 (3 fūrin, mélodie de 5 notes, pétales visibles) → 1
 - [x] 4.4 Terre 土 (4 blocs pivotants, visée par le torii, estampe) → 9
 
-### Phase 7 — Maison, énigme finale et fin
-- [ ] Intérieur (tatamis, byōbu lu de droite à gauche Terre → Eau → Vent → Feu, kamidana, tokonoma « L'histoire se lit de droite à gauche »).
-- [ ] `FinalAltarPuzzle` (4 roues, 9-3-1-7 ou codes aléatoires), clochette, gong.
-- [ ] `BoatSummoner`, barque lumineuse au ponton sud-est, cinématique Cinemachine, dissipation totale du brouillard.
+### Phase 7 — Maison, énigme finale et fin ✅ (2026-12-01)
+- [x] Intérieur (tatamis, byōbu lu de droite à gauche Terre → Eau → Vent → Feu, kamidana, tokonoma « L'histoire se lit de droite à gauche »).
+- [x] `FinalAltarPuzzle` (4 roues, 9-3-1-7 ou codes aléatoires), clochette, gong.
+- [x] `BoatSummoner`, barque lumineuse au ponton sud-est, cinématique Cinemachine, dissipation totale du brouillard.
 
 ### Phase 8 — Narration et UI
 - [ ] `DialogueManager` (sous-titres), dialogues de Sora en ScriptableObjects, `HintSystem` (3 niveaux, touche H, 4 min sans progrès).

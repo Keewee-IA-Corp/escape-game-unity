@@ -14,7 +14,7 @@ namespace KiriNoShima.Core
 
         /// <summary>Vrai quand le menu est ouvert (le CursorManager ne met alors pas le jeu en pause).</summary>
         public static bool IsOpen { get; private set; }
-        private Rect window = new Rect(20, 60, 300, 330);
+        private Rect window = new Rect(20, 60, 320, 400);
 
         private void Awake()
         {
@@ -61,6 +61,10 @@ namespace KiriNoShima.Core
             if (gm != null && GUILayout.Button("Tout résoudre")) foreach (var e in ElementInfo.All) gm.SolveRune(e);
             var door = FindAnyObjectByType<MainDoor>();
             if (door != null && GUILayout.Button(door.IsOpen ? "Fermer la porte" : "Ouvrir la porte")) door.SetOpen(!door.IsOpen, instant: false);
+            var altar = FindAnyObjectByType<KiriNoShima.Puzzles.FinalAltarPuzzle>();
+            if (altar != null && !altar.IsSolved && GUILayout.Button("Ouvrir le coffret de l'autel")) altar.DebugSolve();
+            var boat = FindAnyObjectByType<BoatSummoner>();
+            if (boat != null && GUILayout.Button("Faire sonner la clochette (barque)")) boat.DebugSummon();
             if (fog != null)
             {
                 GUILayout.Label($"Brouillard : palier {fog.Stage}, marge {fog.Margin:F1} m");

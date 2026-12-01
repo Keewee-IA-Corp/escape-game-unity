@@ -75,6 +75,18 @@ namespace KiriNoShima.Core
         public FogStageChangedEvent(int stage) { Stage = stage; }
     }
 
+    /// <summary>Le coffret de l'autel s'est ouvert (énigme finale résolue).</summary>
+    public readonly struct FinalPuzzleSolvedEvent { }
+
+    /// <summary>La clochette a sonné : le gong résonne, la barque arrive.</summary>
+    public readonly struct BellRungEvent { }
+
+    /// <summary>La barque est arrivée au ponton sud-est.</summary>
+    public readonly struct BoatArrivedEvent { }
+
+    /// <summary>Le joueur est monté à bord : cinématique de fin.</summary>
+    public readonly struct EndingStartedEvent { }
+
     /// <summary>Le joueur s'est perdu dans le brouillard et a été ramené au dernier point sûr.</summary>
     public readonly struct PlayerRescuedEvent { }
 

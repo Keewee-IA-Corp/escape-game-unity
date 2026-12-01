@@ -43,3 +43,7 @@
 | 39 | 2026-12-01 | Vent : son de clochette **synthétisé par code** (partiels inharmoniques), en attendant la phase audio | L'énigme a besoin de son dès maintenant ; le visuel (balancement, lueur, pétales) suffit à la résoudre sans. |
 | 40 | 2026-12-01 | Terre : la bonne position des blocs est toujours « droit » ; seules les rotations de départ sont tirées au hasard | La silhouette de la montagne est fixe (c'est le paysage). |
 | 41 | 2026-12-01 | Les codes de la partie sont stockés dans `GameState.codes` | Une partie sauvegardée garde ses codes (aléatoires ou non). |
+| 42 | 2026-12-01 | Cinématique de fin en **caméra scriptée** (joueur assis dans la barque), sans Cinemachine | Une seule séquence, simple : moins de dépendances et de réglages qu'un rig Cinemachine. Le package reste installé. |
+| 43 | 2026-12-01 | Roues du coffret lues de gauche à droite ; le code suit l'ordre du paravent lu de droite à gauche | Deux indices concordants (paravent + calligraphie) ; aucune devinette. |
+| 44 | 2026-12-01 | Écran de fin minimal dans la scène Ending (temps, indices, crédits, Rejouer) | La version définitive (menu, localisation) arrive en phase 8. |
+| 45 | 2026-12-01 | Gong et clochettes synthétisés par code (`SynthAudio`) | Pas de fichier audio à télécharger pour ces sons ; la phase 9 ajoutera les ambiances. |

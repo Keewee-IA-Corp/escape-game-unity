@@ -206,6 +206,7 @@ public static class DressProps
         float ex = hw + 1.1f, ez = hd + 1.1f;
         foreach (var x in new[] { -ex, -ex / 2f, 0f, ex / 2f, ex })
             foreach (var z in new[] { -ez, ez })
+                if (!(x == 0f && z < 0f))   // pas de poteau devant la porte principale
                 Box("EngawaPost", g, HouseC + new Vector3(x, floorTop + (wallH + 0.2f) / 2f, z), new Vector3(0.16f, wallH + 0.2f, 0.16f), wood);
         foreach (var z in new[] { -ez / 2f, 0f, ez / 2f })
             foreach (var x in new[] { -ex, ex })

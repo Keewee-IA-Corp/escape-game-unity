@@ -6,7 +6,7 @@
 
 Escape game 3D à la première personne, dans un Japon traditionnel onirique. Vous vous réveillez sur une petite île cernée par un brouillard surnaturel : réveillez les quatre pierres runiques des éléments, ouvrez la maison de Sora, l'esprit gardien, et invoquez la barque qui vous ramènera.
 
-> État : **phase 6 (énigmes)** — les quatre énigmes des runes sont jouables ; la maison, l'énigme finale et la fin arrivent en phase 7.
+> État : **phase 7 (fin du jeu)** — le jeu est jouable du réveil à la barque ; menus, carnet, indices, dialogues et sauvegarde arrivent en phase 8.
 
 ## Contrôles
 

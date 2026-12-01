@@ -1,0 +1,476 @@
+// Phase 7 — Intérieur de la maison, énigme finale, barque et scène de fin (régénérable).
+// À lancer après BuildPuzzles : unity command script run --file AgentScripts/BuildHouse.cs --entry BuildHouse.All --timeout 300
+using System;
+using System.Collections.Generic;
+using System.IO;
+using KiriNoShima.Core;
+using KiriNoShima.Interaction;
+using KiriNoShima.Puzzles;
+using KiriNoShima.UI;
+using KiriNoShima.World;
+using TMPro;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.Rendering;
+using Object = UnityEngine.Object;
+
+public static class BuildHouse
+{
+    const string Gen = "Assets/_Project/Art/Generated";
+    const string Bank = Gen + "/House_Meshes.asset";
+    static readonly Vector3 C = new Vector3(0f, 0f, 6f);
+    const float W = 9f, D = 7f, Floor = 4.25f, WallH = 2.7f;
+    static Mesh bank;
+    static TMP_FontAsset jp;
+    static Material wood, woodLight, lacquer, gold, paper, roofM;
+    static readonly Dictionary<string, Mesh> boxes = new Dictionary<string, Mesh>();
+
+    public static string All()
+    {
+        AssetDatabase.Refresh();
+        var scene = EditorSceneManager.OpenScene("Assets/_Project/Scenes/Island.unity", OpenSceneMode.Single);
+        AssetDatabase.DeleteAsset(Bank);
+        bank = new Mesh { name = "House_Meshes" };
+        AssetDatabase.CreateAsset(bank, Bank);
+        boxes.Clear();
+        jp = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>("Assets/_Project/Art/Fonts/NotoSerifJP SDF.asset");
+        wood = M("M_WoodDark"); woodLight = M("M_WoodFloor"); lacquer = M("M_ToriiBlack"); paper = M("M_Makimono");
+        gold = Emissive("M_Gold", new Color(0.95f, 0.72f, 0.3f), new Color(0.12f, 0.08f, 0.02f), 0.75f, metallic: 1f);
+
+        var old = GameObject.Find("Gameplay/House"); if (old) Object.DestroyImmediate(old);
+        var oldB = GameObject.Find("Gameplay/BoatSystem"); if (oldB) Object.DestroyImmediate(oldB);
+        var root = new GameObject("House").transform; root.SetParent(GameObject.Find("Gameplay").transform, false);
+
+        Colliders(root);
+        Interior(root);
+        var screen = Byobu(root);
+        Tokonoma(root);
+        Altar(root, screen);
+        Boat();
+
+        EditorSceneManager.MarkSceneDirty(scene);
+        EditorSceneManager.SaveScene(scene);
+        string ending = EndingScene();
+        AssetDatabase.SaveAssets();
+        return "maison ouverte, intérieur, paravent, tokonoma, autel, barque | " + ending;
+    }
+
+    // ---------------------------------------------------------------- collisions : maison creuse avec une porte
+    static void Colliders(Transform root)
+    {
+        var walls = GameObject.Find("Island_Blockout/House/Walls");
+        var bc = walls.GetComponent<BoxCollider>(); if (bc) Object.DestroyImmediate(bc);
+        var g = new GameObject("Colliders").transform; g.SetParent(root, false);
+        float y = Floor + WallH / 2f, hw = W / 2f, hd = D / 2f;
+        Col(g, new Vector3(0, y, C.z + hd), new Vector3(W + 0.2f, WallH, 0.2f));
+        Col(g, new Vector3(hw, y, C.z), new Vector3(0.2f, WallH, D + 0.2f));
+        Col(g, new Vector3(-hw, y, C.z), new Vector3(0.2f, WallH, D + 0.2f));
+        float doorHalf = 1.3f, seg = hw - doorHalf;
+        Col(g, new Vector3(-(doorHalf + seg / 2f), y, C.z - hd), new Vector3(seg + 0.1f, WallH, 0.2f));
+        Col(g, new Vector3(doorHalf + seg / 2f, y, C.z - hd), new Vector3(seg + 0.1f, WallH, 0.2f));
+        Col(g, new Vector3(0, Floor + 2.2f + (WallH - 2.2f) / 2f, C.z - hd), new Vector3(2.6f, WallH - 2.2f, 0.2f));
+        Col(g, new Vector3(0, Floor + WallH + 0.05f, C.z), new Vector3(W, 0.1f, D));   // plafond
+    }
+
+    static void Col(Transform p, Vector3 pos, Vector3 size)
+    {
+        var go = new GameObject("Wall"); go.transform.SetParent(p, false); go.transform.position = pos;
+        go.AddComponent<BoxCollider>().size = size; go.isStatic = true;
+    }
+
+    // ---------------------------------------------------------------- sol, plafond, lampes
+    static void Interior(Transform root)
+    {
+        var g = new GameObject("Interior").transform; g.SetParent(root, false);
+        float ix = W / 2f - 0.11f, iz = D / 2f - 0.11f;
+        var tatami = TatamiMaterial();
+        Box("Tatami", g, new Vector3(0, Floor + 0.004f, C.z), new Vector3(ix * 2f, 0.008f, iz * 2f), tatami, 1.8f);
+        // Liserés des tatamis (heri) : lignes sombres tous les 0,9 m / 1,8 m
+        var heri = Flat("M_TatamiEdge", new Color(0.12f, 0.1f, 0.08f), 0.2f);
+        for (float x = -ix + 1.8f; x < ix - 0.1f; x += 1.8f) Box("Heri", g, new Vector3(x, Floor + 0.01f, C.z), new Vector3(0.045f, 0.006f, iz * 2f), heri, 1f);
+        for (float z = -iz + 0.9f; z < iz - 0.1f; z += 0.9f) Box("Heri", g, new Vector3(0, Floor + 0.01f, C.z + z), new Vector3(ix * 2f, 0.006f, 0.045f), heri, 1f);
+        Box("Ceiling", g, new Vector3(0, Floor + WallH - 0.04f, C.z), new Vector3(ix * 2f, 0.06f, iz * 2f), woodLight, 1.6f);
+        for (float x = -ix + 0.9f; x < ix; x += 0.9f) Box("Sao", g, new Vector3(x, Floor + WallH - 0.1f, C.z), new Vector3(0.05f, 0.05f, iz * 2f), wood, 1.8f);
+
+        // Lampes andon (papier lumineux) dans deux coins
+        var paperLit = Emissive("M_AndonPaper", new Color(1f, 0.93f, 0.8f), new Color(1.6f, 1.15f, 0.6f), 0.1f);
+        foreach (var p in new[] { new Vector3(-ix + 0.45f, 0, C.z - iz + 0.45f), new Vector3(ix - 0.45f, 0, C.z + iz - 0.5f) })
+        {
+            var a = new GameObject("Andon").transform; a.SetParent(g, false); a.position = new Vector3(p.x, Floor, p.z);
+            LocalBox("Paper", a, new Vector3(0, 0.45f, 0), new Vector3(0.32f, 0.55f, 0.32f), paperLit);
+            foreach (var cx in new[] { -0.17f, 0.17f }) foreach (var cz in new[] { -0.17f, 0.17f })
+                LocalBox("Leg", a, new Vector3(cx, 0.36f, cz), new Vector3(0.03f, 0.72f, 0.03f), wood);
+            var l = new GameObject("Light").AddComponent<Light>(); l.transform.SetParent(a, false); l.transform.localPosition = new Vector3(0, 0.5f, 0);
+            l.type = LightType.Point; l.color = new Color(1f, 0.75f, 0.45f); l.range = 7f; l.intensity = 1.5f; l.shadows = LightShadows.None;
+        }
+        // Coussins (zabuton) devant l'autel
+        Box("Zabuton", g, new Vector3(1.2f, Floor + 0.04f, C.z + 1.6f), new Vector3(0.6f, 0.08f, 0.65f), Flat("M_Zabuton", new Color(0.55f, 0.12f, 0.1f), 0.2f), 1f);
+    }
+
+    // ---------------------------------------------------------------- paravent (byōbu), contre le mur ouest
+    static InspectableObject Byobu(Transform root)
+    {
+        var g = new GameObject("Byobu").transform; g.SetParent(root, false);
+        g.position = new Vector3(-W / 2f + 0.55f, Floor, C.z);
+        g.rotation = Quaternion.Euler(0, 90f, 0);   // face à l'est : le joueur le regarde face à l'ouest
+        // De gauche à droite pour le joueur (du sud au nord) : Feu, Vent, Eau, Terre → lu de droite à gauche : Terre, Eau, Vent, Feu
+        var scenes = new[] { "Fire", "Wind", "Water", "Earth" };
+        float pw = 0.82f, ph = 1.75f;
+        for (int i = 0; i < 4; i++)
+        {
+            var panel = new GameObject("Panel_" + scenes[i]).transform; panel.SetParent(g, false);
+            float x = (1.5f - i) * pw * 0.95f;   // x local positif = sud : le panneau 0 (Feu) est à gauche du joueur
+            panel.localPosition = new Vector3(x, 0.08f + ph / 2f, (i % 2 == 0 ? 0.12f : -0.02f));
+            panel.localRotation = Quaternion.Euler(0, i % 2 == 0 ? 18f : -18f, 0);
+            var q = GameObject.CreatePrimitive(PrimitiveType.Quad); Object.DestroyImmediate(q.GetComponent<Collider>());
+            q.name = "Painting"; q.transform.SetParent(panel, false); q.transform.localRotation = Quaternion.Euler(0, 180, 0);
+            q.transform.localPosition = new Vector3(0, 0, 0.012f); q.transform.localScale = new Vector3(pw - 0.06f, ph - 0.06f, 1f);   // côté pièce (+z local), devant le dos laqué
+            q.GetComponent<MeshRenderer>().sharedMaterial = PaintingMaterial(scenes[i]);
+            LocalBox("Back", panel, Vector3.zero, new Vector3(pw, ph, 0.02f), lacquer);
+            LocalBox("FrameTop", panel, new Vector3(0, ph / 2f, 0.012f), new Vector3(pw, 0.04f, 0.03f), lacquer);
+            LocalBox("FrameBottom", panel, new Vector3(0, -ph / 2f, 0.012f), new Vector3(pw, 0.04f, 0.03f), lacquer);
+        }
+        var bc = g.gameObject.AddComponent<BoxCollider>(); bc.center = new Vector3(0, 0.08f + ph / 2f, 0.05f); bc.size = new Vector3(pw * 4f, ph, 0.35f);
+        var insp = g.gameObject.AddComponent<InspectableObject>();
+        insp.Configure("Paravent (byōbu)", "", 0.6f, new Vector3(0f, 180f, 0f));
+        return insp;
+    }
+
+    static Material PaintingMaterial(string scene)
+    {
+        string tPath = $"{Gen}/T_Byobu_{scene}.png";
+        if (!File.Exists(tPath))
+        {
+            const int Wt = 256, Ht = 512;
+            var px = new Color[Wt * Ht];
+            var r = new System.Random(scene.GetHashCode());
+            Color goldBg(int x, int y) { float n = Mathf.PerlinNoise(x * 0.05f, y * 0.05f); return new Color(0.86f + 0.06f * n, 0.68f + 0.06f * n, 0.32f + 0.05f * n); }
+            for (int y = 0; y < Ht; y++) for (int x = 0; x < Wt; x++) px[y * Wt + x] = goldBg(x, y);
+            void Disc(float cx, float cy, float rad, Color c, float soft = 1.5f)
+            {
+                for (int y = (int)(cy - rad - 2); y <= cy + rad + 2; y++) for (int x = (int)(cx - rad - 2); x <= cx + rad + 2; x++)
+                {
+                    if (x < 0 || y < 0 || x >= Wt || y >= Ht) continue;
+                    float d = Mathf.Sqrt((x - cx) * (x - cx) + (y - cy) * (y - cy));
+                    float a = Mathf.Clamp01((rad - d) / soft);
+                    px[y * Wt + x] = Color.Lerp(px[y * Wt + x], c, a * c.a);
+                }
+            }
+            switch (scene)
+            {
+                case "Earth":   // montagne enneigée sur fond d'or, nuages stylisés
+                    for (int y = 0; y < Ht; y++) for (int x = 0; x < Wt; x++)
+                    {
+                        float fx = x / (float)Wt, fy = y / (float)Ht;
+                        float top = 0.72f - 1.3f * Mathf.Pow(Mathf.Abs(fx - 0.5f), 1.25f);
+                        if (fy < top && fy > 0.18f) px[y * Wt + x] = fy > top - 0.12f ? new Color(0.96f, 0.96f, 0.93f) : new Color(0.32f, 0.36f, 0.42f);
+                        if (fy < 0.2f) px[y * Wt + x] = new Color(0.22f, 0.36f, 0.22f);
+                    }
+                    for (int k = 0; k < 4; k++) Disc(40 + k * 50, 400 + (k % 2) * 25, 22, new Color(1f, 0.96f, 0.85f, 0.85f), 4f);
+                    break;
+                case "Water":   // lac : vagues bleues, reflet de lune
+                    for (int y = 0; y < Ht; y++) for (int x = 0; x < Wt; x++)
+                    {
+                        float fy = y / (float)Ht;
+                        if (fy < 0.6f)
+                        {
+                            float wave = Mathf.Sin(x * 0.12f + y * 0.05f) * 0.5f + 0.5f;
+                            var c = Color.Lerp(new Color(0.12f, 0.26f, 0.42f), new Color(0.3f, 0.5f, 0.66f), wave * (0.4f + fy));
+                            if ((y % 22) < 2 && wave > 0.6f) c = new Color(0.85f, 0.9f, 0.95f);
+                            px[y * Wt + x] = c;
+                        }
+                    }
+                    Disc(170, 410, 30, new Color(0.98f, 0.97f, 0.9f, 1f));
+                    for (int k = 0; k < 6; k++) Disc(170 + (float)(r.NextDouble() * 14 - 7), 280 - k * 34, 10 - k, new Color(0.95f, 0.95f, 0.85f, 0.7f), 3f);
+                    break;
+                case "Wind":    // pétales emportés en tourbillon
+                    for (int k = 0; k < 140; k++)
+                    {
+                        float t = (float)r.NextDouble();
+                        float cx = 30 + t * 200 + Mathf.Sin(t * 9f) * 40, cy = 80 + t * 360 + Mathf.Cos(t * 7f) * 50;
+                        Disc(cx + (float)(r.NextDouble() * 30 - 15), cy + (float)(r.NextDouble() * 30 - 15), 4 + (float)r.NextDouble() * 4, new Color(0.96f, 0.6f, 0.64f, 0.95f));
+                    }
+                    for (int y = 0; y < Ht; y++) for (int x = 0; x < Wt; x++)
+                    {
+                        float s = Mathf.Sin(x * 0.03f + y * 0.012f) ; if (Mathf.Abs(s) < 0.02f) px[y * Wt + x] = Color.Lerp(px[y * Wt + x], new Color(1f, 0.95f, 0.85f), 0.6f);
+                    }
+                    break;
+                case "Fire":    // lanternes allumées dans la nuit
+                    for (int y = 0; y < Ht; y++) for (int x = 0; x < Wt; x++) { float fy = y / (float)Ht; px[y * Wt + x] = Color.Lerp(new Color(0.06f, 0.08f, 0.16f), new Color(0.12f, 0.12f, 0.24f), fy); }
+                    for (int k = 0; k < 30; k++) Disc((float)r.NextDouble() * Wt, 300 + (float)r.NextDouble() * 200, 1.2f, new Color(1f, 1f, 0.9f, 0.9f), 1f);
+                    foreach (var (lx, ly) in new[] { (60f, 120f), (150f, 200f), (205f, 90f) })
+                    {
+                        for (int y = (int)ly - 60; y < ly + 50; y++) for (int x = (int)lx - 18; x < lx + 18; x++) if (x >= 0 && x < Wt && y >= 0) px[y * Wt + x] = new Color(0.32f, 0.32f, 0.34f);
+                        Disc(lx, ly + 8, 26, new Color(1f, 0.62f, 0.2f, 0.45f), 18f);
+                        for (int y = (int)ly; y < ly + 18; y++) for (int x = (int)lx - 8; x < lx + 8; x++) px[y * Wt + x] = new Color(1f, 0.78f, 0.35f);
+                    }
+                    break;
+            }
+            var tex = new Texture2D(Wt, Ht, TextureFormat.RGBA32, true); tex.SetPixels(px); tex.Apply();
+            File.WriteAllBytes(tPath, tex.EncodeToPNG()); Object.DestroyImmediate(tex);
+            AssetDatabase.ImportAsset(tPath);
+        }
+        string mPath = $"{Gen}/M_Byobu_{scene}.mat";
+        var m = AssetDatabase.LoadAssetAtPath<Material>(mPath);
+        if (m == null) { m = new Material(Shader.Find("Universal Render Pipeline/Lit")); AssetDatabase.CreateAsset(m, mPath); }
+        m.SetTexture("_BaseMap", AssetDatabase.LoadAssetAtPath<Texture2D>(tPath)); m.SetColor("_BaseColor", Color.white); m.SetFloat("_Smoothness", 0.35f);
+        EditorUtility.SetDirty(m);
+        return m;
+    }
+
+    // ---------------------------------------------------------------- tokonoma et calligraphie (mur nord, côté ouest)
+    static void Tokonoma(Transform root)
+    {
+        var g = new GameObject("Tokonoma").transform; g.SetParent(root, false);
+        float zWall = C.z + D / 2f - 0.11f, x = -2.6f;
+        Box("Toko_Platform", g, new Vector3(x, Floor + 0.07f, zWall - 0.42f), new Vector3(2.0f, 0.14f, 0.84f), wood, 1.8f);
+        Box("Tokobashira", g, new Vector3(x + 1.05f, Floor + WallH / 2f, zWall - 0.45f), new Vector3(0.14f, WallH, 0.14f), wood, 1.8f);
+        // Kakejiku : rouleau suspendu, calligraphie verticale « 物語は右から左へ »
+        var k = GameObject.CreatePrimitive(PrimitiveType.Cube); k.name = "Kakejiku"; k.transform.SetParent(g, false);
+        k.transform.position = new Vector3(x, Floor + 1.45f, zWall - 0.04f);
+        k.transform.localScale = new Vector3(0.62f, 1.6f, 0.02f);
+        k.GetComponent<MeshRenderer>().sharedMaterial = Flat("M_KakejikuPaper", new Color(0.93f, 0.89f, 0.78f), 0.1f);
+        var text = new GameObject("Calligraphy", typeof(RectTransform)).AddComponent<TextMeshPro>();
+        text.transform.SetParent(k.transform, false);
+        text.transform.localScale = new Vector3(1f / 0.62f, 1f / 1.6f, 1f / 0.02f);
+        text.transform.localPosition = new Vector3(0, 0.02f, -0.6f);
+        text.font = jp; text.text = "物\n語\nは\n右\nか\nら\n左\nへ";
+        text.rectTransform.sizeDelta = new Vector2(0.3f, 1.35f);
+        text.enableAutoSizing = true; text.fontSizeMin = 0.2f; text.fontSizeMax = 3f; text.lineSpacing = -20f;
+        text.alignment = TextAlignmentOptions.Center; text.color = new Color(0.08f, 0.07f, 0.07f);
+        Box("Roller_Top", g, new Vector3(x, Floor + 2.27f, zWall - 0.05f), new Vector3(0.72f, 0.04f, 0.04f), lacquer, 1f);
+        Box("Roller_Bottom", g, new Vector3(x, Floor + 0.63f, zWall - 0.05f), new Vector3(0.72f, 0.05f, 0.05f), lacquer, 1f);
+        var insp = k.AddComponent<InspectableObject>();
+        insp.Configure("Calligraphie (kakejiku)", "Une calligraphie à l'encre, d'une main sûre :\n\n<size=130%>物語は右から左へ</size>\n\n<i>« L'histoire se lit de droite à gauche. »</i>", 0.6f, Vector3.zero);
+        // Ikebana : une branche de cerisier dans un vase
+        Box("Vase", g, new Vector3(x - 0.55f, Floor + 0.3f, zWall - 0.4f), new Vector3(0.14f, 0.3f, 0.14f), lacquer, 1f);
+    }
+
+    // ---------------------------------------------------------------- autel, kamidana, coffret à roues, clochette
+    static void Altar(Transform root, InspectableObject screen)
+    {
+        var g = new GameObject("Altar").transform; g.SetParent(root, false);
+        float zWall = C.z + D / 2f - 0.11f, x = 1.4f, tableTop = Floor + 0.45f;
+        Box("Table", g, new Vector3(x, tableTop - 0.03f, zWall - 0.5f), new Vector3(1.7f, 0.06f, 0.72f), lacquer, 1f);
+        foreach (var cx in new[] { -0.78f, 0.78f }) foreach (var cz in new[] { -0.3f, 0.3f })
+            Box("Leg", g, new Vector3(x + cx, Floor + 0.21f, zWall - 0.5f + cz), new Vector3(0.06f, 0.42f, 0.06f), lacquer, 1f);
+        // Kamidana : étagère sacrée et petit sanctuaire au-dessus de l'autel
+        Box("Kamidana", g, new Vector3(x, Floor + 2.05f, zWall - 0.18f), new Vector3(1.4f, 0.05f, 0.36f), woodLight, 1.6f);
+        Box("Miya", g, new Vector3(x, Floor + 2.25f, zWall - 0.2f), new Vector3(0.5f, 0.35f, 0.25f), woodLight, 1.6f);
+        Box("Miya_Roof", g, new Vector3(x, Floor + 2.46f, zWall - 0.2f), new Vector3(0.62f, 0.06f, 0.34f), M("M_Roof"), 1f);
+        Box("Shimenawa", g, new Vector3(x, Floor + 1.98f, zWall - 0.38f), new Vector3(1.4f, 0.05f, 0.05f), Flat("M_Rope", new Color(0.8f, 0.72f, 0.5f), 0.1f), 1f);
+
+        // Coffret (devant : −z, face au joueur)
+        var box = new GameObject("Coffret").transform; box.SetParent(g, false);
+        box.position = new Vector3(x, tableTop, zWall - 0.5f);
+        LocalBox("Body", box, new Vector3(0, 0.15f, 0), new Vector3(0.9f, 0.3f, 0.46f), lacquer);
+        LocalBox("Trim", box, new Vector3(0, 0.005f, 0), new Vector3(0.92f, 0.01f, 0.48f), gold);
+        var lid = new GameObject("Lid").transform; lid.SetParent(box, false); lid.localPosition = new Vector3(0, 0.3f, 0.23f);
+        LocalBox("LidBoard", lid, new Vector3(0, 0.03f, -0.235f), new Vector3(0.94f, 0.06f, 0.48f), lacquer);
+        LocalBox("LidTrim", lid, new Vector3(0, 0.065f, -0.235f), new Vector3(0.6f, 0.01f, 0.25f), gold);
+        var bc = box.gameObject.AddComponent<BoxCollider>(); bc.center = new Vector3(0, 0.15f, 0.02f); bc.size = new Vector3(0.9f, 0.3f, 0.42f);
+
+        var puzzle = box.gameObject.AddComponent<FinalAltarPuzzle>();
+        var wheels = new AltarWheel[4];
+        var slotM = Flat("M_Slot", new Color(0.04f, 0.035f, 0.03f), 0.3f);
+        for (int i = 0; i < 4; i++)
+        {
+            var w = new GameObject("Wheel_" + i).transform; w.SetParent(box, false);
+            w.localPosition = new Vector3(-0.3f + i * 0.2f, 0.13f, -0.25f);
+            var drum = GameObject.CreatePrimitive(PrimitiveType.Cylinder); Object.DestroyImmediate(drum.GetComponent<Collider>());
+            drum.name = "Drum"; drum.transform.SetParent(w, false); drum.transform.localRotation = Quaternion.Euler(0, 0, 90);
+            drum.transform.localScale = new Vector3(0.12f, 0.06f, 0.12f);
+            drum.GetComponent<MeshRenderer>().sharedMaterial = gold;
+            var digit = new GameObject("Digit", typeof(RectTransform)).AddComponent<TextMeshPro>();
+            digit.transform.SetParent(w, false); digit.transform.localPosition = new Vector3(0, 0, -0.065f);
+            digit.rectTransform.sizeDelta = new Vector2(0.1f, 0.1f); digit.alignment = TextAlignmentOptions.Center;
+            digit.enableAutoSizing = true; digit.fontSizeMin = 0.1f; digit.fontSizeMax = 2f; digit.color = new Color(0.08f, 0.05f, 0.02f); digit.text = "0";
+            // Emplacement vide au-dessus de chaque roue
+            var slot = GameObject.CreatePrimitive(PrimitiveType.Cube); Object.DestroyImmediate(slot.GetComponent<Collider>());
+            slot.name = "Slot"; slot.transform.SetParent(box, false);
+            slot.transform.localPosition = new Vector3(-0.3f + i * 0.2f, 0.25f, -0.231f); slot.transform.localScale = new Vector3(0.09f, 0.07f, 0.004f);
+            slot.GetComponent<MeshRenderer>().sharedMaterial = slotM;
+            var col = w.gameObject.AddComponent<BoxCollider>(); col.size = new Vector3(0.16f, 0.16f, 0.16f);
+            var aw = w.gameObject.AddComponent<AltarWheel>();
+            Set(aw, "index", i); Set(aw, "drum", drum.transform); Set(aw, "digitText", digit); Set(aw, "puzzle", puzzle);
+            wheels[i] = aw;
+        }
+        // Clochette (suzu) cachée dans le coffret
+        var bell = new GameObject("Suzu").transform; bell.SetParent(box, false); bell.localPosition = new Vector3(0, 0.16f, 0.02f);
+        foreach (var (bx, by) in new[] { (-0.04f, 0f), (0.04f, 0f), (0f, 0.06f) })
+        {
+            var s = GameObject.CreatePrimitive(PrimitiveType.Sphere); Object.DestroyImmediate(s.GetComponent<Collider>());
+            s.transform.SetParent(bell, false); s.transform.localPosition = new Vector3(bx, by, 0); s.transform.localScale = Vector3.one * 0.07f;
+            s.GetComponent<MeshRenderer>().sharedMaterial = gold;
+        }
+        LocalBox("Cord", bell, new Vector3(0, -0.07f, 0), new Vector3(0.012f, 0.12f, 0.012f), Flat("M_RedCord", new Color(0.7f, 0.1f, 0.08f), 0.3f));
+        var bellCol = bell.gameObject.AddComponent<SphereCollider>(); bellCol.radius = 0.1f; bellCol.center = new Vector3(0, 0.03f, 0);
+        bell.gameObject.AddComponent<AudioSource>();
+        var suzu = bell.gameObject.AddComponent<SuzuBell>(); Set(suzu, "altar", puzzle);
+        var bl = new GameObject("BellLight").AddComponent<Light>(); bl.transform.SetParent(box, false); bl.transform.localPosition = new Vector3(0, 0.5f, -0.1f);
+        bl.type = LightType.Point; bl.color = new Color(1f, 0.85f, 0.5f); bl.range = 3f; bl.intensity = 0f; bl.shadows = LightShadows.None;
+        var click = box.gameObject.AddComponent<AudioSource>(); click.playOnAwake = false; click.spatialBlend = 1f; click.volume = 0.5f;
+
+        SetArray(puzzle, "wheels", wheels);
+        Set(puzzle, "lid", lid); Set(puzzle, "bell", bell); Set(puzzle, "bellLight", bl); Set(puzzle, "clickSource", click); Set(puzzle, "screenInspect", screen);
+    }
+
+    // ---------------------------------------------------------------- barque lumineuse et cinématique
+    static void Boat()
+    {
+        var sys = new GameObject("BoatSystem");
+        sys.transform.SetParent(GameObject.Find("Gameplay").transform, false);
+        var arrival = GameObject.Find("Markers/Boat_Arrival").transform;
+        sys.transform.position = arrival.position;
+        var boat = new GameObject("Boat").transform; boat.SetParent(sys.transform, false);
+        var hullM = Emissive("M_BoatWood", new Color(0.42f, 0.28f, 0.18f), new Color(0.12f, 0.08f, 0.03f), 0.3f);
+        var hull = new GameObject("Hull"); hull.transform.SetParent(boat, false);
+        hull.AddComponent<MeshFilter>().sharedMesh = HullMesh(); hull.AddComponent<MeshRenderer>().sharedMaterial = hullM;
+        LocalBox("Seat_Stern", boat, new Vector3(0, 0.22f, -1.0f), new Vector3(0.9f, 0.05f, 0.35f), wood);
+        LocalBox("Seat_Mid", boat, new Vector3(0, 0.22f, 0.4f), new Vector3(1.0f, 0.05f, 0.3f), wood);
+        LocalBox("Pole", boat, new Vector3(0, 0.9f, 1.55f), new Vector3(0.05f, 1.5f, 0.05f), wood);
+        LocalBox("Arm", boat, new Vector3(0, 1.62f, 1.75f), new Vector3(0.04f, 0.04f, 0.45f), wood);
+        var lanternM = Emissive("M_BoatLantern", new Color(1f, 0.9f, 0.75f), new Color(1.1f, 0.75f, 0.32f), 0.1f);   // lueur douce : ne pas éblouir au bout de la passerelle
+        var lan = GameObject.CreatePrimitive(PrimitiveType.Sphere); Object.DestroyImmediate(lan.GetComponent<Collider>());
+        lan.name = "Lantern"; lan.transform.SetParent(boat, false); lan.transform.localPosition = new Vector3(0, 1.4f, 1.95f); lan.transform.localScale = new Vector3(0.18f, 0.24f, 0.18f);
+        lan.GetComponent<MeshRenderer>().sharedMaterial = lanternM;
+        var light = new GameObject("LanternLight").AddComponent<Light>(); light.transform.SetParent(boat, false); light.transform.localPosition = new Vector3(0, 1.4f, 1.95f);
+        light.type = LightType.Point; light.color = new Color(1f, 0.78f, 0.45f); light.range = 9f; light.intensity = 2.5f; light.shadows = LightShadows.None;
+        var col = boat.gameObject.AddComponent<BoxCollider>(); col.center = new Vector3(0, 0.3f, 0); col.size = new Vector3(1.6f, 0.9f, 4.4f);
+
+        var cin = sys.AddComponent<EndingCinematic>();
+        sys.AddComponent<AudioSource>();
+        var bs = sys.AddComponent<BoatSummoner>();
+        Set(bs, "boat", boat); Set(bs, "arrival", arrival); Set(bs, "lanternLight", light); Set(bs, "cinematic", cin);
+    }
+
+    static Mesh HullMesh()
+    {
+        const int N = 20;
+        var v = new List<Vector3>(); var tri = new List<int>();
+        for (int i = 0; i <= N; i++)
+        {
+            float t = i / (float)N, z = Mathf.Lerp(-2.1f, 2.1f, t), e = (2f * t - 1f);
+            float w = 0.78f * Mathf.Pow(Mathf.Max(0f, Mathf.Sin(Mathf.PI * t)), 0.55f) + 0.02f;
+            float top = 0.32f + 0.28f * e * e, bottom = -0.22f + 0.24f * e * e;
+            var sec = new[] { new Vector2(-w, top), new Vector2(-w * 0.9f, (top + bottom) * 0.5f), new Vector2(-w * 0.5f, bottom + 0.03f), new Vector2(0, bottom),
+                              new Vector2(w * 0.5f, bottom + 0.03f), new Vector2(w * 0.9f, (top + bottom) * 0.5f), new Vector2(w, top) };
+            foreach (var p in sec) v.Add(new Vector3(p.x, p.y, z));
+        }
+        for (int i = 0; i < N; i++)
+            for (int k = 0; k < 6; k++)
+            {
+                int a = i * 7 + k, b = a + 1, c = a + 7, d = c + 1;
+                tri.AddRange(new[] { a, c, b, b, c, d, a, b, c, b, d, c });   // double face (intérieur visible)
+            }
+        var m = new Mesh { name = "BoatHull" };
+        m.SetVertices(v); m.SetTriangles(tri, 0); m.RecalculateNormals(); m.RecalculateBounds();
+        AssetDatabase.AddObjectToAsset(m, bank);
+        return m;
+    }
+
+    // ---------------------------------------------------------------- scène de fin
+    static string EndingScene()
+    {
+        var scene = EditorSceneManager.OpenScene("Assets/_Project/Scenes/Ending.unity", OpenSceneMode.Single);
+        foreach (var n in new[] { "EndScreen", "EndWater" }) { var o = GameObject.Find(n); if (o) Object.DestroyImmediate(o); }
+        var sky = AssetDatabase.LoadAssetAtPath<Material>("Assets/_Project/Art/Materials/M_Sky_TableMountain.mat");
+        RenderSettings.skybox = sky; RenderSettings.fog = true; RenderSettings.fogMode = FogMode.Linear;
+        RenderSettings.fogStartDistance = 100f; RenderSettings.fogEndDistance = 2000f; RenderSettings.fogColor = new Color(0.78f, 0.82f, 0.88f);
+        var cam = Camera.main; cam.transform.position = new Vector3(0, 6f, 0); cam.transform.rotation = Quaternion.Euler(-4f, 30f, 0);
+        var water = GameObject.CreatePrimitive(PrimitiveType.Plane); Object.DestroyImmediate(water.GetComponent<Collider>());
+        water.name = "EndWater"; water.transform.localScale = new Vector3(400, 1, 400);
+        water.GetComponent<MeshRenderer>().sharedMaterial = AssetDatabase.LoadAssetAtPath<Material>(Gen + "/M_Water.mat");
+        new GameObject("EndScreen").AddComponent<EndScreen>();
+        EditorSceneManager.SaveScene(scene);
+        EditorSceneManager.OpenScene("Assets/_Project/Scenes/Island.unity", OpenSceneMode.Single);
+        return "scène Ending";
+    }
+
+    // ---------------------------------------------------------------- outils
+    static Material TatamiMaterial()
+    {
+        var m = new Material(AssetDatabase.LoadAssetAtPath<Material>("Assets/_Project/Art/Materials/PolyHaven/M_tatami_mat.mat"));
+        string p = Gen + "/M_Tatami.mat";
+        var existing = AssetDatabase.LoadAssetAtPath<Material>(p);
+        if (existing == null) { AssetDatabase.CreateAsset(m, p); existing = m; } else existing.CopyPropertiesFromMaterial(m);
+        existing.SetColor("_BaseColor", new Color(0.95f, 0.92f, 0.78f));
+        EditorUtility.SetDirty(existing);
+        return existing;
+    }
+
+    static Material M(string name) => AssetDatabase.LoadAssetAtPath<Material>(Gen + "/" + name + ".mat");
+
+    static Material Flat(string name, Color c, float smooth)
+    {
+        string path = Gen + "/" + name + ".mat";
+        var m = AssetDatabase.LoadAssetAtPath<Material>(path);
+        if (m == null) { m = new Material(Shader.Find("Universal Render Pipeline/Lit")); AssetDatabase.CreateAsset(m, path); }
+        m.SetColor("_BaseColor", c); m.SetFloat("_Smoothness", smooth); EditorUtility.SetDirty(m); return m;
+    }
+
+    static Material Emissive(string name, Color c, Color e, float smooth, float metallic = 0f)
+    {
+        var m = Flat(name, c, smooth);
+        m.SetFloat("_Metallic", metallic);
+        m.EnableKeyword("_EMISSION"); m.SetColor("_EmissionColor", e); m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.None;
+        EditorUtility.SetDirty(m); return m;
+    }
+
+    static GameObject Box(string name, Transform parent, Vector3 pos, Vector3 size, Material m, float tile)
+    {
+        var go = new GameObject(name); go.transform.SetParent(parent, false); go.transform.position = pos;
+        go.AddComponent<MeshFilter>().sharedMesh = BoxMesh(size, tile);
+        go.AddComponent<MeshRenderer>().sharedMaterial = m;
+        go.isStatic = true;
+        return go;
+    }
+
+    static GameObject LocalBox(string name, Transform parent, Vector3 localPos, Vector3 size, Material m)
+    {
+        var go = new GameObject(name); go.transform.SetParent(parent, false); go.transform.localPosition = localPos;
+        go.AddComponent<MeshFilter>().sharedMesh = BoxMesh(size, 1f);
+        go.AddComponent<MeshRenderer>().sharedMaterial = m;
+        return go;
+    }
+
+    static Mesh BoxMesh(Vector3 s, float tile)
+    {
+        string key = $"{s.x:F3}_{s.y:F3}_{s.z:F3}_{tile:F2}";
+        if (boxes.TryGetValue(key, out var cached)) return cached;
+        var m = Object.Instantiate(Resources.GetBuiltinResource<Mesh>("Cube.fbx")); m.name = "Box_" + key;
+        var v = m.vertices; var n = m.normals; var uv = new Vector2[v.Length];
+        for (int i = 0; i < v.Length; i++)
+        {
+            v[i] = Vector3.Scale(v[i], s); var p = v[i] / tile;
+            var a = new Vector3(Mathf.Abs(n[i].x), Mathf.Abs(n[i].y), Mathf.Abs(n[i].z));
+            uv[i] = a.y > 0.5f ? new Vector2(p.x, p.z) : a.x > 0.5f ? new Vector2(p.z, p.y) : new Vector2(p.x, p.y);
+        }
+        m.vertices = v; m.uv = uv; m.RecalculateBounds(); m.RecalculateTangents();
+        AssetDatabase.AddObjectToAsset(m, bank);
+        boxes[key] = m;
+        return m;
+    }
+
+    static void Set(Object target, string field, object value)
+    {
+        var so = new SerializedObject(target);
+        var p = so.FindProperty(field) ?? throw new Exception($"Champ introuvable : {target.GetType().Name}.{field}");
+        switch (value)
+        {
+            case Object o: p.objectReferenceValue = o; break;
+            case int i: p.intValue = i; break;
+            case float f: p.floatValue = f; break;
+        }
+        so.ApplyModifiedPropertiesWithoutUndo();
+    }
+
+    static void SetArray<T>(Object target, string field, T[] values) where T : Object
+    {
+        var so = new SerializedObject(target);
+        var p = so.FindProperty(field); p.arraySize = values.Length;
+        for (int i = 0; i < values.Length; i++) p.GetArrayElementAtIndex(i).objectReferenceValue = values[i];
+        so.ApplyModifiedPropertiesWithoutUndo();
+    }
+}

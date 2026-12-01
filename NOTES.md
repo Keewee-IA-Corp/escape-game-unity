@@ -82,3 +82,10 @@ tools/deploy-webgl.sh [--skip-build] [--no-push]
   - la sonde se posait sur le toit de l'abri du ponton (rayon vers le bas lancé de trop haut).
 - Fiabilité des sondes : un appui simulé de 2 images était parfois perdu (≈ 1 action sur 20) → 3 images. Toujours vérifier l'état après chaque action plutôt que conclure sur le résultat final.
 - `WindChime.Rang` (événement statique) : utile pour les tests, et plus tard pour les sous-titres sonores et l'audio.
+
+## Phase 7 — Maison, énigme finale, fin
+- Générateur : `BuildHouse` (après `BuildPuzzles`) : collisions de la maison creuse, intérieur, paravent, tokonoma, autel, barque, et contenu de la scène `Ending`.
+- Orientation vérifiée par le calcul avant la première capture : couvercle (+105° sur x pour s'ouvrir vers le haut), panneaux du paravent (x local positif = sud après une rotation de 90°). Le paravent est quand même apparu de dos à la 1re capture : la peinture était derrière le dos laqué (décalage z de mauvais signe).
+- Bug réel trouvé par la sonde : `AltarWheel` changeait de chiffre à chaque image après la mi-course (condition basée sur le texte affiché) → drapeau « un seul cran par tour ».
+- `Wait.Until` (outil des sondes) s'arrête à 10 s par défaut : écrire une attente bornée quand on attend la barque (≈ 17 s) ou la fin de la cinématique (≈ 30 s).
+- Tests longs : le brouillard avance pendant une session de plusieurs minutes et finit par atteindre le bout de la passerelle sud-est (le joueur est alors ramené au point sûr, comportement voulu). `TestDocks` repousse donc le brouillard avant de tester l'accès. Les sondes vérifient l'état final (blocs droits, roues au bon chiffre) plutôt que de compter les appuis.

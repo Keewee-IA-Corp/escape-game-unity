@@ -68,4 +68,33 @@ public static class LoopStates
         await Task.Delay(200);
         return "fin examen";
     }
+
+    public static async Task<string> OpenHouse()
+    {
+        foreach (var e in ElementInfo.All) GameManager.Instance.SolveRune(e);
+        await Task.Delay(8000);
+        Object.FindAnyObjectByType<MainDoor>().SetOpen(true, instant: true);
+        return "porte ouverte";
+    }
+
+    public static async Task<string> OpenAltar()
+    {
+        Object.FindAnyObjectByType<KiriNoShima.Puzzles.FinalAltarPuzzle>().DebugSolve();
+        await Task.Delay(3600);
+        return "coffret ouvert";
+    }
+
+    public static async Task<string> Summon(int waitMs)
+    {
+        Object.FindAnyObjectByType<BoatSummoner>().DebugSummon();
+        await Task.Delay(waitMs);
+        return "barque appelée";
+    }
+
+    public static async Task<string> Board(int waitMs)
+    {
+        Object.FindAnyObjectByType<BoatSummoner>().Interact(null);
+        await Task.Delay(waitMs);
+        return "à bord";
+    }
 }

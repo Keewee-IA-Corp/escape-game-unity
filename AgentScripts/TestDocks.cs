@@ -3,6 +3,8 @@ using KiriNoShima.Player; using UnityEngine; using UnityEngine.InputSystem; usin
 var st = InputSystem.settings; var old = st.editorInputBehaviorInPlayMode;
 st.editorInputBehaviorInPlayMode = InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
 var fpc = Object.FindAnyObjectByType<FirstPersonController>();
+// Le brouillard avance pendant une longue session de tests : on le repousse pour tester l'accès aux pontons seul
+var fogCtl = Object.FindAnyObjectByType<KiriNoShima.World.FogController>(); if (fogCtl != null) fogCtl.DebugAddMargin(60f);
 async System.Threading.Tasks.Task<Vector3> Walk(Vector3 from, Vector3 toward, float secs)
 {
     var d = toward - from; float yaw = Mathf.Atan2(d.x, d.z) * Mathf.Rad2Deg;

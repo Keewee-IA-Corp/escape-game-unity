@@ -4,6 +4,16 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 
 ## [Non publié]
 
+### Phase 7 — Maison, énigme finale et fin (2026-12-01)
+- Maison creuse : murs avec collisions et embrasure de porte, plafond à solives, tatamis avec liserés, lampes andon, coussin ; poteau d'engawa devant la porte retiré.
+- Paravent (byōbu) à 4 feuilles peintes par code (lanternes la nuit, pétales au vent, lac sous la lune, montagne enneigée) : lu de droite à gauche, il donne Terre → Eau → Vent → Feu.
+- Tokonoma : kakejiku calligraphié « 物語は右から左へ » (« L'histoire se lit de droite à gauche »), examinable.
+- Autel : table laquée, kamidana, coffret à 4 roues chiffrées et emplacements vides ; bon code (chiffres de Terre, Eau, Vent, Feu ; 9-3-1-7 par défaut) → le couvercle s'ouvre, une clochette (suzu) s'élève dans la lumière.
+- Clochette → gong (synthétisé) → la barque lumineuse sort du brouillard et vient au ponton sud-est ; « Monter à bord » → cinématique : la barque s'éloigne, le brouillard se dissipe, la montagne apparaît, adieux de Sora ; fondu au blanc → scène Ending (temps de jeu, indices, crédits, « Rejouer »).
+- `SynthAudio` (clochettes, gong) partagé avec les carillons ; `GameResult` transmis à l'écran de fin ; menu F1 : ouvrir le coffret, appeler la barque.
+- Corrections : une roue pouvait sauter plusieurs crans en un tour ; paravent vu de dos ; couvercle qui s'ouvrait vers l'intérieur (calcul) ; lanterne de la barque éblouissante.
+- Sonde `AgentScripts/TestEnding.cs` : porte → entrée à pied → roues (visée + E) → clochette → barque → cinématique → scène Ending.
+
 ### Phase 6 — Énigmes des runes (2026-12-01)
 - `PuzzleConfig` (ScriptableObject, `Assets/_Project/Data/PuzzleConfig.asset`) : motif des lotus, ordre des lanternes, mélodie, rotations de départ, chiffres des fragments, 3 niveaux d'indices par énigme. Option « codes aléatoires » (ou `PlayerPrefs settings.randomCodes`) : tirage cohérent à chaque partie, indices du monde mis à jour.
 - `PuzzleBase` (élément, `OnSolved` / `OnFailed`, `ResetPuzzle`, synchronisation avec la rune) et événements `PuzzleFailed`, `PuzzleProgress`, `FragmentObtained`.

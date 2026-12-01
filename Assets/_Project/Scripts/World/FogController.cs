@@ -203,6 +203,15 @@ namespace KiriNoShima.World
             rescuing = false;
         }
 
+        /// <summary>Le brouillard se dissipe entièrement (fin du jeu).</summary>
+        public void Dissipate()
+        {
+            Stage = 4;
+            opacityTarget = 0f;
+            fogEndTarget = 3200f;
+            ApplyReveal(instant: true);
+        }
+
         // ---------------------------------------------------------------- débogage
 
         /// <summary>Modifie la marge (débogage : tester l'avancée).</summary>

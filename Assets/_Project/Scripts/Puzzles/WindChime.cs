@@ -42,7 +42,7 @@ namespace KiriNoShima.Puzzles
             source.spatialBlend = 1f;
             source.minDistance = 2f; source.maxDistance = 35f;
             source.rolloffMode = AudioRolloffMode.Linear;
-            source.clip = BellClip(frequency);
+            source.clip = KiriNoShima.Audio.SynthAudio.Bell(frequency);
             mpb = new MaterialPropertyBlock();
             SetGlow(0f);
         }
@@ -85,27 +85,6 @@ namespace KiriNoShima.Puzzles
             mpb.SetColor(BaseColor, Color.Lerp(color * 0.8f, Color.white, k * 0.3f));
             mpb.SetColor(EmissionColor, color * (0.15f + k * 3.5f));
             glass.SetPropertyBlock(mpb);
-        }
-
-        /// <summary>Son de clochette synthétisé (partiels inharmoniques à décroissance exponentielle).</summary>
-        private static AudioClip BellClip(float f)
-        {
-            const int rate = 44100;
-            int n = (int)(rate * 2.2f);
-            var data = new float[n];
-            float[] ratios = { 1f, 2.76f, 5.4f, 8.93f };
-            float[] amps = { 0.6f, 0.25f, 0.12f, 0.06f };
-            float[] decays = { 2.2f, 3.5f, 6f, 9f };
-            for (int i = 0; i < n; i++)
-            {
-                float t = i / (float)rate, s = 0f;
-                for (int k = 0; k < ratios.Length; k++) s += amps[k] * Mathf.Exp(-t * decays[k]) * Mathf.Sin(2f * Mathf.PI * f * ratios[k] * t);
-                float attack = Mathf.Clamp01(t / 0.004f);
-                data[i] = s * attack * 0.8f;
-            }
-            var clip = AudioClip.Create("Furin_" + f, n, 1, rate, false);
-            clip.SetData(data, 0);
-            return clip;
         }
     }
 }

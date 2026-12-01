@@ -113,8 +113,8 @@ try
     log.Add($"Terre — départ : quarts={string.Join(",", blocks.Select(b => b.Quarter))}");
     foreach (var b in blocks)
     {
-        int turns = (4 - b.Quarter) % 4;
-        for (int k = 0; k < turns; k++) { await Use(vp, b.transform.position + Vector3.up * 0.1f, "bloc " + b.Index); await Pause(0.5f); }
+        // Tant que le bloc n'est pas droit (un appui simulé peut se perdre : on vérifie l'état, pas le nombre d'appuis)
+        for (int k = 0; k < 6 && b.Quarter != 0; k++) { await Use(vp, b.transform.position + Vector3.up * 0.1f, "bloc " + b.Index); await Pause(0.5f); }
     }
     await Pause(1f);
     log.Add($"Terre — solution : quarts={string.Join(",", blocks.Select(b => b.Quarter))}, énigme résolue={earth.IsSolved}, rune={gm.IsSolved(Element.Earth)}");
