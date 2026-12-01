@@ -45,13 +45,23 @@ namespace KiriNoShima.Puzzles
         {
             if (clickSource != null) clickSource.clip = KiriNoShima.Audio.SynthAudio.Bell(1400f, 0.25f);
             if (screenInspect != null)
-                screenInspect.SetDescription("Un paravent à quatre feuilles, peint sur fond d'or. De gauche à droite : des lanternes allumées dans la nuit, " +
-                    "des pétales emportés par le vent, un lac paisible, et enfin une grande montagne enneigée.\n<size=85%>Les scènes semblent se suivre comme une histoire.</size>");
+                screenInspect.SetDescription("insp.screen.desc");
+            // Partie chargée : coffret déjà ouvert, clochette levée (sans animation)
+            if (GameManager.Instance != null && GameManager.Instance.State.altarOpened)
+            {
+                IsSolved = true;
+                var e = Expected;
+                foreach (var w in wheels) w.SetValue(e[w.Index]);
+                lid.localRotation = lidClosed * Quaternion.Euler(lidOpenEuler);
+                bell.localPosition = bellHidden + Vector3.up * 0.14f;
+                if (bellLight != null) { bellLight.enabled = true; bellLight.intensity = 1.2f; }
+            }
         }
 
         public void OnWheelTurned(AltarWheel wheel)
         {
             if (IsSolved) return;
+            Clues.Add("clue.altar");
             if (clickSource != null) clickSource.Play();
             var expected = Expected;
             if (wheels.All(w => w.Value == expected[w.Index])) StartCoroutine(Open());
@@ -61,7 +71,7 @@ namespace KiriNoShima.Puzzles
         {
             IsSolved = true;
             yield return new WaitForSeconds(0.4f);
-            EventBus.Publish(new ShowMessageEvent("Un déclic sourd… le couvercle du coffret se soulève.", 4f));
+            EventBus.Publish(new ShowMessageEvent("msg.altar.open", 4f));
             var open = lidClosed * Quaternion.Euler(lidOpenEuler);
             for (float t = 0; t < 1f; t += Time.deltaTime / 1.6f)
             {
@@ -77,6 +87,7 @@ namespace KiriNoShima.Puzzles
                 if (bellLight != null) bellLight.intensity = 1.2f * t;
                 yield return null;
             }
+            if (GameManager.Instance != null) GameManager.Instance.State.altarOpened = true;
             EventBus.Publish(new FinalPuzzleSolvedEvent());
         }
 

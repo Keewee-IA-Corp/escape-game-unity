@@ -17,6 +17,9 @@ namespace KiriNoShima.Core
         [SerializeField] private PuzzleConfig puzzleConfig;
 
         public GameState State { get; private set; } = new GameState();
+
+        /// <summary>La partie vient d'une sauvegarde.</summary>
+        public bool Restored { get; private set; }
         public PuzzleConfig Config => puzzleConfig;
 
         /// <summary>Codes des énigmes de la partie en cours.</summary>
@@ -29,6 +32,16 @@ namespace KiriNoShima.Core
         {
             if (Instance != null && Instance != this) { Destroy(gameObject); return; }
             Instance = this;
+            // « Continuer » : on recharge la partie sauvegardée AVANT les Start() des autres objets,
+            // qui lisent l'état pour se remettre en place (runes, sceaux, porte, brouillard, énigmes).
+            if (GameSession.Mode == GameSession.StartMode.Continue)
+            {
+                var saved = SaveSystem.Load();
+                if (saved != null) { State = saved; Restored = true; }
+            }
+            if (State.clues == null) State.clues = new System.Collections.Generic.List<string>();
+            if (State.hintLevels == null || State.hintLevels.Length < 6) State.hintLevels = new int[6];
+            State.challenge = State.challenge || GameSession.Mode == GameSession.StartMode.Challenge;
             EnsureCodes();
         }
 
@@ -48,7 +61,7 @@ namespace KiriNoShima.Core
 
         private void Update()
         {
-            if (!GamePause.IsPaused) State.playTime += Time.deltaTime;
+            if (!GamePause.IsPaused && !GameSession.InMenu) State.playTime += Time.deltaTime;
         }
 
         public bool IsSolved(Element e) => State.IsSolved(e);
@@ -60,6 +73,14 @@ namespace KiriNoShima.Core
             State.solved[(int)e] = true;
             EventBus.Publish(new RuneSolvedEvent(e, State.SolvedCount));
             EventBus.Publish(new FragmentObtainedEvent(e, Digit(e)));
+        }
+
+        /// <summary>Note un indice dans le carnet (une seule fois).</summary>
+        public void AddClue(string key)
+        {
+            if (string.IsNullOrEmpty(key) || State.clues.Contains(key)) return;
+            State.clues.Add(key);
+            EventBus.Publish(new ClueFoundEvent(key));
         }
 
         /// <summary>Remet une rune à zéro (outil de débogage).</summary>

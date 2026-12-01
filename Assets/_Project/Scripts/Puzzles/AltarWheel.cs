@@ -1,3 +1,4 @@
+using KiriNoShima.Core;
 using System.Collections;
 using KiriNoShima.Interaction;
 using KiriNoShima.Player;
@@ -21,7 +22,7 @@ namespace KiriNoShima.Puzzles
 
         public int Index => index;
         public int Value { get; private set; }
-        public string Prompt => "Tourner la roue";
+        public string Prompt => Loc.T("prompt.turn_wheel");
         public bool CanInteract => puzzle != null && !puzzle.IsSolved && anim == null && isActiveAndEnabled;
 
         private void Awake() => Show();

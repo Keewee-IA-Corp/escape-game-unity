@@ -12,6 +12,7 @@ unity command script run --file AgentScripts/BuildPlayer.cs --entry BuildPlayer.
 unity command script run --file AgentScripts/BuildGameplay.cs --entry BuildGameplay.All --timeout 300 $C 2>&1 | grep -E "^result|error:|Exception|line [0-9]" | cut -c1-300
 unity command script run --file AgentScripts/BuildPuzzles.cs --entry BuildPuzzles.All --timeout 300 $C 2>&1 | grep -E "^result|error:|Exception|line [0-9]" | cut -c1-300
 unity command script run --file AgentScripts/BuildHouse.cs --entry BuildHouse.All --timeout 300 $C 2>&1 | grep -E "^result|error:|Exception|line [0-9]" | cut -c1-300
+unity command script run --file AgentScripts/BuildNarrative.cs --entry BuildNarrative.All --timeout 120 $C 2>&1 | grep -E "^result|error:|Exception|line [0-9]" | cut -c1-300
 unity command script run --file AgentScripts/BakeLighting.cs --entry BakeLighting.All --timeout 600 $C 2>&1 | grep -E "^result|error:" | cut -c1-200
 if [ -n "$1" ]; then
   unity command script run --file AgentScripts/RefCapture.cs --entry RefCapture.Create $C >/dev/null 2>&1

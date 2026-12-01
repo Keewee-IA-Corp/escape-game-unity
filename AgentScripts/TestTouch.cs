@@ -1,5 +1,7 @@
 // Sonde tactile (Play mode) : écran tactile virtuel, joystick à gauche, glissé à droite.
 using KiriNoShima.Player; using UnityEngine; using UnityEngine.InputSystem; using UnityEngine.InputSystem.LowLevel;
+// Phase 8 : le menu principal s'affiche au lancement ; les sondes le ferment (sans prologue)
+KiriNoShima.UI.MainMenu.DismissForTests();
 var settings = InputSystem.settings; var old = settings.editorInputBehaviorInPlayMode;
 settings.editorInputBehaviorInPlayMode = InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
 var ts = InputSystem.AddDevice<Touchscreen>();

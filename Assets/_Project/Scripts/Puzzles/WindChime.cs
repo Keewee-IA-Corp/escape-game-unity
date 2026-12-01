@@ -1,3 +1,4 @@
+using KiriNoShima.Core;
 using System.Collections;
 using KiriNoShima.Interaction;
 using KiriNoShima.Player;
@@ -32,7 +33,7 @@ namespace KiriNoShima.Puzzles
 
         public int Index => index;
         public Color Color => color;
-        public string Prompt => "Frapper le carillon";
+        public string Prompt => Loc.T("prompt.strike_chime");
         public bool CanInteract => puzzle != null && !puzzle.IsSolved && isActiveAndEnabled;
 
         private void Awake()
@@ -57,6 +58,7 @@ namespace KiriNoShima.Puzzles
         public void Ring(bool strong)
         {
             Rang?.Invoke(this, strong);
+            if (strong) Clues.Add("clue.melody");
             source.volume = strong ? 0.9f : 0.7f;
             source.Play();
             if (petals != null) petals.Play();

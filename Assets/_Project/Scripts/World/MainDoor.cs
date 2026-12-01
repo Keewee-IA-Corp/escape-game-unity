@@ -27,7 +27,7 @@ namespace KiriNoShima.World
 
         public bool IsOpen => open;
         public bool IsUnsealed => broken.Count >= 4;
-        public string Prompt => "Ouvrir";
+        public string Prompt => Loc.T("prompt.open");
         public bool CanInteract => !open && !moving;
 
         private void Awake()
@@ -61,9 +61,9 @@ namespace KiriNoShima.World
             int left = 4 - broken.Count;
             if (left > 0)
             {
-                string s = left == 4 ? "Quatre sceaux scellent la porte. Il faudra réveiller les pierres runiques."
-                         : left == 1 ? "Il reste un sceau sur la porte."
-                         : $"Il reste {left} sceaux sur la porte.";
+                string s = left == 4 ? Loc.T("msg.door.sealed4")
+                         : left == 1 ? Loc.T("msg.door.sealed1")
+                         : Loc.F("msg.door.sealedN", left);
                 EventBus.Publish(new ShowMessageEvent(s));
                 return;
             }
@@ -76,7 +76,7 @@ namespace KiriNoShima.World
             if (IsUnsealed)
             {
                 EventBus.Publish(new AllSealsBrokenEvent());
-                EventBus.Publish(new ShowMessageEvent("Le dernier sceau se brise. La porte de la maison peut s'ouvrir.", 4.5f));
+                EventBus.Publish(new ShowMessageEvent("msg.door.unsealed", 4.5f));
             }
         }
 

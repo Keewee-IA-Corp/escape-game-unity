@@ -29,7 +29,7 @@ namespace KiriNoShima.World
         private bool awake;
 
         public Element Element => element;
-        public string Prompt => "Examiner";
+        public string Prompt => Loc.T("prompt.examine");
         public bool CanInteract => isActiveAndEnabled;
 
         private void Awake()
@@ -64,8 +64,8 @@ namespace KiriNoShima.World
         public void Interact(PlayerInteractor interactor)
         {
             string msg = awake
-                ? $"Le kanji {ElementInfo.Kanji(element)} brille d'une lumière douce. La pierre {ElementInfo.OfName(element)} est éveillée."
-                : "Un kanji éteint est gravé dans la pierre moussue.";
+                ? Loc.F("msg.rune.awake", ElementInfo.Kanji(element), Loc.T("element.of." + element))
+                : "msg.rune.dormant";
             EventBus.Publish(new ShowMessageEvent(msg));
         }
 
@@ -88,7 +88,7 @@ namespace KiriNoShima.World
         private IEnumerator Awaken()
         {
             awake = true;
-            EventBus.Publish(new ShowMessageEvent($"La pierre {ElementInfo.OfName(element)} s'éveille…", 3f));
+            EventBus.Publish(new ShowMessageEvent(Loc.F("msg.rune.awakening", Loc.T("element.of." + element)), 3f));
 
             // 1. Le kanji s'illumine
             for (float t = 0; t < 1f; t += Time.deltaTime / 1.4f) { SetGlow(Mathf.SmoothStep(0, 1, t)); yield return null; }
@@ -123,7 +123,7 @@ namespace KiriNoShima.World
             // 3. Le sceau se brise ; le fragment de code s'inscrit dans le carnet
             EventBus.Publish(new SealBrokenEvent(element));
             int digit = GameManager.Instance != null ? GameManager.Instance.Digit(element) : 0;
-            EventBus.Publish(new ShowMessageEvent($"Fragment obtenu : {ElementInfo.Kanji(element)}  {digit}   — noté dans le carnet", 5f));
+            EventBus.Publish(new ShowMessageEvent(Loc.F("msg.fragment", ElementInfo.Kanji(element), digit), 5f));
 
             // Le faisceau s'estompe
             if (beam != null)

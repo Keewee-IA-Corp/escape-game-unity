@@ -18,15 +18,7 @@ namespace KiriNoShima.Puzzles
         [SerializeField] private Lantern[] lanterns = new Lantern[5];
         [SerializeField] private InspectableObject scroll;
 
-        // Un vers par lanterne (même indice que l'identifiant)
-        private static readonly string[] Verses =
-        {
-            "sous son manteau de mousse, la vieille pierre veille,",
-            "là où l'eau du lac vient effleurer la rive,",
-            "sous la pluie de fleurs roses qui ne tombe jamais,",
-            "la lanterne qui penche salue le vent qui passe,",
-            "au pied du grand arbre, l'ombre attend sa flamme.",
-        };
+        // Un vers par lanterne (même indice que l'identifiant) : clés fire.verse.0 à 4 de la table de localisation
 
         private int[] order;
         private int progress;
@@ -37,8 +29,16 @@ namespace KiriNoShima.Puzzles
             progress = 0;
             if (scroll != null)
             {
-                var poem = string.Join("\n", order.Select((id, i) => (i == 0 ? Capitalize(Verses[id]) : Verses[id]).TrimEnd(',', '.') + (i == order.Length - 1 ? "." : ",")));
-                scroll.SetDescription("Un poème calligraphié à l'encre, signé d'un cercle rouge :\n\n<i>" + poem + "</i>\n\n<size=80%>« Que chaque flamme s'éveille à son tour. »</size>");
+                var ord = order;
+                scroll.SetDescription(() =>
+                {
+                    var poem = string.Join("\n", ord.Select((id, i) =>
+                    {
+                        string v = Loc.T("fire.verse." + id);
+                        return (i == 0 ? Capitalize(v) : v) + (i == ord.Length - 1 ? "." : ",");
+                    }));
+                    return Loc.T("insp.scroll.intro") + "\n\n<i>" + poem + "</i>\n\n<size=80%>" + Loc.T("insp.scroll.motto") + "</size>";
+                });
             }
         }
 
@@ -50,7 +50,7 @@ namespace KiriNoShima.Puzzles
             if (lantern.Id != order[progress])
             {
                 StartCoroutine(BlowOut());
-                Fail("Un souffle de vent traverse l'île… toutes les lanternes s'éteignent.");
+                Fail("msg.fire.fail");
                 progress = 0;
                 return;
             }

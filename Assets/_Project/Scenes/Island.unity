@@ -605,9 +605,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d0f5b1382e7db4041a25a64c3482b5c5, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::KiriNoShima.Interaction.InspectableObject
-  verb: Examiner
-  title: Calligraphie (kakejiku)
-  description: "Une calligraphie \xE0 l'encre, d'une main s\xFBre :\n\n<size=130%>\u7269\u8A9E\u306F\u53F3\u304B\u3089\u5DE6\u3078</size>\n\n<i>\xAB L'histoire se lit de droite \xE0 gauche. \xBB</i>"
+  verb: prompt.examine
+  title: insp.kakejiku.title
+  description: insp.kakejiku.desc
   viewSize: 0.6
   viewEuler: {x: 0, y: 0, z: 0}
 --- !u!23 &23173776
@@ -5828,7 +5828,9 @@ Transform:
   m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
-  m_Children: []
+  m_Children:
+  - {fileID: 1237329673}
+  - {fileID: 220773452}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!114 &146566372
@@ -7219,6 +7221,80 @@ Transform:
   - {fileID: 1301662716}
   m_Father: {fileID: 1231748986}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &220773451
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 220773452}
+  - component: {fileID: 220773455}
+  - component: {fileID: 220773454}
+  - component: {fileID: 220773453}
+  m_Layer: 0
+  m_Name: Menus
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &220773452
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 220773451}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 146566371}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &220773453
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 220773451}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a61db272518e4c448986446b1d461359, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::KiriNoShima.UI.MainMenu
+  orbitCenter: {x: 0, y: 3, z: 3}
+  orbitRadii: {x: 40, y: 30}
+  orbitHeight: 9
+  orbitSpeed: 1.6
+--- !u!114 &220773454
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 220773451}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2016f32c34a338842b396ed91c42897a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::KiriNoShima.UI.PauseMenu
+--- !u!114 &220773455
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 220773451}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 279a4b74dbcfa424a953f401e28c325b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::KiriNoShima.UI.Notebook
 --- !u!1 &221273536
 GameObject:
   m_ObjectHideFlags: 0
@@ -7332,7 +7408,7 @@ MonoBehaviour:
   m_text: "\u6C34"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 24492fd48d07d5b408612388e54fb36e, type: 2}
-  m_sharedMaterial: {fileID: -3229009457014475327, guid: 24492fd48d07d5b408612388e54fb36e, type: 2}
+  m_sharedMaterial: {fileID: -3323356231253043827, guid: 24492fd48d07d5b408612388e54fb36e, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
@@ -7429,7 +7505,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: -3229009457014475327, guid: 24492fd48d07d5b408612388e54fb36e, type: 2}
+  - {fileID: -3323356231253043827, guid: 24492fd48d07d5b408612388e54fb36e, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -8468,7 +8544,7 @@ MonoBehaviour:
   m_text: "\u6C34"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 24492fd48d07d5b408612388e54fb36e, type: 2}
-  m_sharedMaterial: {fileID: -3229009457014475327, guid: 24492fd48d07d5b408612388e54fb36e, type: 2}
+  m_sharedMaterial: {fileID: -3323356231253043827, guid: 24492fd48d07d5b408612388e54fb36e, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
@@ -8565,7 +8641,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: -3229009457014475327, guid: 24492fd48d07d5b408612388e54fb36e, type: 2}
+  - {fileID: -3323356231253043827, guid: 24492fd48d07d5b408612388e54fb36e, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -10422,9 +10498,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d0f5b1382e7db4041a25a64c3482b5c5, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::KiriNoShima.Interaction.InspectableObject
-  verb: Examiner
-  title: Rouleau (makimono)
-  description: "Un ha\xEFku calligraphi\xE9 \xE0 l'encre :\n<i>(le po\xE8me des cinq lanternes sera \xE9crit en phase 6)</i>"
+  verb: prompt.examine
+  title: insp.scroll.title
+  description: 
   viewSize: 0.5
   viewEuler: {x: 0, y: 0, z: 90}
 --- !u!136 &354066936
@@ -12297,7 +12373,7 @@ MonoBehaviour:
   m_text: "\u6C34"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 24492fd48d07d5b408612388e54fb36e, type: 2}
-  m_sharedMaterial: {fileID: -3229009457014475327, guid: 24492fd48d07d5b408612388e54fb36e, type: 2}
+  m_sharedMaterial: {fileID: -3323356231253043827, guid: 24492fd48d07d5b408612388e54fb36e, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
@@ -12394,7 +12470,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: -3229009457014475327, guid: 24492fd48d07d5b408612388e54fb36e, type: 2}
+  - {fileID: -3323356231253043827, guid: 24492fd48d07d5b408612388e54fb36e, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -22941,7 +23017,7 @@ MonoBehaviour:
   m_text: "\u6C34"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 24492fd48d07d5b408612388e54fb36e, type: 2}
-  m_sharedMaterial: {fileID: -3229009457014475327, guid: 24492fd48d07d5b408612388e54fb36e, type: 2}
+  m_sharedMaterial: {fileID: -3323356231253043827, guid: 24492fd48d07d5b408612388e54fb36e, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
@@ -23038,7 +23114,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: -3229009457014475327, guid: 24492fd48d07d5b408612388e54fb36e, type: 2}
+  - {fileID: -3323356231253043827, guid: 24492fd48d07d5b408612388e54fb36e, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -35333,9 +35409,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d0f5b1382e7db4041a25a64c3482b5c5, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::KiriNoShima.Interaction.InspectableObject
-  verb: Examiner
-  title: "Estampe us\xE9e"
-  description: "Une estampe d\xE9lav\xE9e par la pluie. On y devine la silhouette d'une grande montagne au sommet enneig\xE9, vue depuis ce rivage. Le trait est vif, comme grav\xE9 dans la pierre."
+  verb: prompt.examine
+  title: insp.print.title
+  description: insp.print.desc
   viewSize: 0.5
   viewEuler: {x: -80, y: 0, z: 0}
 --- !u!23 &1004311256
@@ -45139,6 +45215,113 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1236948963}
   m_Mesh: {fileID: 2532825281668691796, guid: b6840358817e3d24c88d00c9eb4d9213, type: 2}
+--- !u!1 &1237329672
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1237329673}
+  - component: {fileID: 1237329678}
+  - component: {fileID: 1237329677}
+  - component: {fileID: 1237329676}
+  - component: {fileID: 1237329675}
+  - component: {fileID: 1237329674}
+  m_Layer: 0
+  m_Name: Narrative
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1237329673
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1237329672}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 146566371}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1237329674
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1237329672}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4238accb1ecfa5f42b162cd9f559cb5f, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::KiriNoShima.Narrative.ChallengeTimer
+--- !u!114 &1237329675
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1237329672}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 762e93d0b70a10e42be8d12e386acccb, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::KiriNoShima.Narrative.Prologue
+  lieDown: 1.2
+  lyingPitch: -62
+  lyingRoll: 18
+--- !u!114 &1237329676
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1237329672}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d8cbfef53d15ce14a904cb50bcded1f1, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::KiriNoShima.Narrative.SaveManager
+  autosaveInterval: 60
+--- !u!114 &1237329677
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1237329672}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a067cf2fac8680246948623ed3f1da73, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::KiriNoShima.Narrative.HintSystem
+  zoneAnchors:
+  - {fileID: 516025171}
+  - {fileID: 6095848}
+  - {fileID: 1542540991}
+  - {fileID: 1139415465}
+  idleDelay: 240
+--- !u!114 &1237329678
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1237329672}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 533540bb31c8ced418996d9614564076, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::KiriNoShima.Narrative.DialogueManager
+  data: {fileID: 11400000, guid: 65d527bc190d01442b05a510ab3365aa, type: 2}
 --- !u!1 &1240655971
 GameObject:
   m_ObjectHideFlags: 0
@@ -47696,7 +47879,7 @@ MonoBehaviour:
   m_text: "\u6C34"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 24492fd48d07d5b408612388e54fb36e, type: 2}
-  m_sharedMaterial: {fileID: -3229009457014475327, guid: 24492fd48d07d5b408612388e54fb36e, type: 2}
+  m_sharedMaterial: {fileID: -3323356231253043827, guid: 24492fd48d07d5b408612388e54fb36e, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
@@ -47793,7 +47976,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: -3229009457014475327, guid: 24492fd48d07d5b408612388e54fb36e, type: 2}
+  - {fileID: -3323356231253043827, guid: 24492fd48d07d5b408612388e54fb36e, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -53367,7 +53550,7 @@ MonoBehaviour:
   m_text: "\u6C34"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 24492fd48d07d5b408612388e54fb36e, type: 2}
-  m_sharedMaterial: {fileID: -3229009457014475327, guid: 24492fd48d07d5b408612388e54fb36e, type: 2}
+  m_sharedMaterial: {fileID: -3323356231253043827, guid: 24492fd48d07d5b408612388e54fb36e, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
@@ -53464,7 +53647,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: -3229009457014475327, guid: 24492fd48d07d5b408612388e54fb36e, type: 2}
+  - {fileID: -3323356231253043827, guid: 24492fd48d07d5b408612388e54fb36e, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -57168,7 +57351,7 @@ MonoBehaviour:
   m_text: "\u6C34"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 24492fd48d07d5b408612388e54fb36e, type: 2}
-  m_sharedMaterial: {fileID: -3229009457014475327, guid: 24492fd48d07d5b408612388e54fb36e, type: 2}
+  m_sharedMaterial: {fileID: -3323356231253043827, guid: 24492fd48d07d5b408612388e54fb36e, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
@@ -57265,7 +57448,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: -3229009457014475327, guid: 24492fd48d07d5b408612388e54fb36e, type: 2}
+  - {fileID: -3323356231253043827, guid: 24492fd48d07d5b408612388e54fb36e, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -70591,7 +70774,7 @@ MonoBehaviour:
   m_text: "\u7269\n\u8A9E\n\u306F\n\u53F3\n\u304B\n\u3089\n\u5DE6\n\u3078"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 24492fd48d07d5b408612388e54fb36e, type: 2}
-  m_sharedMaterial: {fileID: -3229009457014475327, guid: 24492fd48d07d5b408612388e54fb36e, type: 2}
+  m_sharedMaterial: {fileID: -3323356231253043827, guid: 24492fd48d07d5b408612388e54fb36e, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
@@ -70688,7 +70871,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: -3229009457014475327, guid: 24492fd48d07d5b408612388e54fb36e, type: 2}
+  - {fileID: -3323356231253043827, guid: 24492fd48d07d5b408612388e54fb36e, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -73054,7 +73237,7 @@ MonoBehaviour:
   m_text: "\u6C34"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 24492fd48d07d5b408612388e54fb36e, type: 2}
-  m_sharedMaterial: {fileID: -3229009457014475327, guid: 24492fd48d07d5b408612388e54fb36e, type: 2}
+  m_sharedMaterial: {fileID: -3323356231253043827, guid: 24492fd48d07d5b408612388e54fb36e, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
@@ -73151,7 +73334,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: -3229009457014475327, guid: 24492fd48d07d5b408612388e54fb36e, type: 2}
+  - {fileID: -3323356231253043827, guid: 24492fd48d07d5b408612388e54fb36e, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -80107,9 +80290,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d0f5b1382e7db4041a25a64c3482b5c5, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::KiriNoShima.Interaction.InspectableObject
-  verb: Examiner
-  title: Plaque de pierre
-  description: "Des points grav\xE9s, sans ordre apparent. Le soleil rasant fait briller la pierre mouill\xE9e\u2026"
+  verb: prompt.examine
+  title: insp.plate.title
+  description: 
   viewSize: 0.5
   viewEuler: {x: -70, y: 0, z: 0}
 --- !u!23 &2045213277
@@ -85188,9 +85371,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d0f5b1382e7db4041a25a64c3482b5c5, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::KiriNoShima.Interaction.InspectableObject
-  verb: Examiner
-  title: "Paravent (by\u014Dbu)"
-  description: 
+  verb: prompt.examine
+  title: insp.screen.title
+  description: insp.screen.desc
   viewSize: 0.6
   viewEuler: {x: 0, y: 180, z: 0}
 --- !u!65 &2137759686

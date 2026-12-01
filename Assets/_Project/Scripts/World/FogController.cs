@@ -69,7 +69,8 @@ namespace KiriNoShima.World
             RenderSettings.fog = true;
             RenderSettings.fogMode = FogMode.Linear;
             RenderSettings.fogColor = fogColor;
-            if (player != null) SaveSafePoint();
+            // Partie chargée : on garde le point sûr sauvegardé (le joueur y est replacé par SaveManager)
+            if (player != null && (gm == null || !gm.State.hasSafePoint)) SaveSafePoint();
         }
 
         private void OnEnable()
@@ -116,7 +117,7 @@ namespace KiriNoShima.World
             float dt = Time.deltaTime;
 
             // Avancée lente tant que l'île n'est pas libérée
-            if (Stage < 4 && !GamePause.IsPaused)
+            if (Stage < 4 && !GamePause.IsPaused && !GameSession.InMenu)
                 Margin = Mathf.Max(minMargin, Margin - creepPerMinute / 60f * dt);
             if (GameManager.Instance != null) GameManager.Instance.State.fogMargin = Margin;
 
@@ -197,7 +198,6 @@ namespace KiriNoShima.World
             immersion = 0f; inFogTime = 0f;
             yield return new WaitForSeconds(0.4f);
             EventBus.Publish(new ScreenFadeEvent(new Color(0.92f, 0.94f, 0.96f), 0f, 1.6f));
-            EventBus.Publish(new ShowMessageEvent("« Ne te perds pas dans le Kiri, voyageur… Il efface tout ce qu'il touche. »", 5f));
             EventBus.Publish(new PlayerRescuedEvent());
             player.Unblock();
             rescuing = false;

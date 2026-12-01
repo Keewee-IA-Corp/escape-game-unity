@@ -1,0 +1,148 @@
+# clé	français	anglais — Kiri no Shima (\n = retour à la ligne)
+prompt.examine	Examiner	Examine
+prompt.open	Ouvrir	Open
+prompt.open_lotus	Ouvrir le lotus	Open the lotus
+prompt.light	Allumer	Light
+prompt.strike_chime	Frapper le carillon	Strike the wind chime
+prompt.turn_stone	Tourner la pierre	Turn the stone
+prompt.turn_wheel	Tourner la roue	Turn the wheel
+prompt.ring_bell	Faire sonner la clochette	Ring the bell
+prompt.board	Monter à bord	Board the boat
+element.of.Water	de l'Eau	of Water
+element.of.Fire	du Feu	of Fire
+element.of.Wind	du Vent	of Wind
+element.of.Earth	de la Terre	of Earth
+element.name.Water	Eau	Water
+element.name.Fire	Feu	Fire
+element.name.Wind	Vent	Wind
+element.name.Earth	Terre	Earth
+msg.door.sealed4	Quatre sceaux scellent la porte. Il faudra réveiller les pierres runiques.	Four seals bind the door. The rune stones must be awakened.
+msg.door.sealed1	Il reste un sceau sur la porte.	One seal remains on the door.
+msg.door.sealedN	Il reste {0} sceaux sur la porte.	{0} seals remain on the door.
+msg.door.unsealed	Le dernier sceau se brise. La porte de la maison peut s'ouvrir.	The last seal breaks. The house door can now open.
+msg.rune.dormant	Un kanji éteint est gravé dans la pierre moussue.	A dormant kanji is carved into the mossy stone.
+msg.rune.awake	Le kanji {0} brille d'une lumière douce. La pierre {1} est éveillée.	The kanji {0} glows softly. The stone {1} is awake.
+msg.rune.awakening	La pierre {0} s'éveille…	The stone {0} awakens…
+msg.fragment	Fragment obtenu : {0}  {1}   — noté dans le carnet	Fragment obtained: {0}  {1}   — written in your notebook
+msg.water.fail	Le lotus frissonne… et tous les lotus se referment.	The lotus shivers… and every lotus closes again.
+msg.fire.fail	Un souffle de vent traverse l'île… toutes les lanternes s'éteignent.	A gust sweeps across the island… every lantern goes out.
+msg.wind.fail	Les carillons se taisent… la mélodie est rompue.	The chimes fall silent… the melody is broken.
+msg.altar.open	Un déclic sourd… le couvercle du coffret se soulève.	A muffled click… the casket lid lifts.
+msg.boat.gong	Un gong lointain répond à la clochette… Quelque chose approche sur le lac, au sud-est.	A distant gong answers the bell… Something is approaching across the lake, to the south-east.
+msg.boat.arrived	Une barque lumineuse attend au bout de la passerelle sud-est.	A glowing boat waits at the end of the south-east walkway.
+msg.saved	Progression sauvegardée	Progress saved
+msg.resumed	Partie reprise	Game resumed
+insp.plate.title	Plaque de pierre	Stone plate
+insp.plate.desc	Sept cupules sont creusées dans la pierre, en rangée. Certaines retiennent une lueur bleutée, comme de l'eau qui aurait gardé un peu de ciel.\n<i>Le motif : {0}</i>	Seven small hollows are carved in a row. Some hold a bluish glow, like water that kept a little of the sky.\n<i>The pattern: {0}</i>
+insp.scroll.title	Rouleau (makimono)	Scroll (makimono)
+insp.scroll.intro	Un poème calligraphié à l'encre, signé d'un cercle rouge :	A poem brushed in ink, signed with a red circle:
+insp.scroll.motto	« Que chaque flamme s'éveille à son tour. »	“Let each flame awaken in its turn.”
+fire.verse.0	sous son manteau de mousse, la vieille pierre veille	beneath its cloak of moss, the old stone keeps watch
+fire.verse.1	là où l'eau du lac vient effleurer la rive	where the lake water brushes the shore
+fire.verse.2	sous la pluie de fleurs roses qui ne tombe jamais	under the rain of pink blossoms that never falls
+fire.verse.3	la lanterne qui penche salue le vent qui passe	the leaning lantern bows to the passing wind
+fire.verse.4	au pied du grand arbre, l'ombre attend sa flamme	at the foot of the great tree, the shadow awaits its flame
+insp.print.title	Estampe usée	Worn print
+insp.print.desc	Une estampe délavée par la pluie. On y devine la silhouette d'une grande montagne au sommet enneigé, vue depuis ce rivage. Le trait est vif, comme gravé dans la pierre.	A rain-faded woodblock print. It shows the outline of a great snow-capped mountain, seen from this shore. The line is sharp, as if carved in stone.
+insp.kakejiku.title	Calligraphie (kakejiku)	Calligraphy (kakejiku)
+insp.kakejiku.desc	Une calligraphie à l'encre, d'une main sûre :\n\n<size=130%>物語は右から左へ</size>\n\n<i>« L'histoire se lit de droite à gauche. »</i>	Ink calligraphy, written by a steady hand:\n\n<size=130%>物語は右から左へ</size>\n\n<i>“The story is read from right to left.”</i>
+insp.screen.title	Paravent (byōbu)	Folding screen (byōbu)
+insp.screen.desc	Un paravent à quatre feuilles, peint sur fond d'or. De gauche à droite : des lanternes allumées dans la nuit, des pétales emportés par le vent, un lac paisible, et enfin une grande montagne enneigée.\n<size=85%>Les scènes semblent se suivre comme une histoire.</size>	A four-panel folding screen painted on gold leaf. From left to right: lanterns glowing in the night, petals carried by the wind, a calm lake, and finally a great snow-capped mountain.\n<size=85%>The scenes seem to follow one another like a story.</size>
+ui.inspect.hint.kb	Souris : tourner   ·   [E] ou clic droit : reposer	Mouse: rotate   ·   [E] or right click: put down
+ui.inspect.hint.pad	Stick droit : tourner   ·   (A) / (B) : reposer	Right stick: rotate   ·   (A) / (B): put down
+ui.inspect.hint.touch	Glisser : tourner   ·   bouton d'action : reposer	Drag: rotate   ·   action button: put down
+ui.touch.act	Agir	Act
+ui.touch.notebook	Carnet	Notes
+ui.touch.hint	Indice	Hint
+ui.pause.title	Pause	Paused
+ui.pause.resume	Reprendre	Resume
+ui.pause.notebook	Carnet	Notebook
+ui.pause.options	Options	Options
+ui.pause.restart	Recommencer	Restart
+ui.pause.mainmenu	Menu principal	Main menu
+ui.pause.quit	Quitter	Quit
+ui.controls	ZQSD / WASD / flèches : se déplacer · Maj : courir · souris : regarder · E : interagir · Tab / J : carnet · H : indice · Échap : pause	WASD / arrows: move · Shift: run · mouse: look · E: interact · Tab / J: notebook · H: hint · Esc: pause
+ui.challenge.timer	Kiri : {0}	Kiri: {0}
+ui.gameover.title	Le Kiri t'a englouti…	The Kiri has swallowed you…
+ui.gameover.text	Le brouillard de l'oubli a recouvert l'île avant que tu ne trouves la sortie.	The mist of oblivion covered the island before you found the way out.
+ui.gameover.retry	Réessayer	Try again
+ui.notebook.title	Carnet de voyage	Travel notebook
+ui.notebook.fragments	Fragments du code	Code fragments
+ui.notebook.clues	Indices découverts	Clues found
+ui.notebook.map	Croquis de l'île	Sketch of the island
+ui.notebook.noclue	Rien encore… explore l'île et examine ce qui t'intrigue.	Nothing yet… explore the island and examine what intrigues you.
+ui.notebook.close	Tab / J / Échap : fermer	Tab / J / Esc: close
+ui.notebook.updated	帳  Carnet mis à jour	帳  Notebook updated
+clue.plate	La plaque du ponton : sept cupules, certaines lumineuses.	The dock plate: seven hollows, some of them glowing.
+clue.reflection	Depuis le bout du ponton, le reflet de la plaque apparaît sur l'eau… inversé.	From the end of the dock, the plate's reflection appears on the water… reversed.
+clue.poem	Le poème du cerisier décrit cinq lanternes, une par vers.	The cherry tree poem describes five lanterns, one per line.
+clue.melody	Le vent fait chanter trois carillons sur la rive est : une mélodie de cinq notes.	The wind makes three chimes sing on the east shore: a five-note melody.
+clue.print	L'estampe du torii montre la silhouette de la montagne.	The print by the torii shows the mountain's outline.
+clue.calligraphy	Calligraphie : « l'histoire se lit de droite à gauche ».	Calligraphy: “the story is read from right to left”.
+clue.screen	Le paravent : lanternes, pétales, lac, montagne (de gauche à droite).	The folding screen: lanterns, petals, lake, mountain (left to right).
+clue.altar	Le coffret de l'autel : quatre roues chiffrées, quatre emplacements vides.	The altar casket: four numbered wheels, four empty slots.
+hint.Water.1	La plaque du ponton garde un secret… mais l'eau aussi sait raconter des histoires.	The dock plate keeps a secret… but water can tell stories too.
+hint.Water.2	Regarde le reflet de la plaque depuis le bout du ponton. Le lac montre les choses à l'envers.	Look at the plate's reflection from the end of the dock. The lake shows things reversed.
+hint.Water.3	Ouvre les lotus qui correspondent au motif du reflet, pas à celui gravé sur la plaque.	Open the lotuses that match the reflected pattern, not the one carved on the plate.
+hint.Fire.1	Un rouleau pend à une branche de cerisier, près du chemin.	A scroll hangs from a cherry branch, near the path.
+hint.Fire.2	Chaque vers du poème désigne une lanterne par un détail : la mousse, l'eau, les fleurs, l'inclinaison, le grand arbre.	Each line of the poem points to a lantern by a detail: the moss, the water, the blossoms, the tilt, the great tree.
+hint.Fire.3	Allume les cinq lanternes exactement dans l'ordre des vers du poème, du premier au dernier.	Light the five lanterns exactly in the order of the poem's lines, from first to last.
+hint.Wind.1	Le vent finit toujours par souffler sur le grand cerisier de la rive est.	The wind always ends up blowing over the great cherry tree on the east shore.
+hint.Wind.2	Quand la rafale passe, observe quel carillon bouge et d'où tombent les pétales.	When the gust passes, watch which chime moves and where the petals fall from.
+hint.Wind.3	Frappe les carillons dans l'ordre exact où le vent les a fait sonner : cinq notes.	Strike the chimes in the exact order the wind rang them: five notes.
+hint.Earth.1	Le torii encadre quelque chose de grand, au loin.	The torii frames something large, far away.
+hint.Earth.2	Les lignes gravées sur les blocs forment un dessin… celui que l'on voit à travers le torii, ou sur l'estampe.	The lines carved on the blocks form a drawing… the one seen through the torii, or on the print.
+hint.Earth.3	Tourne chaque bloc jusqu'à reconstituer la silhouette de la montagne enneigée, de gauche à droite.	Turn each block until they form the snow-capped mountain's outline, from left to right.
+hint.Final.1	Le paravent raconte une histoire en quatre scènes. Dans quel sens la lire ?	The folding screen tells a story in four scenes. In which direction should it be read?
+hint.Final.2	La calligraphie du tokonoma le dit : de droite à gauche. Chaque scène correspond à un élément.	The tokonoma calligraphy says it: from right to left. Each scene matches an element.
+hint.Final.3	Entre sur les roues, de gauche à droite, les chiffres de la Terre, de l'Eau, du Vent puis du Feu (voir ton carnet).	On the wheels, from left to right, enter the digits of Earth, Water, Wind, then Fire (see your notebook).
+hint.Boat.1	Fais sonner la clochette du coffret, puis rejoins la passerelle sud-est.	Ring the casket's bell, then go to the south-east walkway.
+hint.prefix	Sora murmure : 	Sora whispers: 
+hint.none	« Tu n'as plus besoin de moi pour trouver ton chemin. »	“You no longer need me to find your way.”
+speaker.sora	Sora	Sora
+dlg.intro.1	« Tu ne devrais pas être ici, voyageur… »	“You should not be here, traveller…”
+dlg.intro.2	« Le Kiri, le brouillard de l'oubli, avale tout ce qui vit. Bientôt il aura atteint ce rivage. »	“The Kiri, the mist of oblivion, swallows all that lives. Soon it will reach this shore.”
+dlg.intro.3	« Aux quatre coins de l'île dorment les pierres runiques des éléments. Réveille-les, et le brouillard reculera. »	“At the four corners of the island sleep the rune stones of the elements. Awaken them, and the mist will retreat.”
+dlg.intro.4	« Alors ma maison s'ouvrira à toi… et peut-être le lac te laissera-t-il partir. »	“Then my house will open to you… and perhaps the lake will let you leave.”
+dlg.rune.1	« Autrefois, des pèlerins venaient prier ici chaque printemps. Leurs lanternes éclairaient le lac. »	“Long ago, pilgrims came here to pray every spring. Their lanterns lit up the lake.”
+dlg.rune.2	« Puis ils ont cessé de venir. On oublie si vite… et ce que l'on oublie, le Kiri le prend. »	“Then they stopped coming. People forget so quickly… and what is forgotten, the Kiri takes.”
+dlg.rune.3	« J'ai gardé l'île seule, si longtemps. Je ne me souvenais plus de la couleur des cerisiers. »	“I have kept the island alone for so long. I no longer remembered the colour of the cherry trees.”
+dlg.rune.4	« Tu les as tous réveillés… Le brouillard recule. Entre dans ma maison, voyageur. »	“You have awakened them all… The mist retreats. Enter my house, traveller.”
+dlg.door	« L'histoire de cette île est peinte ici. Lis-la comme on la lisait autrefois. »	“The story of this island is painted here. Read it as it was read long ago.”
+dlg.final	« Fais sonner la clochette. Le lac t'entendra. »	“Ring the bell. The lake will hear you.”
+dlg.boat	« Va jusqu'à la passerelle du sud-est. Une barque t'y attend. »	“Go to the south-east walkway. A boat awaits you there.”
+dlg.farewell.1	« Le Kiri se retire, voyageur. Regarde : l'île respire à nouveau. »	“The Kiri withdraws, traveller. Look: the island breathes again.”
+dlg.farewell.2	« Je suis cette île, et cette île se souvient de toi désormais. Va. »	“I am this island, and this island remembers you now. Go.”
+dlg.rescue	« Ne te perds pas dans le Kiri, voyageur… Il efface tout ce qu'il touche. »	“Do not lose yourself in the Kiri, traveller… It erases all it touches.”
+dlg.skip	[E] / clic : passer	[E] / click: skip
+menu.subtitle	L'Île du Brouillard	The Island of Mist
+menu.play	Nouvelle partie	New game
+menu.continue	Continuer	Continue
+menu.challenge	Mode Défi (30 min)	Challenge mode (30 min)
+menu.options	Options	Options
+menu.quit	Quitter	Quit
+menu.challenge.desc	Le Kiri dévore l'île en 30 minutes. Si le temps s'écoule, la partie est perdue.	The Kiri devours the island in 30 minutes. If time runs out, the game is lost.
+opt.title	Options	Options
+opt.volume	Volume général	Master volume
+opt.music	Musique	Music
+opt.sfx	Effets et ambiances	Effects and ambience
+opt.sensitivity	Sensibilité de la caméra	Camera sensitivity
+opt.invert	Inverser l'axe vertical	Invert vertical axis
+opt.subtitles	Taille des sous-titres	Subtitle size
+opt.size.normal	Normale	Normal
+opt.size.large	Grande	Large
+opt.language	Langue	Language
+opt.random	Codes aléatoires (nouvelle partie)	Random codes (new game)
+opt.on	Oui	On
+opt.off	Non	Off
+opt.back	Retour	Back
+lang.name	Français	English
+end.title	Kiri no Shima — Fin	Kiri no Shima — The End
+end.time	Temps de jeu : {0}	Time played: {0}
+end.hints	Indices utilisés : {0}	Hints used: {0}
+end.thanks	Merci d'avoir joué.	Thank you for playing.
+end.quote	« Je suis cette île, et cette île se souvient de toi désormais. »	“I am this island, and this island remembers you now.”
+end.credits	Conception : Keewee IA Corp — Développement : Claude Code (Anthropic)\nTextures, modèles et ciel : Poly Haven et ambientCG (CC0) — Polices : Noto Serif JP, Liberation Sans (OFL)\nMoteur : Unity 6 — Liste complète dans CREDITS.md	Design: Keewee IA Corp — Development: Claude Code (Anthropic)\nTextures, models and sky: Poly Haven and ambientCG (CC0) — Fonts: Noto Serif JP, Liberation Sans (OFL)\nEngine: Unity 6 — Full list in CREDITS.md
+end.replay	Rejouer	Play again
+end.menu	Menu principal	Main menu
+end.challenge	Mode Défi réussi !	Challenge completed!

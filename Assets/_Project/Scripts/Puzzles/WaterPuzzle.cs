@@ -43,8 +43,10 @@ namespace KiriNoShima.Puzzles
             }
             for (int i = 0; i < 7; i++) reflectionDots[i].enabled = answer[i];
             if (plate != null)
-                plate.SetDescription("Sept cupules sont creusées dans la pierre, en rangée. Certaines retiennent une lueur bleutée, " +
-                                     "comme de l'eau qui aurait gardé un peu de ciel.\n<i>Le motif : " + Pattern(answer.Reverse().ToArray()) + "</i>");
+            {
+                string pattern = Pattern(answer.Reverse().ToArray());
+                plate.SetDescription(() => Loc.F("insp.plate.desc", pattern));
+            }
             cam = Camera.main != null ? Camera.main.transform : null;
             SetReflection(0f);
         }
@@ -58,6 +60,7 @@ namespace KiriNoShima.Puzzles
             float d = Vector3.Distance(new Vector3(cam.position.x, 0, cam.position.z), new Vector3(viewPoint.position.x, 0, viewPoint.position.z));
             float target = IsSolved ? 0f : Mathf.InverseLerp(revealDistance, revealDistance * 0.4f, d);
             reveal = Mathf.MoveTowards(reveal, target, Time.deltaTime * 1.5f);
+            if (reveal > 0.6f) Clues.Add("clue.reflection");
             SetReflection(reveal * (0.75f + 0.25f * Mathf.Sin(Time.time * 2.3f)));
         }
 
@@ -79,7 +82,7 @@ namespace KiriNoShima.Puzzles
             if (!answer[lotus.Index])
             {
                 StartCoroutine(CloseAll());
-                Fail("Le lotus frissonne… et tous les lotus se referment.");
+                Fail("msg.water.fail");
                 return;
             }
             Progress();

@@ -322,8 +322,7 @@ public static class BuildPuzzles
         // Estampe : la silhouette complète sur papier
         var print = GameObject.Find("Interactables/Earth_Print");
         print.GetComponent<MeshRenderer>().sharedMaterial = PrintMaterial();
-        print.GetComponent<InspectableObject>().SetDescription("Une estampe délavée par la pluie. On y devine la silhouette d'une grande montagne au sommet enneigé, " +
-            "vue depuis ce rivage. Le trait est vif, comme gravé dans la pierre.");
+        print.GetComponent<InspectableObject>().SetDescription("insp.print.desc");
         return "Terre : 4 blocs, estampe";
     }
 

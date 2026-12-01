@@ -57,6 +57,19 @@ namespace KiriNoShima.Player
         public void Block() => blockers++;
         public void Unblock() => blockers = Mathf.Max(0, blockers - 1);
 
+        /// <summary>Décalage de la caméra (prologue : le joueur est allongé sur le ponton).</summary>
+        [System.NonSerialized] public Vector3 CameraOffset;
+        /// <summary>Inclinaison latérale de la caméra (degrés).</summary>
+        [System.NonSerialized] public float CameraRoll;
+
+        /// <summary>Oriente la vue sans déplacer le joueur (cinématiques).</summary>
+        public void SetView(float newYaw, float newPitch)
+        {
+            yaw = newYaw;
+            pitch = Mathf.Clamp(newPitch, minPitch, maxPitch);
+            ApplyRotation();
+        }
+
         private void Awake()
         {
             controller = GetComponent<CharacterController>();
@@ -108,7 +121,7 @@ namespace KiriNoShima.Player
         private void ApplyRotation()
         {
             transform.rotation = Quaternion.Euler(0f, yaw, 0f);
-            cameraPivot.localRotation = Quaternion.Euler(pitch, 0f, 0f);
+            cameraPivot.localRotation = Quaternion.Euler(pitch, 0f, CameraRoll);
         }
 
         private void Move(Vector2 moveInput, bool running)
@@ -151,7 +164,7 @@ namespace KiriNoShima.Player
             else
                 bobPhase = Mathf.Lerp(bobPhase, Mathf.Round(bobPhase / Mathf.PI) * Mathf.PI, Time.deltaTime * 4f);
             float amp = Mathf.Clamp01(speed / walkSpeed) * bobAmplitude;
-            cameraPivot.localPosition = pivotBaseLocal + new Vector3(Mathf.Cos(bobPhase * 0.5f) * amp * 0.5f, Mathf.Abs(Mathf.Sin(bobPhase)) * amp, 0f);
+            cameraPivot.localPosition = pivotBaseLocal + CameraOffset + new Vector3(Mathf.Cos(bobPhase * 0.5f) * amp * 0.5f, Mathf.Abs(Mathf.Sin(bobPhase)) * amp, 0f);
         }
     }
 }

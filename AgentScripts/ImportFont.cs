@@ -7,7 +7,7 @@ public static class ImportFont
     const string Src = "Assets/_Project/Art/Fonts/NotoSerifJP-Bold.otf";
     const string Dst = "Assets/_Project/Art/Fonts/NotoSerifJP SDF.asset";
     // Kanji et kana utilisés dans le jeu (runes, titres, carnet, calligraphie). Compléter au besoin puis relancer.
-    public const string Chars = "水火風土霧の島空鈴門封印守霊心話物語右左読歴史中明暗光影月日山川湖花桜灯籠鳥居祠社神道一二三四五六七八九十〇百千はからへ終わりをむ";
+    public const string Chars = "水火風土霧の島空鈴門封印守霊心話物語右左読歴史中明暗光影月日山川湖花桜灯籠鳥居祠社神道一二三四五六七八九十〇百千はからへ終わりをむ帳";
 
     public static string All()
     {

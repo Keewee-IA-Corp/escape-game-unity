@@ -102,10 +102,10 @@ Conséquences pour le blockout : orientation monde **+Z = nord**, île ~60 × 40
 - [x] `FinalAltarPuzzle` (4 roues, 9-3-1-7 ou codes aléatoires), clochette, gong.
 - [x] `BoatSummoner`, barque lumineuse au ponton sud-est, cinématique Cinemachine, dissipation totale du brouillard.
 
-### Phase 8 — Narration et UI
-- [ ] `DialogueManager` (sous-titres), dialogues de Sora en ScriptableObjects, `HintSystem` (3 niveaux, touche H, 4 min sans progrès).
-- [ ] HUD, carnet (Tab/J : fragments, indices, croquis), menus principal/pause/options, écran de fin + crédits, mode Défi (30 min).
-- [ ] Sauvegarde JSON dans `PlayerPrefs` à chaque rune ; localisation FR/EN simple.
+### Phase 8 — Narration et UI ✅ (2026-12-02)
+- [x] `DialogueManager` (sous-titres), dialogues de Sora en ScriptableObjects, `HintSystem` (3 niveaux, touche H, 4 min sans progrès).
+- [x] HUD, carnet (Tab/J : fragments, indices, croquis), menus principal/pause/options, écran de fin + crédits, mode Défi (30 min).
+- [x] Sauvegarde JSON dans `PlayerPrefs` à chaque rune ; localisation FR/EN simple.
 
 ### Phase 9 — Audio
 - [ ] `AudioManager`, ambiances (vent, clapotis, oiseaux), SFX d'interaction, musique — selon décision 3.

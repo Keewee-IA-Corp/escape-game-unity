@@ -53,7 +53,6 @@ namespace KiriNoShima.World
             var side = Vector3.Cross(Vector3.up, outward);
             Vector3 p0 = boat.position, p1 = p0 + outward * distance * 0.5f, p2 = p0 + outward * distance + side * distance * 0.35f;
             var startRot = boat.rotation;
-            bool farewell1 = false, farewell2 = false;
             for (float t = 0; t < 1f; t += Time.deltaTime / duration)
             {
                 float k = Mathf.SmoothStep(0, 1, t);
@@ -66,8 +65,6 @@ namespace KiriNoShima.World
                 var look = Quaternion.LookRotation((lookTarget - cam.position).normalized, Vector3.up);
                 cam.rotation = Quaternion.Slerp(cam.rotation, look, Time.deltaTime * 0.8f);
 
-                if (!farewell1 && t > 0.15f) { farewell1 = true; EventBus.Publish(new ShowMessageEvent("« Le Kiri se retire, voyageur. Regarde : l'île respire à nouveau. »", 7f)); }
-                if (!farewell2 && t > 0.5f) { farewell2 = true; EventBus.Publish(new ShowMessageEvent("« Je suis cette île, et cette île se souvient de toi désormais. Va. »", 9f)); }
                 yield return null;
             }
 

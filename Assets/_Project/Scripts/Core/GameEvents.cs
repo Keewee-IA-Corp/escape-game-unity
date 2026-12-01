@@ -33,6 +33,20 @@ namespace KiriNoShima.Core
         public FragmentObtainedEvent(Element element, int digit) { Element = element; Digit = digit; }
     }
 
+    /// <summary>Un nouvel indice est noté dans le carnet (clé « clue.* »).</summary>
+    public readonly struct ClueFoundEvent
+    {
+        public readonly string Key;
+        public ClueFoundEvent(string key) { Key = key; }
+    }
+
+    /// <summary>Le joueur ouvre ou ferme le carnet.</summary>
+    public readonly struct NotebookToggledEvent
+    {
+        public readonly bool Open;
+        public NotebookToggledEvent(bool open) { Open = open; }
+    }
+
     /// <summary>Une énigme a été ratée (le joueur s'est trompé).</summary>
     public readonly struct PuzzleFailedEvent
     {

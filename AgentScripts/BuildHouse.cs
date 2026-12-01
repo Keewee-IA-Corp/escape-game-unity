@@ -133,7 +133,7 @@ public static class BuildHouse
         }
         var bc = g.gameObject.AddComponent<BoxCollider>(); bc.center = new Vector3(0, 0.08f + ph / 2f, 0.05f); bc.size = new Vector3(pw * 4f, ph, 0.35f);
         var insp = g.gameObject.AddComponent<InspectableObject>();
-        insp.Configure("Paravent (byōbu)", "", 0.6f, new Vector3(0f, 180f, 0f));
+        insp.Configure("insp.screen.title", "insp.screen.desc", 0.6f, new Vector3(0f, 180f, 0f));
         return insp;
     }
 
@@ -242,7 +242,7 @@ public static class BuildHouse
         Box("Roller_Top", g, new Vector3(x, Floor + 2.27f, zWall - 0.05f), new Vector3(0.72f, 0.04f, 0.04f), lacquer, 1f);
         Box("Roller_Bottom", g, new Vector3(x, Floor + 0.63f, zWall - 0.05f), new Vector3(0.72f, 0.05f, 0.05f), lacquer, 1f);
         var insp = k.AddComponent<InspectableObject>();
-        insp.Configure("Calligraphie (kakejiku)", "Une calligraphie à l'encre, d'une main sûre :\n\n<size=130%>物語は右から左へ</size>\n\n<i>« L'histoire se lit de droite à gauche. »</i>", 0.6f, Vector3.zero);
+        insp.Configure("insp.kakejiku.title", "insp.kakejiku.desc", 0.6f, Vector3.zero);
         // Ikebana : une branche de cerisier dans un vase
         Box("Vase", g, new Vector3(x - 0.55f, Floor + 0.3f, zWall - 0.4f), new Vector3(0.14f, 0.3f, 0.14f), lacquer, 1f);
     }

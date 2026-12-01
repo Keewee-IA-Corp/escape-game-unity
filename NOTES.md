@@ -89,3 +89,14 @@ tools/deploy-webgl.sh [--skip-build] [--no-push]
 - Bug réel trouvé par la sonde : `AltarWheel` changeait de chiffre à chaque image après la mi-course (condition basée sur le texte affiché) → drapeau « un seul cran par tour ».
 - `Wait.Until` (outil des sondes) s'arrête à 10 s par défaut : écrire une attente bornée quand on attend la barque (≈ 17 s) ou la fin de la cinématique (≈ 30 s).
 - Tests longs : le brouillard avance pendant une session de plusieurs minutes et finit par atteindre le bout de la passerelle sud-est (le joueur est alors ramené au point sûr, comportement voulu). `TestDocks` repousse donc le brouillard avant de tester l'accès. Les sondes vérifient l'état final (blocs droits, roues au bon chiffre) plutôt que de compter les appuis.
+
+## Phase 8 — Narration et interface
+- Générateur : `BuildNarrative` (après `BuildHouse` dans `Rebuild.sh`) : asset `DialogueData`, indices de `PuzzleConfig` en clés, objets `Systems/Narrative` et `Systems/Menus`, textes de la scène convertis en clés.
+- Textes : `python -I AgentScripts/tools/make_localization.py` régénère `Data/Resources/Localization.txt`. **Unity ne reconnaît pas `.tsv` comme TextAsset** (Resources.Load renvoie null) : d'où l'extension `.txt`. Après renommage, supprimer le `.meta` (il gardait l'importeur par défaut).
+- `Loc.T(x)` renvoie `x` tel quel si ce n'est pas une clé : on peut passer une clé ou un texte déjà composé (`Loc.F(clé, args)`). Les descriptions calculées (poème, plaque) passent par `SetDescription(Func<string>)` pour suivre la langue.
+- Police japonaise statique : tout nouveau kanji (ici 帳) doit être ajouté à `ImportFont.Chars` puis `ImportFont.All`. ✎ et ✕ sont absents des polices → 帳 et ×.
+- **Espace colorimétrique linéaire** : un voile sombre à 0,72 ne paraît opaque qu'à ~30 %. Le dégradé du menu semblait « ne pas s'afficher » (une RawImage teintée en rouge a même été testée) ; solution : alpha 0,95 dans la texture. Des bandes empilées marchaient mais coûtaient trop de remplissage sur mobile.
+- Champs `[SerializeField]` : changer une valeur par défaut dans le code ne modifie pas la scène ; relancer le générateur (qui recrée les composants).
+- Sondes : toutes appellent `MainMenu.DismissForTests()` en premier (sinon le joueur est bloqué par le menu). `AgentScripts/Phase8States.cs` : clic sur un bouton par son libellé, carnet, pause, langue, indice, temps de jeu, écran de fin (`script run --file AgentScripts/Phase8States.cs --entry Phase8States.Click --args '["Options"]'`).
+- Sauvegarde : `GameManager.Awake` relit l'état en mode Continuer, avant tous les `Start()` ; `FogController` ne doit pas écraser le point sûr chargé ; `SaveManager.Start` replace le joueur.
+- Les heredocs Bash contenant à la fois des apostrophes et des `\n` sont mal transmis par l'outil : écrire les scripts Python dans un fichier.

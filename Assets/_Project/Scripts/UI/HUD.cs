@@ -9,7 +9,7 @@ namespace KiriNoShima.UI
     /// <summary>
     /// Interface en jeu, construite par code au démarrage :
     /// réticule (point → anneau sur un objet interactif), invite contextuelle, messages courts,
-    /// panneau d'examen d'objet et écran de pause minimal (le vrai menu pause arrive en phase 8).
+    /// panneau d'examen d'objet, fondus plein écran et compteur d'images (F3). Le menu pause est dans PauseMenu.
     /// </summary>
     public class HUD : MonoBehaviour
     {
@@ -20,8 +20,8 @@ namespace KiriNoShima.UI
 
         private RectTransform reticleDot, reticleRing;
         private Image ringImage;
-        private TextMeshProUGUI prompt, message, inspectTitle, inspectBody, inspectHint, pauseText;
-        private CanvasGroup messageGroup, inspectGroup, pauseGroup, reticleGroup;
+        private TextMeshProUGUI prompt, message, inspectTitle, inspectBody, inspectHint;
+        private CanvasGroup messageGroup, inspectGroup, reticleGroup;
         private Image fade;
         private float fadeFrom, fadeTo, fadeTime, fadeDuration;
         private float messageUntil;
@@ -73,16 +73,14 @@ namespace KiriNoShima.UI
             reticleRing.localScale = Vector3.one * s;
             ringImage.color = new Color(Gold.r, Gold.g, Gold.b, s * 0.9f);
             reticleDot.localScale = Vector3.one * (hasTarget ? 0.7f : 1f);
-            reticleGroup.alpha = inspecting || GamePause.IsPaused ? 0f : 1f;
+            reticleGroup.alpha = inspecting || GamePause.IsPaused || UIState.ModalOpen || GameSession.InMenu ? 0f : 1f;
 
             // Message qui s'efface doucement
             float a = Mathf.Clamp01((messageUntil - Time.unscaledTime) / 0.5f);
             messageGroup.alpha = a;
 
             inspectGroup.alpha = Mathf.MoveTowards(inspectGroup.alpha, inspecting ? 1f : 0f, Time.unscaledDeltaTime * 5f);
-            pauseGroup.alpha = Mathf.MoveTowards(pauseGroup.alpha, GamePause.IsPaused ? 1f : 0f, Time.unscaledDeltaTime * 6f);
             if (inspecting) inspectHint.text = InspectHint();
-            if (GamePause.IsPaused) pauseText.text = PauseHint();
         }
 
         private void UpdateFps()
@@ -101,7 +99,7 @@ namespace KiriNoShima.UI
 
         private void OnMessage(ShowMessageEvent e)
         {
-            message.text = e.Text;
+            message.text = Loc.T(e.Text);
             messageUntil = Time.unscaledTime + e.Duration;
         }
 
@@ -125,25 +123,12 @@ namespace KiriNoShima.UI
         private static string InspectHint()
         {
             var kind = GameInput.Instance != null ? GameInput.Instance.LastDevice : InputDeviceKind.KeyboardMouse;
-            return kind switch
+            return Loc.T(kind switch
             {
-                InputDeviceKind.Gamepad => "Stick droit : tourner   ·   (A) / (B) : reposer",
-                InputDeviceKind.Touch => "Glisser : tourner   ·   bouton d'action : reposer",
-                _ => "Souris : tourner   ·   [E] ou clic droit : reposer"
-            };
-        }
-
-        private static string PauseHint()
-        {
-            var kind = GameInput.Instance != null ? GameInput.Instance.LastDevice : InputDeviceKind.KeyboardMouse;
-            string resume = kind switch
-            {
-                InputDeviceKind.Gamepad => "Start pour reprendre",
-                InputDeviceKind.Touch => "Touchez le bouton pause pour reprendre",
-                _ => "Cliquez pour reprendre"
-            };
-            return "<size=140%><color=#F2CC73>Pause</color></size>\n\n" + resume +
-                   "\n\n<size=75%><alpha=#B0>ZQSD / WASD / flèches : se déplacer · Maj : courir · souris : regarder · E : interagir · Échap : pause</size>";
+                InputDeviceKind.Gamepad => "ui.inspect.hint.pad",
+                InputDeviceKind.Touch => "ui.inspect.hint.touch",
+                _ => "ui.inspect.hint.kb"
+            });
         }
 
         // ------------------------------------------------------------------ construction
@@ -190,13 +175,6 @@ namespace KiriNoShima.UI
             inspectBody = Text("Body", panel, new Vector2(0, -80), new Vector2(1500, 230), 27, Ink, TextAlignmentOptions.Top, top: true);
             inspectBody.enableAutoSizing = true; inspectBody.fontSizeMin = 17f; inspectBody.fontSizeMax = 27f;
             inspectHint = Text("Hint", panel, new Vector2(0, -318), new Vector2(1500, 40), 22, new Color(Ink.r, Ink.g, Ink.b, 0.6f), TextAlignmentOptions.Center, top: true);
-
-            // Pause
-            var pause = ImageRect("Pause", root, Vector2.zero, Vector2.zero, null, new Color(0.02f, 0.03f, 0.04f, 0.62f));
-            pause.anchorMin = Vector2.zero; pause.anchorMax = Vector2.one; pause.sizeDelta = Vector2.zero;
-            pauseGroup = pause.gameObject.AddComponent<CanvasGroup>();
-            pauseGroup.alpha = 0f; pauseGroup.blocksRaycasts = false;
-            pauseText = Text("Text", pause, Vector2.zero, new Vector2(1500, 500), 34, Ink, TextAlignmentOptions.Center);
 
             // Fondu plein écran (au-dessus de tout le reste du HUD)
             var fadeRt = ImageRect("Fade", root, Vector2.zero, Vector2.zero, null, new Color(1, 1, 1, 0));

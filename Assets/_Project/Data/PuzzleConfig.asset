@@ -19,15 +19,15 @@ MonoBehaviour:
   earthStart: 01000000030000000200000001000000i
   digits: 03000000070000000100000009000000i
   hints:
-  - level1: "La plaque du ponton garde un secret\u2026 mais l'eau aussi sait raconter des histoires."
-    level2: "Regarde le reflet de la plaque depuis le bout du ponton. Le lac montre les choses \xE0 l'envers."
-    level3: "Ouvre les lotus qui correspondent au motif du reflet, pas \xE0 celui grav\xE9 sur la plaque."
-  - level1: "Un rouleau pend \xE0 une branche de cerisier, pr\xE8s du chemin."
-    level2: "Chaque vers du po\xE8me d\xE9signe une lanterne par un d\xE9tail : la mousse, l'eau, les fleurs, l'inclinaison, le grand arbre."
-    level3: "Allume les cinq lanternes exactement dans l'ordre des vers du po\xE8me, du premier au dernier."
-  - level1: Le vent finit toujours par souffler sur le grand cerisier de la rive est.
-    level2: "Quand la rafale passe, observe quel carillon bouge et d'o\xF9 tombent les p\xE9tales."
-    level3: "Frappe les carillons dans l'ordre exact o\xF9 le vent les a fait sonner : cinq notes."
-  - level1: Le torii encadre quelque chose de grand, au loin.
-    level2: "Les lignes grav\xE9es sur les blocs forment un dessin\u2026 celui que l'on voit \xE0 travers le torii, ou sur l'estampe."
-    level3: "Tourne chaque bloc jusqu'\xE0 reconstituer la silhouette de la montagne enneig\xE9e, de gauche \xE0 droite."
+  - level1: hint.Water.1
+    level2: hint.Water.2
+    level3: hint.Water.3
+  - level1: hint.Fire.1
+    level2: hint.Fire.2
+    level3: hint.Fire.3
+  - level1: hint.Wind.1
+    level2: hint.Wind.2
+    level3: hint.Wind.3
+  - level1: hint.Earth.1
+    level2: hint.Earth.2
+    level3: hint.Earth.3

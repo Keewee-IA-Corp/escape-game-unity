@@ -1,3 +1,4 @@
+using KiriNoShima.Core;
 using KiriNoShima.Interaction;
 using KiriNoShima.Player;
 using UnityEngine;
@@ -22,7 +23,7 @@ namespace KiriNoShima.Puzzles
 
         public int Id => id;
         public bool IsLit { get; private set; }
-        public string Prompt => "Allumer";
+        public string Prompt => Loc.T("prompt.light");
         public bool CanInteract => !IsLit && puzzle != null && !puzzle.IsSolved && isActiveAndEnabled;
 
         private void Awake()

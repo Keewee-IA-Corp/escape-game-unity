@@ -16,7 +16,7 @@ namespace KiriNoShima.World
         private AudioSource source;
         private bool rung;
 
-        public string Prompt => "Faire sonner la clochette";
+        public string Prompt => Loc.T("prompt.ring_bell");
         public bool CanInteract => altar != null && altar.IsSolved && !rung && isActiveAndEnabled;
 
         private void Awake()

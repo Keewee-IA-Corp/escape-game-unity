@@ -6,7 +6,7 @@ using UnityEngine;
 namespace KiriNoShima.Core
 {
     /// <summary>
-    /// État de la partie, sérialisable en JSON (sauvegarde dans PlayerPrefs en phase 8).
+    /// État de la partie, sérialisable en JSON (sauvegardé dans PlayerPrefs par <see cref="SaveSystem"/>).
     /// </summary>
     [Serializable]
     public class GameState
@@ -22,6 +22,14 @@ namespace KiriNoShima.Core
         public bool doorOpened;
         /// <summary>Codes des énigmes de cette partie (fixes ou tirés au hasard).</summary>
         public PuzzleCodes codes;
+        /// <summary>Coffret de l'autel ouvert (énigme finale résolue).</summary>
+        public bool altarOpened;
+        /// <summary>Indices découverts (clés « clue.* »), dans l'ordre de découverte : affichés dans le carnet.</summary>
+        public System.Collections.Generic.List<string> clues = new System.Collections.Generic.List<string>();
+        /// <summary>Dernier niveau d'indice donné par zone (Eau, Feu, Vent, Terre, Autel, Barque).</summary>
+        public int[] hintLevels = new int[6];
+        /// <summary>Partie en mode Défi (30 minutes).</summary>
+        public bool challenge;
 
         public int SolvedCount => solved.Count(s => s);
         public bool IsSolved(Element e) => solved[(int)e];

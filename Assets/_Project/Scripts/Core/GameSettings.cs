@@ -4,7 +4,7 @@ namespace KiriNoShima.Core
 {
     /// <summary>
     /// Réglages du joueur, persistés dans PlayerPrefs (compatible WebGL : IndexedDB).
-    /// Le menu Options (phase 8) les modifiera ; ici on fournit des valeurs par défaut.
+    /// Modifiés par le panneau Options (menu principal et menu pause).
     /// </summary>
     public static class GameSettings
     {
@@ -17,6 +17,31 @@ namespace KiriNoShima.Core
             get => PlayerPrefs.GetFloat(KeySensitivity, 1f);
             set { PlayerPrefs.SetFloat(KeySensitivity, Mathf.Clamp(value, 0.2f, 3f)); PlayerPrefs.Save(); }
         }
+
+        /// <summary>Volume général (0 à 1), appliqué à l'AudioListener.</summary>
+        public static float MasterVolume
+        {
+            get => PlayerPrefs.GetFloat("settings.masterVolume", 0.8f);
+            set { PlayerPrefs.SetFloat("settings.masterVolume", Mathf.Clamp01(value)); PlayerPrefs.Save(); AudioListener.volume = MasterVolume; }
+        }
+
+        /// <summary>Sous-titres en grands caractères (accessibilité).</summary>
+        public static bool LargeSubtitles
+        {
+            get => PlayerPrefs.GetInt("settings.largeSubtitles", 0) == 1;
+            set { PlayerPrefs.SetInt("settings.largeSubtitles", value ? 1 : 0); PlayerPrefs.Save(); }
+        }
+
+        /// <summary>Tirer des codes aléatoires à chaque nouvelle partie.</summary>
+        public static bool RandomCodes
+        {
+            get => PlayerPrefs.GetInt("settings.randomCodes", 0) == 1;
+            set { PlayerPrefs.SetInt("settings.randomCodes", value ? 1 : 0); PlayerPrefs.Save(); }
+        }
+
+        /// <summary>Applique les réglages au démarrage.</summary>
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+        public static void Apply() => AudioListener.volume = MasterVolume;
 
         /// <summary>Inverse l'axe vertical de la caméra.</summary>
         public static bool InvertY

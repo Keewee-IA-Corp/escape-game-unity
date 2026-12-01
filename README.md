@@ -6,7 +6,7 @@
 
 Escape game 3D à la première personne, dans un Japon traditionnel onirique. Vous vous réveillez sur une petite île cernée par un brouillard surnaturel : réveillez les quatre pierres runiques des éléments, ouvrez la maison de Sora, l'esprit gardien, et invoquez la barque qui vous ramènera.
 
-> État : **phase 7 (fin du jeu)** — le jeu est jouable du réveil à la barque ; menus, carnet, indices, dialogues et sauvegarde arrivent en phase 8.
+> État : **phase 8 (narration et interface)** — menu principal, prologue, dialogues de Sora, carnet, indices, sauvegarde, mode Défi, français / anglais. L'audio arrive en phase 9.
 
 ## Contrôles
 
@@ -15,15 +15,19 @@ Escape game 3D à la première personne, dans un Japon traditionnel onirique. Vo
 | Se déplacer | ZQSD, WASD ou flèches | stick gauche | joystick à gauche |
 | Regarder | souris | stick droit | glisser à droite |
 | Interagir | E / clic | A | bouton à l'écran |
-| Carnet | Tab ou J | — | bouton à l'écran |
-| Indice | H | — | bouton à l'écran |
+| Carnet | Tab ou J | Select | bouton 帳 |
+| Indice (Sora) | H | Y | bouton ? |
 | Pause | Échap | Start | bouton à l'écran |
 
 ## Ouvrir le projet
 
 - **Unity 6000.6.11f1** avec le module *Web Build Support* (URP 17.6).
 - Cloner avec Git LFS : `git lfs install` puis `git clone https://github.com/Keewee-IA-Corp/escape-game-unity.git`.
-- Ouvrir le dossier avec Unity Hub (ou `unity open .`). Scène principale : `Assets/_Project/Scenes/MainMenu.unity`.
+- Ouvrir le dossier avec Unity Hub (ou `unity open .`). Scène principale : `Assets/_Project/Scenes/Island.unity` (le menu principal s'affiche par-dessus l'île).
+
+## Traduire
+
+Tous les textes du jeu sont dans `Assets/_Project/Data/Resources/Localization.txt` (colonnes séparées par des tabulations : clé, français, anglais ; s'ouvre dans un tableur). Le fichier est généré par `AgentScripts/tools/make_localization.py`.
 
 ## Construire
 

@@ -25,7 +25,7 @@ namespace KiriNoShima.World
         private Vector3 hiddenPos;
         private bool arrived, boarding;
 
-        public string Prompt => "Monter à bord";
+        public string Prompt => Loc.T("prompt.board");
         public bool CanInteract => arrived && !boarding && isActiveAndEnabled;
 
         private void Awake()
@@ -51,7 +51,7 @@ namespace KiriNoShima.World
         {
             yield return new WaitForSeconds(0.9f);
             gong.Play();
-            EventBus.Publish(new ShowMessageEvent("Un gong lointain répond à la clochette… Quelque chose approche sur le lac, au sud-est.", 6f));
+            EventBus.Publish(new ShowMessageEvent("msg.boat.gong", 6f));
             yield return new WaitForSeconds(1.5f);
             boat.gameObject.SetActive(true);
             if (lanternLight != null) lanternLight.enabled = true;
@@ -67,7 +67,7 @@ namespace KiriNoShima.World
             boat.position = target;
             arrived = true;
             EventBus.Publish(new BoatArrivedEvent());
-            EventBus.Publish(new ShowMessageEvent("Une barque lumineuse attend au bout de la passerelle sud-est.", 5f));
+            EventBus.Publish(new ShowMessageEvent("msg.boat.arrived", 5f));
             // Léger tangage à quai
             while (!boarding)
             {

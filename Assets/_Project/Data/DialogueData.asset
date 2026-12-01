@@ -1,0 +1,87 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d83ecd1e46ed6324b93dd5e15e3cdbad, type: 3}
+  m_Name: DialogueData
+  m_EditorClassIdentifier: Assembly-CSharp::KiriNoShima.Narrative.DialogueData
+  sequences:
+  - id: intro
+    speakerKey: speaker.sora
+    lines:
+    - textKey: dlg.intro.1
+      duration: 4.5
+      delay: 2.5
+    - textKey: dlg.intro.2
+      duration: 6.5
+      delay: 0.6
+    - textKey: dlg.intro.3
+      duration: 7
+      delay: 0.6
+    - textKey: dlg.intro.4
+      duration: 6
+      delay: 0.6
+  - id: rune.1
+    speakerKey: speaker.sora
+    lines:
+    - textKey: dlg.rune.1
+      duration: 7
+      delay: 4.5
+  - id: rune.2
+    speakerKey: speaker.sora
+    lines:
+    - textKey: dlg.rune.2
+      duration: 7
+      delay: 4.5
+  - id: rune.3
+    speakerKey: speaker.sora
+    lines:
+    - textKey: dlg.rune.3
+      duration: 7
+      delay: 4.5
+  - id: rune.4
+    speakerKey: speaker.sora
+    lines:
+    - textKey: dlg.rune.4
+      duration: 7
+      delay: 6
+  - id: door
+    speakerKey: speaker.sora
+    lines:
+    - textKey: dlg.door
+      duration: 7
+      delay: 1.5
+  - id: final
+    speakerKey: speaker.sora
+    lines:
+    - textKey: dlg.final
+      duration: 5
+      delay: 3.5
+  - id: boat
+    speakerKey: speaker.sora
+    lines:
+    - textKey: dlg.boat
+      duration: 6
+      delay: 8
+  - id: rescue
+    speakerKey: speaker.sora
+    lines:
+    - textKey: dlg.rescue
+      duration: 5.5
+      delay: 0.8
+  - id: farewell
+    speakerKey: speaker.sora
+    lines:
+    - textKey: dlg.farewell.1
+      duration: 7
+      delay: 4
+    - textKey: dlg.farewell.2
+      duration: 9
+      delay: 1.5

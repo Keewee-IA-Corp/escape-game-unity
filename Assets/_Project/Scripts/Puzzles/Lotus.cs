@@ -1,3 +1,4 @@
+using KiriNoShima.Core;
 using System.Collections;
 using KiriNoShima.Interaction;
 using KiriNoShima.Player;
@@ -21,7 +22,7 @@ namespace KiriNoShima.Puzzles
 
         public int Index => index;
         public bool IsOpen { get; private set; }
-        public string Prompt => "Ouvrir le lotus";
+        public string Prompt => Loc.T("prompt.open_lotus");
         public bool CanInteract => !IsOpen && puzzle != null && !puzzle.IsSolved && isActiveAndEnabled;
 
         private void Awake()

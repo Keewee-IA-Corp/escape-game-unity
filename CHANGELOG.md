@@ -4,6 +4,19 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 
 ## [Non publié]
 
+### Phase 8 — Narration et interface (2026-12-02)
+- **Menu principal** par-dessus l'île : caméra qui tourne lentement dans la brume, profondeur de champ douce, voile en dégradé ; Continuer (si une partie est sauvegardée), Nouvelle partie, Mode Défi, Options, Quitter (hors navigateur).
+- **Prologue** : écran noir, le joueur ouvre les yeux allongé sous l'abri du ponton (deux clignements), se redresse ; Sora parle. Réveil passable (E / clic).
+- **Dialogues de Sora** en sous-titres (`DialogueManager`, asset `DialogueData`) : prologue, une réplique par rune éveillée (son histoire se dévoile dans l'ordre), porte, coffret, barque, retour du brouillard, adieux.
+- **Indices** (`HintSystem`) : touche H / Y / bouton ?, 3 niveaux pour l'énigme non résolue la plus proche, puis l'autel et la barque ; un indice de niveau 1 automatique après 4 min sans progrès. Seuls les indices demandés comptent pour l'écran de fin.
+- **Carnet** (Tab / J / Select / bouton 帳) : fragments du code, indices découverts (examen des objets, reflet du ponton, rafale, roues de l'autel), croquis de l'île à l'encre avec les runes éveillées et la position du joueur ; notification « Carnet mis à jour ».
+- **Menu pause** (Reprendre, Carnet, Options, Recommencer, Menu principal) et **Options** (volume, sensibilité, axe Y, taille des sous-titres, langue, codes aléatoires).
+- **Sauvegarde automatique** (JSON dans PlayerPrefs / IndexedDB) après chaque rune, à la porte, au coffret, à la pause et toutes les 60 s ; « Continuer » restaure runes, sceaux, porte, coffret, brouillard, indices et position. Effacée une fois la partie terminée.
+- **Mode Défi** : 30 minutes affichées en haut de l'écran ; à zéro, « Le Kiri t'a englouti… » (Réessayer / Menu principal). Ne touche pas à la partie sauvegardée.
+- **Français / anglais** : table `Localization.txt` (147 entrées), langue du système par défaut, changement à chaud ; la scène stocke des clés, plus de texte en dur.
+- Écran de fin traduit (Rejouer / Menu principal, « Mode Défi réussi ! »).
+- Retrait de la scène provisoire `MainMenu.unity` de la phase 1.
+
 ### Phase 7 — Maison, énigme finale et fin (2026-12-01)
 - Maison creuse : murs avec collisions et embrasure de porte, plafond à solives, tatamis avec liserés, lampes andon, coussin ; poteau d'engawa devant la porte retiré.
 - Paravent (byōbu) à 4 feuilles peintes par code (lanternes la nuit, pétales au vent, lac sous la lune, montagne enneigée) : lu de droite à gauche, il donne Terre → Eau → Vent → Feu.

@@ -1,5 +1,7 @@
 // Le joueur doit pouvoir quitter le ponton ouest et monter sur l'île (W maintenu, depuis le point de départ).
 using KiriNoShima.Player; using UnityEngine; using UnityEngine.InputSystem; using UnityEngine.InputSystem.LowLevel;
+// Phase 8 : le menu principal s'affiche au lancement ; les sondes le ferment (sans prologue)
+KiriNoShima.UI.MainMenu.DismissForTests();
 var st = InputSystem.settings; var old = st.editorInputBehaviorInPlayMode;
 st.editorInputBehaviorInPlayMode = InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
 foreach (var d in InputSystem.devices) if (d is Touchscreen) { InputSystem.RemoveDevice(d); break; }

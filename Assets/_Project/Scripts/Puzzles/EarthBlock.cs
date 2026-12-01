@@ -1,3 +1,4 @@
+using KiriNoShima.Core;
 using System.Collections;
 using KiriNoShima.Interaction;
 using KiriNoShima.Player;
@@ -19,7 +20,7 @@ namespace KiriNoShima.Puzzles
 
         public int Index => index;
         public int Quarter { get; private set; }
-        public string Prompt => "Tourner la pierre";
+        public string Prompt => Loc.T("prompt.turn_stone");
         public bool CanInteract => puzzle != null && !puzzle.IsSolved && anim == null && isActiveAndEnabled;
 
         public void Interact(PlayerInteractor interactor)

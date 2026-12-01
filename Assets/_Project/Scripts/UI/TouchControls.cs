@@ -1,3 +1,4 @@
+using KiriNoShima.Core;
 using KiriNoShima.Player;
 using TMPro;
 using UnityEngine;
@@ -21,7 +22,7 @@ namespace KiriNoShima.UI
 
         private Canvas canvas;
         private CanvasGroup group;
-        private RectTransform root, stickBase, stickKnob, actButton, pauseButton;
+        private RectTransform root, stickBase, stickKnob, actButton, pauseButton, notebookButton, hintButton;
         private int moveFinger = -1, lookFinger = -1;
         private Vector2 moveOrigin;
         private bool visible;
@@ -44,6 +45,16 @@ namespace KiriNoShima.UI
             var input = GameInput.Instance;
             if (input == null) return;
 
+            // Menus ouverts (pause, carnet, menu principal) : ils ont leurs propres boutons
+            bool hidden = GamePause.IsPaused || UIState.ModalOpen || GameSession.InMenu;
+            group.alpha = visible && !hidden ? 1f : 0f;
+            if (hidden)
+            {
+                if (moveFinger >= 0) { moveFinger = -1; input.VirtualMove = Vector2.zero; stickBase.gameObject.SetActive(false); }
+                lookFinger = -1;
+                return;
+            }
+
             foreach (var touch in Touch.activeTouches)
             {
                 if (!visible) SetVisible(true);
@@ -56,6 +67,8 @@ namespace KiriNoShima.UI
                     case UnityEngine.InputSystem.TouchPhase.Began:
                         if (Contains(actButton, pos)) { input.TouchInteract(); Pulse(actButton); }
                         else if (Contains(pauseButton, pos)) { input.TouchPause(); Pulse(pauseButton); }
+                        else if (Contains(notebookButton, pos)) { input.TouchNotebook(); Pulse(notebookButton); }
+                        else if (Contains(hintButton, pos)) { input.TouchHint(); Pulse(hintButton); }
                         else if (pos.x < Screen.width * 0.45f && moveFinger < 0)
                         {
                             moveFinger = id;
@@ -94,7 +107,7 @@ namespace KiriNoShima.UI
             }
 
             // Retour visuel des boutons
-            foreach (var b in new[] { actButton, pauseButton })
+            foreach (var b in new[] { actButton, pauseButton, notebookButton, hintButton })
                 b.localScale = Vector3.MoveTowards(b.localScale, Vector3.one, Time.unscaledDeltaTime * 3f);
         }
 
@@ -139,12 +152,22 @@ namespace KiriNoShima.UI
             actButton = Circle("ActButton", root, new Vector2(170f, 170f), new Color(0.95f, 0.8f, 0.45f, 0.35f), Sprites.Disc);
             actButton.anchorMin = actButton.anchorMax = new Vector2(1f, 0f);
             actButton.anchoredPosition = new Vector2(-170f, 170f);
-            Label(actButton, "Agir", 34);
+            Label(actButton, Loc.T("ui.touch.act"), 34);
 
             pauseButton = Circle("PauseButton", root, new Vector2(100f, 100f), new Color(1f, 1f, 1f, 0.2f), Sprites.Disc);
             pauseButton.anchorMin = pauseButton.anchorMax = new Vector2(1f, 1f);
             pauseButton.anchoredPosition = new Vector2(-90f, -90f);
             Label(pauseButton, "II", 38);
+
+            notebookButton = Circle("NotebookButton", root, new Vector2(100f, 100f), new Color(1f, 1f, 1f, 0.2f), Sprites.Disc);
+            notebookButton.anchorMin = notebookButton.anchorMax = new Vector2(1f, 1f);
+            notebookButton.anchoredPosition = new Vector2(-210f, -90f);
+            Label(notebookButton, "帳", 44);
+
+            hintButton = Circle("HintButton", root, new Vector2(110f, 110f), new Color(1f, 1f, 1f, 0.2f), Sprites.Disc);
+            hintButton.anchorMin = hintButton.anchorMax = new Vector2(1f, 0f);
+            hintButton.anchoredPosition = new Vector2(-330f, 110f);
+            Label(hintButton, "?", 50);
         }
 
         private static RectTransform Circle(string name, Transform parent, Vector2 size, Color color, Sprite sprite)

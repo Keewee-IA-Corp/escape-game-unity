@@ -104,20 +104,8 @@ namespace KiriNoShima.Puzzles
         [TextArea(2, 4)] public string level2;
         [TextArea(2, 4)] public string level3;
 
-        public static HintSet[] Defaults() => new[]
-        {
-            new HintSet { level1 = "La plaque du ponton garde un secret… mais l'eau aussi sait raconter des histoires.",
-                          level2 = "Regarde le reflet de la plaque depuis le bout du ponton. Le lac montre les choses à l'envers.",
-                          level3 = "Ouvre les lotus qui correspondent au motif du reflet, pas à celui gravé sur la plaque." },
-            new HintSet { level1 = "Un rouleau pend à une branche de cerisier, près du chemin.",
-                          level2 = "Chaque vers du poème désigne une lanterne par un détail : la mousse, l'eau, les fleurs, l'inclinaison, le grand arbre.",
-                          level3 = "Allume les cinq lanternes exactement dans l'ordre des vers du poème, du premier au dernier." },
-            new HintSet { level1 = "Le vent finit toujours par souffler sur le grand cerisier de la rive est.",
-                          level2 = "Quand la rafale passe, observe quel carillon bouge et d'où tombent les pétales.",
-                          level3 = "Frappe les carillons dans l'ordre exact où le vent les a fait sonner : cinq notes." },
-            new HintSet { level1 = "Le torii encadre quelque chose de grand, au loin.",
-                          level2 = "Les lignes gravées sur les blocs forment un dessin… celui que l'on voit à travers le torii, ou sur l'estampe.",
-                          level3 = "Tourne chaque bloc jusqu'à reconstituer la silhouette de la montagne enneigée, de gauche à droite." },
-        };
+        /// <summary>Clés de localisation par défaut (hint.Water.1 …) : le texte FR / EN est dans Localization.tsv.</summary>
+        public static HintSet[] Defaults() => System.Array.ConvertAll(new[] { "Water", "Fire", "Wind", "Earth" },
+            e => new HintSet { level1 = $"hint.{e}.1", level2 = $"hint.{e}.2", level3 = $"hint.{e}.3" });
     }
 }

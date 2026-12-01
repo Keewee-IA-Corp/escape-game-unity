@@ -1,5 +1,7 @@
 // Depuis l'île, on doit pouvoir marcher jusqu'au bout de la passerelle sud-est et sur la plate-forme sud.
 using KiriNoShima.Player; using UnityEngine; using UnityEngine.InputSystem; using UnityEngine.InputSystem.LowLevel;
+// Phase 8 : le menu principal s'affiche au lancement ; les sondes le ferment (sans prologue)
+KiriNoShima.UI.MainMenu.DismissForTests();
 var st = InputSystem.settings; var old = st.editorInputBehaviorInPlayMode;
 st.editorInputBehaviorInPlayMode = InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
 var fpc = Object.FindAnyObjectByType<FirstPersonController>();

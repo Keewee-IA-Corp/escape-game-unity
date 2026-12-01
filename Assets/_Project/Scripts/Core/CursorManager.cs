@@ -18,7 +18,7 @@ namespace KiriNoShima.Core
         private void Update()
         {
             var input = GameInput.Instance;
-            if (input == null || DebugMenu.IsOpen) { wasLocked = false; return; }
+            if (input == null || DebugMenu.IsOpen || UIState.ModalOpen || GameSession.InMenu) { wasLocked = false; return; }
             bool touch = input.LastDevice == InputDeviceKind.Touch || Application.isMobilePlatform;
             bool locked = Cursor.lockState == CursorLockMode.Locked;
 
@@ -37,10 +37,11 @@ namespace KiriNoShima.Core
                 if (GamePause.IsPaused) Resume(touch);
                 else { GamePause.Set(true); Unlock(); }
             }
-            else if (input.MouseLeftPressed && !touch && !locked)
+            else if (input.MouseLeftPressed && !touch && !locked && !GamePause.IsPaused)
             {
                 // Le clic sert à (re)capturer la souris ; il ne déclenche pas d'interaction.
-                Resume(false);
+                // (En pause, les clics vont aux boutons du menu pause.)
+                Lock();
             }
 
             wasLocked = Cursor.lockState == CursorLockMode.Locked;

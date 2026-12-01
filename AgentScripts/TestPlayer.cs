@@ -7,6 +7,8 @@ using KiriNoShima.Player;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.LowLevel;
+// Phase 8 : le menu principal s'affiche au lancement ; les sondes le ferment (sans prologue)
+KiriNoShima.UI.MainMenu.DismissForTests();
 
 var log = new List<string>();
 var settings = InputSystem.settings;

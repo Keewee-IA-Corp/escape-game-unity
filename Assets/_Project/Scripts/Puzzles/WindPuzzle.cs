@@ -72,7 +72,7 @@ namespace KiriNoShima.Puzzles
             }
             // Fausse note : la mélodie est rompue (la note jouée peut être le début d'un nouvel essai)
             progress = chime.Index == melody[0] ? 1 : 0;
-            Fail("Les carillons se taisent… la mélodie est rompue.");
+            Fail("msg.wind.fail");
         }
 
         public override void ResetPuzzle()

@@ -66,6 +66,7 @@ namespace KiriNoShima.Interaction
             t = 0f;
 
             if (player != null) player.Block();
+            Clues.Add(Clues.ForInspectable(obj.TitleKey));
             EventBus.Publish(new InspectionEvent(true, obj.Title, obj.Description));
         }
 

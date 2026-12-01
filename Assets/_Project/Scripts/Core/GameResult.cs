@@ -6,12 +6,14 @@ namespace KiriNoShima.Core
         public static bool HasResult { get; private set; }
         public static float PlayTime { get; private set; }
         public static int HintsUsed { get; private set; }
+        public static bool Challenge { get; private set; }
 
         public static void Record(GameState state)
         {
             HasResult = state != null;
             PlayTime = state != null ? state.playTime : 0f;
             HintsUsed = state != null ? state.hintsUsed : 0;
+            Challenge = state != null && state.challenge;
         }
 
         public static string FormatTime(float seconds)

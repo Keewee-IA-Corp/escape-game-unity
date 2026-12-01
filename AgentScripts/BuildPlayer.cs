@@ -71,8 +71,7 @@ public static class BuildPlayer
 
         // Plaque de pierre du ponton ouest (énigme de l'Eau)
         var plate = Box("Water_StonePlate", root, Marker("Water_Plate"), new Vector3(0.7f, 0.08f, 0.5f), stone);
-        plate.AddComponent<InspectableObject>().Configure("Plaque de pierre",
-            "Des points gravés, sans ordre apparent. Le soleil rasant fait briller la pierre mouillée…",
+        plate.AddComponent<InspectableObject>().Configure("insp.plate.title", "",
             0.5f, new Vector3(-70f, 0f, 0f));
 
         // Rouleau suspendu au cerisier (énigme du Feu)
@@ -80,15 +79,13 @@ public static class BuildPlayer
         var scroll = Box("Fire_Makimono", root, scrollM, new Vector3(0.12f, 0.5f, 0.12f), paper);
         Object.DestroyImmediate(scroll.GetComponent<BoxCollider>());
         scroll.AddComponent<CapsuleCollider>();
-        scroll.AddComponent<InspectableObject>().Configure("Rouleau (makimono)",
-            "Un haïku calligraphié à l'encre :\n<i>(le poème des cinq lanternes sera écrit en phase 6)</i>",
+        scroll.AddComponent<InspectableObject>().Configure("insp.scroll.title", "",
             0.5f, new Vector3(0f, 0f, 90f));
 
         // Estampe au pied du torii (énigme de la Terre)
         var print = Box("Earth_Print", root, Marker("Earth_Print"), new Vector3(0.5f, 0.02f, 0.35f), paper);
         print.transform.position += Vector3.up * 0.02f;
-        print.AddComponent<InspectableObject>().Configure("Estampe usée",
-            "Une estampe délavée : la silhouette d'une montagne au sommet enneigé.",
+        print.AddComponent<InspectableObject>().Configure("insp.print.title", "insp.print.desc",
             0.5f, new Vector3(-80f, 0f, 0f));
 
         // (Porte et runes : composants de jeu ajoutés par BuildGameplay, phase 5)

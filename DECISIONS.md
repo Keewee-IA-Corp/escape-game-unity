@@ -47,3 +47,9 @@
 | 43 | 2026-12-01 | Roues du coffret lues de gauche à droite ; le code suit l'ordre du paravent lu de droite à gauche | Deux indices concordants (paravent + calligraphie) ; aucune devinette. |
 | 44 | 2026-12-01 | Écran de fin minimal dans la scène Ending (temps, indices, crédits, Rejouer) | La version définitive (menu, localisation) arrive en phase 8. |
 | 45 | 2026-12-01 | Gong et clochettes synthétisés par code (`SynthAudio`) | Pas de fichier audio à télécharger pour ces sons ; la phase 9 ajoutera les ambiances. |
+| 46 | 2026-12-02 | Menu principal **dans la scène Island** (caméra en orbite), pas de scène séparée | L'île sert de décor au menu ; chaque choix recharge la scène dans le bon mode (`GameSession`), ce qui permet de charger une sauvegarde avant les `Start()`. |
+| 47 | 2026-12-02 | Localisation maison : table texte tabulée + `Loc.T(clé)`, plutôt que le package Unity Localization | 2 langues, ~150 chaînes : un fichier éditable dans un tableur suffit, sans dépendance ni chargement asynchrone. |
+| 48 | 2026-12-02 | Option « Taille des sous-titres » au lieu de « Sous-titres oui / non » | Sora n'a pas de voix : masquer ses sous-titres ferait perdre l'histoire. |
+| 49 | 2026-12-02 | Le mode Défi n'est pas sauvegardé et ne touche pas à la partie en cours | Le défi se joue d'une traite ; il ne doit pas écraser une partie normale. |
+| 50 | 2026-12-02 | Indice automatique limité au niveau 1, non compté dans l'écran de fin | L'aide spontanée oriente sans donner la solution ; seuls les indices demandés sont comptés. |
+| 51 | 2026-12-02 | Voiles sombres de l'interface plus opaques (0,9 à 0,95) | Projet en espace colorimétrique linéaire : un voile sombre paraît beaucoup plus léger que son alpha. |

@@ -12,13 +12,13 @@ namespace KiriNoShima.Interaction
     /// </summary>
     public class Interactable : MonoBehaviour, IInteractable
     {
-        [SerializeField] private string verb = "Examiner";
+        [SerializeField] private string verb = "prompt.examine";
         [TextArea(2, 4)]
         [SerializeField] private string message;
         [SerializeField] private bool interactable = true;
         [SerializeField] private UnityEvent onInteract = new UnityEvent();
 
-        public string Prompt => verb;
+        public string Prompt => Loc.T(verb);
         public bool CanInteract => interactable && isActiveAndEnabled;
         public UnityEvent OnInteract => onInteract;
 
