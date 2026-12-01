@@ -1,0 +1,5 @@
+* -filter -diff -merge text=auto
+*.unityweb -text binary
+*.wasm -text binary
+*.data -text binary
+*.gz -text binary
