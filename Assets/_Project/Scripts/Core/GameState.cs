@@ -1,5 +1,6 @@
 using System;
 using System.Linq;
+using KiriNoShima.Puzzles;
 using UnityEngine;
 
 namespace KiriNoShima.Core
@@ -19,6 +20,8 @@ namespace KiriNoShima.Core
         public float safeYaw;
         public bool hasSafePoint;
         public bool doorOpened;
+        /// <summary>Codes des énigmes de cette partie (fixes ou tirés au hasard).</summary>
+        public PuzzleCodes codes;
 
         public int SolvedCount => solved.Count(s => s);
         public bool IsSolved(Element e) => solved[(int)e];

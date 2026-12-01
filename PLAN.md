@@ -90,12 +90,12 @@ Conséquences pour le blockout : orientation monde **+Z = nord**, île ~60 × 40
 - [x] Retour doux au dernier point sûr si le joueur entre dans le brouillard.
 - [x] `GameManager`, `GameState`, `EventBus`, `RuneStone`, `DoorSeal`, `MainDoor`. Debug F1.
 
-### Phase 6 — Énigmes des runes (testées une par une en Play mode)
-- [ ] `PuzzleConfig` (ScriptableObject) + option codes aléatoires cohérents ; `PuzzleBase`.
-- [ ] 4.1 Eau 水 (plaque + reflet, 7 lotus) → 3
-- [ ] 4.2 Feu 火 (5 lanternes, haïku sur makimono) → 7
-- [ ] 4.3 Vent 風 (3 fūrin, mélodie de 5 notes, pétales visibles) → 1
-- [ ] 4.4 Terre 土 (4 blocs pivotants, visée par le torii, estampe) → 9
+### Phase 6 — Énigmes des runes (testées une par une en Play mode) ✅ (2026-12-01)
+- [x] `PuzzleConfig` (ScriptableObject) + option codes aléatoires cohérents ; `PuzzleBase`.
+- [x] 4.1 Eau 水 (plaque + reflet, 7 lotus) → 3
+- [x] 4.2 Feu 火 (5 lanternes, haïku sur makimono) → 7
+- [x] 4.3 Vent 風 (3 fūrin, mélodie de 5 notes, pétales visibles) → 1
+- [x] 4.4 Terre 土 (4 blocs pivotants, visée par le torii, estampe) → 9
 
 ### Phase 7 — Maison, énigme finale et fin
 - [ ] Intérieur (tatamis, byōbu lu de droite à gauche Terre → Eau → Vent → Feu, kamidana, tokonoma « L'histoire se lit de droite à gauche »).

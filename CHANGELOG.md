@@ -4,6 +4,16 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 
 ## [Non publié]
 
+### Phase 6 — Énigmes des runes (2026-12-01)
+- `PuzzleConfig` (ScriptableObject, `Assets/_Project/Data/PuzzleConfig.asset`) : motif des lotus, ordre des lanternes, mélodie, rotations de départ, chiffres des fragments, 3 niveaux d'indices par énigme. Option « codes aléatoires » (ou `PlayerPrefs settings.randomCodes`) : tirage cohérent à chaque partie, indices du monde mis à jour.
+- `PuzzleBase` (élément, `OnSolved` / `OnFailed`, `ResetPuzzle`, synchronisation avec la rune) et événements `PuzzleFailed`, `PuzzleProgress`, `FragmentObtained`.
+- **Eau 水** : plaque à 7 cupules (motif inversé), reflet lumineux sur l'eau visible depuis le bout du ponton, 7 lotus qui s'ouvrent ; erreur → tous se referment.
+- **Feu 火** : poème du makimono généré d'après l'ordre en vigueur ; 5 lanternes Kasuga qui s'allument (foyer émissif, flamme vacillante) ; erreur → un souffle les éteint (fumée).
+- **Vent 風** : 3 fūrin (verre rouge, bleu, or) sur une perche de bambou ; rafale toutes les 20 s qui joue la mélodie de 5 notes ; chaque carillon sonne (son synthétisé), se balance, s'illumine et lâche des pétales → faisable sans le son.
+- **Terre 土** : 4 blocs alignés devant le point de visée du torii, segments gravés de la silhouette de la montagne ; estampe montrant la silhouette complète.
+- Corrections : murets des pontons sur « Ignore Raycast » (ils bloquaient la visée des lotus), portée d'interaction 3,5 m, peinture du terrain perdue au rechargement (textures de mélange désormais sous-assets du TerrainData).
+- Sonde `AgentScripts/TestPuzzles.cs` : chaque énigme jouée comme un joueur (visée + E), avec une erreur volontaire ; `TestGust.cs` vérifie la mélodie jouée par la rafale.
+
 ### Phase 5 — Brouillard et boucle de jeu (2026-12-01)
 - `GameManager` / `GameState` (sérialisable) ; événements `RuneSolved`, `SealBroken`, `AllSealsBroken`, `DoorOpened`, `FogStageChanged`, `PlayerRescued`, `ScreenFade`.
 - `RuneStone` : kanji gravé (police Noto Serif JP) qui s'illumine à la couleur de l'élément, lumière, faisceau en arc jusqu'au sceau de la porte.

@@ -1,0 +1,54 @@
+using System.Collections;
+using KiriNoShima.Interaction;
+using KiriNoShima.Player;
+using UnityEngine;
+
+namespace KiriNoShima.Puzzles
+{
+    /// <summary>
+    /// Bloc de pierre pivotant de l'énigme de la Terre. Sa face avant porte un fragment de ligne gravée ;
+    /// chaque interaction la fait tourner d'un quart de tour. Bonne position : <see cref="Quarter"/> == 0.
+    /// </summary>
+    public class EarthBlock : MonoBehaviour, IInteractable
+    {
+        [SerializeField] private int index;
+        [SerializeField] private Transform engraving;
+        [SerializeField] private EarthPuzzle puzzle;
+
+        private Coroutine anim;
+
+        public int Index => index;
+        public int Quarter { get; private set; }
+        public string Prompt => "Tourner la pierre";
+        public bool CanInteract => puzzle != null && !puzzle.IsSolved && anim == null && isActiveAndEnabled;
+
+        public void Interact(PlayerInteractor interactor)
+        {
+            Quarter = (Quarter + 1) % 4;
+            anim = StartCoroutine(Rotate());
+            puzzle.OnBlockTurned(this);
+        }
+
+        public void SetQuarter(int q, bool instant)
+        {
+            Quarter = ((q % 4) + 4) % 4;
+            if (anim != null) { StopCoroutine(anim); anim = null; }
+            if (instant || !isActiveAndEnabled) engraving.localRotation = Target();
+            else anim = StartCoroutine(Rotate());
+        }
+
+        private Quaternion Target() => Quaternion.Euler(0, 0, -90f * Quarter);
+
+        private IEnumerator Rotate()
+        {
+            var from = engraving.localRotation; var to = Target();
+            for (float t = 0; t < 1f; t += Time.deltaTime / 0.35f)
+            {
+                engraving.localRotation = Quaternion.Slerp(from, to, Mathf.SmoothStep(0, 1, t));
+                yield return null;
+            }
+            engraving.localRotation = to;
+            anim = null;
+        }
+    }
+}

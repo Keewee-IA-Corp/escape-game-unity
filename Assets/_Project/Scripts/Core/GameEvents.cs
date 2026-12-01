@@ -25,6 +25,28 @@ namespace KiriNoShima.Core
         public RuneSolvedEvent(Element element, int solvedCount) { Element = element; SolvedCount = solvedCount; }
     }
 
+    /// <summary>Un fragment de code (kanji + chiffre) est obtenu (carnet, phase 8).</summary>
+    public readonly struct FragmentObtainedEvent
+    {
+        public readonly Element Element;
+        public readonly int Digit;
+        public FragmentObtainedEvent(Element element, int digit) { Element = element; Digit = digit; }
+    }
+
+    /// <summary>Une énigme a été ratée (le joueur s'est trompé).</summary>
+    public readonly struct PuzzleFailedEvent
+    {
+        public readonly Element Element;
+        public PuzzleFailedEvent(Element element) { Element = element; }
+    }
+
+    /// <summary>Le joueur progresse sur une énigme (le système d'indices remet son minuteur à zéro).</summary>
+    public readonly struct PuzzleProgressEvent
+    {
+        public readonly Element Element;
+        public PuzzleProgressEvent(Element element) { Element = element; }
+    }
+
     /// <summary>Une rune est remise à zéro (débogage).</summary>
     public readonly struct RuneResetEvent
     {

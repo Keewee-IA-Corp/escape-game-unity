@@ -10,7 +10,7 @@ namespace KiriNoShima.Player
     /// </summary>
     public class PlayerInteractor : MonoBehaviour
     {
-        [SerializeField] private float range = 3f;
+        [SerializeField] private float range = 3.5f;
         [SerializeField] private FirstPersonController player;
 
         /// <summary>Objet actuellement visé (null si aucun).</summary>

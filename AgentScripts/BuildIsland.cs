@@ -367,6 +367,7 @@ public static class BuildIsland
         g.transform.SetPositionAndRotation(center, Quaternion.Euler(0f, yaw, 0f));
         g.AddComponent<BoxCollider>().size = size;
         g.isStatic = true;
+        g.layer = 2;   // « Ignore Raycast » : bloque le joueur mais pas la visée (lotus depuis le ponton)
     }
 
     // Rampe en planches entre deux points (bloc incliné)
@@ -473,7 +474,8 @@ public static class BuildIsland
         var cols = new[] { ("Chime_Red", new Color(0.85f, 0.15f, 0.15f)), ("Chime_Blue", new Color(0.15f, 0.35f, 0.9f)), ("Chime_Gold", new Color(0.95f, 0.75f, 0.15f)) };
         for (int i = 0; i < 3; i++)
         {
-            var p = bushPos + new Vector3(-1.6f, 1.3f + i * 0.25f, -1.4f + i * 1.4f);
+            // Au bord du buisson, côté île (bien visibles)
+            var p = bushPos + new Vector3(-2.35f, 1.55f + i * 0.2f, -1.2f + i * 1.2f);
             Prim(PrimitiveType.Sphere, cols[i].Item1, parent, p, Vector3.zero, Vector3.one * 0.3f, Mat(cols[i].Item1, cols[i].Item2, 0.6f));
             Marker("Wind_" + cols[i].Item1, p, 0f);
         }
@@ -595,7 +597,8 @@ public static class BuildIsland
         for (int i = 0; i < 7; i++)
         {
             float a = Mathf.Lerp(-150f, -30f, i / 6f) * Mathf.Deg2Rad;
-            var p = new Vector3(dock.x + Mathf.Cos(a) * 4.5f, 0.12f, dock.z + Mathf.Sin(a) * 3.5f - 1.6f);
+            // Arc aplati juste au sud du ponton : chaque lotus reste à portée de main depuis les planches
+            var p = new Vector3(dock.x + Mathf.Cos(a) * 3.4f, 0.12f, dock.z + Mathf.Sin(a) * 1.1f - 1.9f);
             Prim(PrimitiveType.Cylinder, "LotusPad_" + i, parent, new Vector3(p.x, 0.03f, p.z), Vector3.zero, new Vector3(1f, 0.01f, 1f), pad);
             Prim(PrimitiveType.Sphere, "Lotus_" + i, parent, p, Vector3.zero, new Vector3(0.4f, 0.45f, 0.4f), lotusM);
             Marker("Water_Lotus_" + i, p, 0f);

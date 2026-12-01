@@ -120,8 +120,10 @@ namespace KiriNoShima.World
                 beam.positionCount = N; beam.SetPositions(pts);
             }
 
-            // 3. Le sceau se brise
+            // 3. Le sceau se brise ; le fragment de code s'inscrit dans le carnet
             EventBus.Publish(new SealBrokenEvent(element));
+            int digit = GameManager.Instance != null ? GameManager.Instance.Digit(element) : 0;
+            EventBus.Publish(new ShowMessageEvent($"Fragment obtenu : {ElementInfo.Kanji(element)}  {digit}   — noté dans le carnet", 5f));
 
             // Le faisceau s'estompe
             if (beam != null)

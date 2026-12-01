@@ -183,12 +183,13 @@ namespace KiriNoShima.UI
             var panel = ImageRect("InspectPanel", root, Vector2.zero, Vector2.zero, null, new Color(0.03f, 0.04f, 0.05f, 0.72f));
             panel.anchorMin = new Vector2(0f, 0f); panel.anchorMax = new Vector2(1f, 0f);
             panel.pivot = new Vector2(0.5f, 0f);
-            panel.sizeDelta = new Vector2(0f, 260f); panel.anchoredPosition = Vector2.zero;
+            panel.sizeDelta = new Vector2(0f, 360f); panel.anchoredPosition = Vector2.zero;
             inspectGroup = panel.gameObject.AddComponent<CanvasGroup>();
             inspectGroup.alpha = 0f; inspectGroup.blocksRaycasts = false;
-            inspectTitle = Text("Title", panel, new Vector2(0, -36), new Vector2(1600, 50), 38, Gold, TextAlignmentOptions.Center, top: true);
-            inspectBody = Text("Body", panel, new Vector2(0, -88), new Vector2(1500, 130), 27, Ink, TextAlignmentOptions.Top, top: true);
-            inspectHint = Text("Hint", panel, new Vector2(0, -224), new Vector2(1500, 40), 22, new Color(Ink.r, Ink.g, Ink.b, 0.6f), TextAlignmentOptions.Center, top: true);
+            inspectTitle = Text("Title", panel, new Vector2(0, -30), new Vector2(1600, 50), 38, Gold, TextAlignmentOptions.Center, top: true);
+            inspectBody = Text("Body", panel, new Vector2(0, -80), new Vector2(1500, 230), 27, Ink, TextAlignmentOptions.Top, top: true);
+            inspectBody.enableAutoSizing = true; inspectBody.fontSizeMin = 17f; inspectBody.fontSizeMax = 27f;
+            inspectHint = Text("Hint", panel, new Vector2(0, -318), new Vector2(1500, 40), 22, new Color(Ink.r, Ink.g, Ink.b, 0.6f), TextAlignmentOptions.Center, top: true);
 
             // Pause
             var pause = ImageRect("Pause", root, Vector2.zero, Vector2.zero, null, new Color(0.02f, 0.03f, 0.04f, 0.62f));

@@ -70,3 +70,15 @@ tools/deploy-webgl.sh [--skip-build] [--no-push]
 - Le faisceau de 0,1 m était invisible en plein jour : 0,22 m et matériau additif en intensité HDR (3×) pour que le bloom le fasse rayonner.
 - Dans `script eval`, ne pas nommer une fonction locale `Wait` (conflit avec l'outil `Wait.Until`).
 - Résultats de `TestLoop` : palier 0 (marge 22 m, décor caché, 4 sceaux) → après 水 : palier 1, marge 44 m, falaises visibles, sceau de l'Eau brisé → après les 4 : palier 4, tout le décor visible, porte descellée puis ouverte → réinitialisation → brouillard forcé au minimum, joueur au bout du ponton : ramené au point sûr (1 événement).
+
+## Phase 6 — Énigmes
+- Générateur : `BuildPuzzles` (après `BuildGameplay`, avant `BakeLighting`) ; il crée `Assets/_Project/Data/PuzzleConfig.asset` une seule fois (les réglages faits à la main sont conservés).
+- Tests : `TestPuzzles.cs` (en Play mode) — codes par défaut et codes aléatoires (`PlayerPrefs settings.randomCodes = 1`) ; les indices du monde suivent les codes (plaque, poème). `TestGust.cs` : la rafale joue bien la mélodie (0,2,1,2,0) ~5 s après l'arrivée.
+- Bugs trouvés par les captures et les sondes :
+  - les **murets invisibles** des pontons bloquaient le rayon d'interaction vers les lotus → calque « Ignore Raycast » (ils bloquent toujours le joueur) ;
+  - la **plaque** montrait le motif à reproduire au lieu de son inverse : la vue rapprochée inverse déjà gauche et droite ;
+  - l'**estampe** était à l'envers (orientation des UV de la face supérieure) ;
+  - la **peinture du terrain** disparaissait au rechargement (avertissement « TerrainData was loaded without … alpha map textures ») : créer l'asset TerrainData avant `SetAlphamaps`, puis rattacher les textures de mélange comme sous-assets ;
+  - la sonde se posait sur le toit de l'abri du ponton (rayon vers le bas lancé de trop haut).
+- Fiabilité des sondes : un appui simulé de 2 images était parfois perdu (≈ 1 action sur 20) → 3 images. Toujours vérifier l'état après chaque action plutôt que conclure sur le résultat final.
+- `WindChime.Rang` (événement statique) : utile pour les tests, et plus tard pour les sous-titres sonores et l'audio.

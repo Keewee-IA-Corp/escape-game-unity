@@ -6,7 +6,7 @@
 
 Escape game 3D à la première personne, dans un Japon traditionnel onirique. Vous vous réveillez sur une petite île cernée par un brouillard surnaturel : réveillez les quatre pierres runiques des éléments, ouvrez la maison de Sora, l'esprit gardien, et invoquez la barque qui vous ramènera.
 
-> État : **phase 5 (brouillard et boucle de jeu)** — le Kiri entoure l'île ; en build de développement, F1 permet d'éveiller les runes pour voir les sceaux se briser et le paysage se révéler. Les énigmes arrivent en phase 6.
+> État : **phase 6 (énigmes)** — les quatre énigmes des runes sont jouables ; la maison, l'énigme finale et la fin arrivent en phase 7.
 
 ## Contrôles
 

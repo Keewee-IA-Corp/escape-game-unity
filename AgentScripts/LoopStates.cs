@@ -11,9 +11,12 @@ public static class LoopStates
     static FogController Fog => Object.FindAnyObjectByType<FogController>();
 
     /// <summary>Place le joueur (x, z au sol), lacet et tangage.</summary>
-    public static async Task<string> Place(float x, float z, float yaw, float pitch)
+    public static Task<string> Place(float x, float z, float yaw, float pitch) => PlaceFrom(x, z, yaw, pitch, 30f);
+
+    /// <summary>Comme Place, mais le sol est cherché sous « startY » (évite de se poser sur un toit).</summary>
+    public static async Task<string> PlaceFrom(float x, float z, float yaw, float pitch, float startY)
     {
-        Physics.Raycast(new Vector3(x, 30f, z), Vector3.down, out var h, 60f);
+        Physics.Raycast(new Vector3(x, startY, z), Vector3.down, out var h, 60f);
         P.Teleport(h.point + Vector3.up * 0.05f, yaw, pitch);
         await Task.Delay(400);
         return $"joueur en {h.point}";
@@ -39,5 +42,30 @@ public static class LoopStates
         Fog.DebugAddMargin(delta);
         await Task.Delay(300);
         return $"marge {Fog.Margin:F1}";
+    }
+
+    /// <summary>Fait sonner un carillon (0 rouge, 1 bleu, 2 or) pour une capture.</summary>
+    public static async Task<string> Ring(int index)
+    {
+        foreach (var c in Object.FindObjectsByType<KiriNoShima.Puzzles.WindChime>(FindObjectsInactive.Include))
+            if (c.Index == index) c.Ring(strong: true);
+        await Task.Delay(250);
+        return "carillon " + index;
+    }
+
+    /// <summary>Examine un objet des Interactables (rouleau, plaque, estampe) pour une capture.</summary>
+    public static async Task<string> Inspect(string name)
+    {
+        var t = GameObject.Find("Interactables/" + name).GetComponent<KiriNoShima.Interaction.InspectableObject>();
+        Object.FindAnyObjectByType<KiriNoShima.Interaction.InspectionController>().Begin(t);
+        await Task.Delay(800);
+        return "examen " + name;
+    }
+
+    public static async Task<string> EndInspect()
+    {
+        Object.FindAnyObjectByType<KiriNoShima.Interaction.InspectionController>().ForceEnd();
+        await Task.Delay(200);
+        return "fin examen";
     }
 }

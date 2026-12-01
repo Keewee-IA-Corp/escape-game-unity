@@ -1,0 +1,10 @@
+// La rafale joue-t-elle la bonne mélodie toute seule ? On écoute l'événement WindChime.Rang.
+using KiriNoShima.Core; using KiriNoShima.Puzzles; using KiriNoShima.Player; using UnityEngine; using System.Collections.Generic;
+var fpc = Object.FindAnyObjectByType<FirstPersonController>();
+fpc.Teleport(new Vector3(19.6f, 3f, -6.2f), 60f, 0f);
+var heard = new List<int>(); float t0 = Time.realtimeSinceStartup, first = -1;
+System.Action<WindChime, bool> h = (c, strong) => { if (!strong) { heard.Add(c.Index); if (first < 0) first = Time.realtimeSinceStartup - t0; } };
+WindChime.Rang += h;
+try { await Wait.Until(() => heard.Count >= 5 || Time.realtimeSinceStartup - t0 > 30f); }
+finally { WindChime.Rang -= h; }
+return $"attendu {string.Join(",", GameManager.Instance.Codes.windMelody)} ; entendu {string.Join(",", heard)} ; première note après {first:F1} s";

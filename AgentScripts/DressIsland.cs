@@ -71,7 +71,12 @@ public static class DressIsland
         var size = new Vector3(100f, 14f, 72f);
         var origin = new Vector3(-50f, -3.5f, -36f);
 
+        // L'asset est créé AVANT de peindre : les textures de mélange (splat) deviennent alors des sous-assets
+        // et sont sauvegardées avec lui (sinon la peinture est perdue au rechargement de la scène).
+        string tdPath = GenDir + "/Island_TerrainData.asset";
+        AssetDatabase.DeleteAsset(tdPath);
         var td = new TerrainData { heightmapResolution = res };
+        AssetDatabase.CreateAsset(td, tdPath);
         td.size = size;
         var heights = new float[res, res];
         var col = meshGo.GetComponent<MeshCollider>();
@@ -120,10 +125,10 @@ public static class DressIsland
                 alpha[j, i, 0] = grass / sum; alpha[j, i, 1] = forest / sum; alpha[j, i, 2] = rock / sum; alpha[j, i, 3] = sand / sum;
             }
         td.SetAlphamaps(0, 0, alpha);
-
-        string tdPath = GenDir + "/Island_TerrainData.asset";
-        AssetDatabase.DeleteAsset(tdPath);
-        AssetDatabase.CreateAsset(td, tdPath);
+        foreach (var tex in td.alphamapTextures)
+            if (!AssetDatabase.Contains(tex)) AssetDatabase.AddObjectToAsset(tex, td);
+        EditorUtility.SetDirty(td);
+        AssetDatabase.SaveAssets();
 
         var tgo = Terrain.CreateTerrainGameObject(td);
         tgo.name = "Terrain";
