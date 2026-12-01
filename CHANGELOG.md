@@ -4,6 +4,18 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 
 ## [Non publié]
 
+### Phase 3 — Joueur et interaction (2026-12-01)
+- `FirstPersonController` : marche / course (Maj), gravité, regard souris / manette / tactile, balancement de tête, limite de l'eau (0,45 m de profondeur max.), blocage pendant l'examen.
+- `GameInput` (New Input System) : ZQSD **et** WASD avec les mêmes liaisons (positions physiques), flèches, manette, entrées tactiles virtuelles.
+- `PlayerInteractor` : visée au centre de l'écran (3 m), invite contextuelle adaptée au périphérique (« [E] Examiner », « (A) Ouvrir »…).
+- `IInteractable`, `Interactable` (verbe + message + UnityEvent), `InspectableObject` + `InspectionController` (vue rapprochée, rotation, retour exact à la place d'origine).
+- `HUD` construit par code (TextMeshPro) : réticule point → anneau doré, invite, messages, panneau d'examen, écran de pause minimal.
+- `TouchControls` : joystick virtuel à gauche, glisser à droite pour regarder, boutons « Agir » et pause.
+- `CursorManager` : capture de la souris au clic (Pointer Lock en WebGL), Échap → pause, détection de la perte de capture dans le navigateur.
+- `EventBus`, `GamePause`, `GameSettings` (sensibilité, inversion Y dans PlayerPrefs).
+- Monde : murets invisibles le long des pontons, rochers écartés des pontons, plus de collision sur les feuillages, rouleau abaissé à hauteur des yeux.
+- Sondes Play mode versionnées : `AgentScripts/TestPlayer.cs`, `TestRamp.cs`, `TestDocks.cs`, `TestTouch.cs`.
+
 ### Phase 2 — Blockout de l'île (2026-12-01)
 - Générateur `AgentScripts/BuildIsland.cs` (régénérable) : relief de l'île (~60 × 40 m, terre-plein de la maison), cordon de rochers, eau.
 - Maison sur pilotis (engawa, toit à deux niveaux, porte coulissante au sud, marches), dépendance à l'est.

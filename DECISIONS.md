@@ -20,3 +20,9 @@
 | 16 | 2026-12-01 | Le torii est orienté vers la montagne ; le point de visée est à 4 m devant lui | Énigme de la Terre : la silhouette se lit à travers le torii (vérifié par capture). |
 | 17 | 2026-12-01 | Scène `Island` en tête du build jusqu'à la phase 8 (menu) | La page publiée montre la progression. |
 | 18 | 2026-12-01 | Maillages générés (terrain, toits, montagne) enregistrés comme assets dans `Art/Models/Blockout/` | Un maillage créé par code doit être un asset pour être référencé par la scène. |
+| 19 | 2026-12-01 | Actions d'entrée créées **par code** dans `GameInput` (pas de fichier .inputactions généré) | Simple, lisible, aucune étape de génération. Les liaisons clavier Input System sont des positions physiques : ZQSD et WASD partagent les mêmes liaisons. |
+| 20 | 2026-12-01 | Interaction : **E / (A) / bouton tactile** ; le clic gauche sert à capturer la souris | Évite qu'un clic de reprise déclenche une interaction. |
+| 21 | 2026-12-01 | HUD et commandes tactiles **construits par code** au démarrage | Pas de prefab d'UI à maintenir avant la phase 8 (menus). |
+| 22 | 2026-12-01 | Limite de l'île = profondeur d'eau max. 0,45 m (rayon vers le bas) + **murets invisibles** le long des pontons | La limite seule coinçait le joueur au bord d'un ponton ; les murets laissent le CharacterController glisser. |
+| 23 | 2026-12-01 | Le joueur est sur le calque « Ignore Raycast » | Les rayons (sol, interaction) ne le touchent pas, sans calque personnalisé. |
+| 24 | 2026-12-01 | Pas de collision sur les feuillages ni sur le buisson rose | Ils bloquaient le rayon d'interaction (rouleau, carillons). Les troncs gardent la leur. |

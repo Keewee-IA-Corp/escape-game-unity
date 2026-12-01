@@ -6,7 +6,7 @@
 
 Escape game 3D à la première personne, dans un Japon traditionnel onirique. Vous vous réveillez sur une petite île cernée par un brouillard surnaturel : réveillez les quatre pierres runiques des éléments, ouvrez la maison de Sora, l'esprit gardien, et invoquez la barque qui vous ramènera.
 
-> État : **phase 2 (blockout)** — la page publiée montre la maquette de l'île vue depuis le lac. Voir [PLAN.md](PLAN.md).
+> État : **phase 3 (joueur)** — on peut parcourir la maquette de l'île à la première personne et examiner quelques objets. Voir [PLAN.md](PLAN.md).
 
 ## Contrôles
 

@@ -72,10 +72,10 @@ Conséquences pour le blockout : orientation monde **+Z = nord**, île ~60 × 40
 - [x] Décor lointain en formes simples (falaises, montagne, collines).
 - [x] Caméra de référence + capture comparée à `References/JapanIles.png`.
 
-### Phase 3 — Joueur et interaction
-- [ ] `FirstPersonController` (Input System : ZQSD/WASD/flèches, souris, manette, tactile), collisions, limites eau.
-- [ ] `PlayerInteractor` (raycast centre écran, réticule, prompt contextuel), `IInteractable`, `Interactable`, `InspectableObject` (vue rapprochée rotative).
-- [ ] Pointer Lock au clic, Échap = pause.
+### Phase 3 — Joueur et interaction ✅ (2026-12-01)
+- [x] `FirstPersonController` (Input System : ZQSD/WASD/flèches, souris, manette, tactile), collisions, limites eau.
+- [x] `PlayerInteractor` (raycast centre écran, réticule, prompt contextuel), `IInteractable`, `Interactable`, `InspectableObject` (vue rapprochée rotative).
+- [x] Pointer Lock au clic, Échap = pause.
 
 ### Phase 4 — Environnement et rendu
 - [ ] Eau (Shader Graph léger : couleur profondeur, ondulation, reflets via probe), nénuphars, lotus.

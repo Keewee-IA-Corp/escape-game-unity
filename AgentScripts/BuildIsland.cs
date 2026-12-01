@@ -177,7 +177,7 @@ public static class BuildIsland
             for (int i = 0; i < ring.count; i++)
             {
                 float th = i * 360f / ring.count + R(-2f, 2f) - 180f;
-                if (NearDock(th, 4.5f)) continue;
+                if (NearDock(th, 8f)) continue;
                 var p = ShorePoint(th, ring.k + R(-0.02f, 0.02f));
                 float s = R(ring.min, ring.max);
                 var scale = new Vector3(s * R(1f, 1.5f), s * R(0.6f, 0.9f), s * R(0.9f, 1.3f));
@@ -285,11 +285,15 @@ public static class BuildIsland
             Prim(PrimitiveType.Cube, "Dock_West", parent, c, Vector3.zero, new Vector3(len, 0.18f, wid), plank);
             for (float s = 0f; s <= len; s += 2.6f)
                 foreach (float side in new[] { -1f, 1f })
-                    Prim(PrimitiveType.Cylinder, "Post", parent, shore + dir * s + new Vector3(0, -0.5f, side * wid / 2f), Vector3.zero,
+                    Prim(PrimitiveType.Cylinder, "Post", parent, shore + dir * s + new Vector3(0, -0.62f - shore.y, side * (wid / 2f + 0.13f)), Vector3.zero,
                         new Vector3(0.22f, 1.2f, 0.22f), post);
             // Rampe vers la rive
             var rampStart = ShorePoint(180f, 0.88f);
             MeshlessRamp("Dock_West_Ramp", parent, rampStart + Vector3.up * 0.05f, shore + Vector3.up * 0f + Vector3.down * (shore.y - deckY), wid, plank);
+            // Murets invisibles le long du ponton (on ne peut pas nager)
+            Wall("Wall_N", parent, new Vector3(shore.x - len / 2f, deckY + 0.8f, wid / 2f + 0.1f), new Vector3(len, 1.6f, 0.2f), 0f);
+            Wall("Wall_S", parent, new Vector3(shore.x - len / 2f, deckY + 0.8f, -wid / 2f - 0.1f), new Vector3(len, 1.6f, 0.2f), 0f);
+            Wall("Wall_End", parent, new Vector3(shore.x - len - 0.1f, deckY + 0.8f, 0f), new Vector3(0.2f, 1.6f, wid + 0.4f), 0f);
             // Abri au bout
             var end = shore + dir * (len - 2.2f);
             for (int i = 0; i < 4; i++)
@@ -311,7 +315,17 @@ public static class BuildIsland
             var shore = ShorePoint(-112f, 1.0f);
             var dir = new Vector3(shore.x, 0, shore.z).normalized;
             var c = shore + dir * 2.4f; c.y = deckY - 0.05f;
-            Prim(PrimitiveType.Cube, "Dock_South", parent, c, new Vector3(0, R(-8, 8), 0), new Vector3(4.8f, 0.18f, 4.8f), plank);
+            float sYaw = R(-8, 8);
+            Prim(PrimitiveType.Cube, "Dock_South", parent, c, new Vector3(0, sYaw, 0), new Vector3(4.8f, 0.18f, 4.8f), plank);
+            // Murets invisibles sauf du côté de la rive
+            var sRot = Quaternion.Euler(0, sYaw, 0);
+            foreach (var n in new[] { Vector3.right, Vector3.left, Vector3.forward, Vector3.back })
+            {
+                var wn = sRot * n;
+                if (Vector3.Dot(wn, dir) < -0.5f) continue;
+                bool alongX = Mathf.Abs(n.x) > 0.5f;
+                Wall("Wall_South", parent, new Vector3(c.x, deckY + 0.8f, c.z) + wn * 2.5f, alongX ? new Vector3(0.2f, 1.6f, 5f) : new Vector3(5f, 1.6f, 0.2f), sYaw);
+            }
             for (int i = 0; i < 4; i++)
                 Prim(PrimitiveType.Cylinder, "Post", parent, c + new Vector3(i < 2 ? -2.2f : 2.2f, -0.55f, i % 2 == 0 ? -2.2f : 2.2f),
                     Vector3.zero, new Vector3(0.22f, 1.2f, 0.22f), post);
@@ -329,13 +343,30 @@ public static class BuildIsland
                 foreach (float side in new[] { -1f, 1f })
                 {
                     var right = Vector3.Cross(Vector3.up, dir);
-                    Prim(PrimitiveType.Cylinder, "Post", parent, shore + dir * s + right * side * 0.85f + Vector3.down * (shore.y + 0.6f),
+                    Prim(PrimitiveType.Cylinder, "Post", parent, shore + dir * s + right * side * 0.98f + Vector3.down * (shore.y + 0.72f),
                         Vector3.zero, new Vector3(0.18f, 1.1f, 0.18f), post);
                 }
+            {
+                var right = Vector3.Cross(Vector3.up, dir);
+                var wc = new Vector3(c.x, deckY + 0.8f, c.z);
+                Wall("Wall_L", parent, wc - right * 0.95f, new Vector3(0.2f, 1.6f, len), yaw);
+                Wall("Wall_R", parent, wc + right * 0.95f, new Vector3(0.2f, 1.6f, len), yaw);
+                Wall("Wall_End", parent, new Vector3(shore.x, deckY + 0.8f, shore.z) + dir * (len + 0.1f), new Vector3(2.1f, 1.6f, 0.2f), yaw);
+            }
             var tip = shore + dir * (len - 0.5f);
             Marker("Boat_Arrival", new Vector3(tip.x, 0f, tip.z) + dir * 2.5f, yaw);
             Marker("Path_Start", ShorePoint(-72f, 0.9f), yaw + 180f);
         }
+    }
+
+    // Collision invisible (muret le long des pontons)
+    static void Wall(string name, Transform parent, Vector3 center, Vector3 size, float yaw)
+    {
+        var g = new GameObject(name);
+        g.transform.SetParent(parent, false);
+        g.transform.SetPositionAndRotation(center, Quaternion.Euler(0f, yaw, 0f));
+        g.AddComponent<BoxCollider>().size = size;
+        g.isStatic = true;
     }
 
     // Rampe en planches entre deux points (bloc incliné)
@@ -431,11 +462,12 @@ public static class BuildIsland
         Tree("Sakura_NorthWest", parent, new Vector2(-6f, 14f), 8.5f, 4.6f, bark, pink);
         Tree("Sakura_NorthEast", parent, new Vector2(10f, 12.5f), 9f, 5f, bark, pink);
         Tree("Sakura_Scroll", parent, new Vector2(10.5f, -2.5f), 5f, 3f, bark, pink);   // porte le makimono (énigme du Feu)
-        Marker("Fire_Scroll", Ground(10.5f, -2.5f, 2.4f) + new Vector3(-0.9f, 0, -0.6f), 220f);
+        Marker("Fire_Scroll", Ground(10.5f, -2.5f, 1.85f) + new Vector3(-0.9f, 0, -0.6f), 220f);
         // Buisson rose de la rive est (énigme du Vent)
         var bushPos = ShorePoint(-12f, 0.86f);
         var bush = Prim(PrimitiveType.Sphere, "Sakura_Bush_East", parent, bushPos + Vector3.up * 1.6f, Vector3.zero,
             new Vector3(4.2f, 3.4f, 3.6f), pink);
+        UnityEngine.Object.DestroyImmediate(bush.GetComponent<Collider>()); // les carillons sont dans le buisson
         Prim(PrimitiveType.Cylinder, "Trunk", parent, bushPos + Vector3.up * 0.6f, Vector3.zero, new Vector3(0.3f, 0.6f, 0.3f), bark);
         // Carillons (fūrin) : trois couleurs
         var cols = new[] { ("Chime_Red", new Color(0.85f, 0.15f, 0.15f)), ("Chime_Blue", new Color(0.15f, 0.35f, 0.9f)), ("Chime_Gold", new Color(0.95f, 0.75f, 0.15f)) };
@@ -457,8 +489,10 @@ public static class BuildIsland
         {
             var o = new Vector3(R(-1f, 1f), R(-0.4f, 0.6f), R(-1f, 1f)) * crown * 0.35f;
             float s = crown * R(0.75f, 1.05f);
-            Prim(PrimitiveType.Sphere, "Crown", g, b + Vector3.up * height * 0.7f + o, Vector3.zero,
+            var crownGo = Prim(PrimitiveType.Sphere, "Crown", g, b + Vector3.up * height * 0.7f + o, Vector3.zero,
                 new Vector3(s * 1.2f, s * 0.85f, s * 1.15f), leaves);
+            // Pas de collision sur le feuillage : il bloquerait le rayon d'interaction (rouleau sous les branches).
+            UnityEngine.Object.DestroyImmediate(crownGo.GetComponent<Collider>());
         }
     }
 
@@ -646,7 +680,7 @@ public static class BuildIsland
         RenderSettings.ambientGroundColor = new Color(0.2f, 0.22f, 0.18f);
 
         var cam = Camera.main;
-        if (cam)
+        if (cam && cam.transform.parent == null) // ne pas déplacer la caméra du joueur (phase 3)
         {
             cam.transform.position = RefCamPos;
             cam.transform.LookAt(RefCamTarget);

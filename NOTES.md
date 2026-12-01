@@ -39,3 +39,12 @@ tools/deploy-webgl.sh [--skip-build] [--no-push]
 - Vues à la 1re personne sans contrôleur : `AgentScripts/ProbeCams.cs` crée des caméras temporaires aux marqueurs (`capture game_view --source camera --camera <nom>`), puis `ProbeCams.Clear`.
 - 3 itérations de composition : v1 (caméra au sud-ouest, île trop petite, falaises trop hautes) → v2 (caméra au sud-sud-ouest, arbres agrandis, relief plus haut) → v3 (passerelle sud-est tournée vers le spectateur, chemin qui monte vers la maison). Captures dans `docs/media/phases/`.
 - Ajout des marches devant la porte après la vue à la 1re personne (engawa à 0,75 m du sol).
+
+## Phase 3 — Joueur et interaction
+- Génération : `BuildIsland.All` puis `BuildPlayer.All` (le second ajoute Systems, Player, Interactables). `BuildPlayer` réutilise la caméra principale : il doit **retirer les composants d'une exécution précédente**, sinon la caméra cumule plusieurs `PlayerInteractor` / `InspectionController` (bug vu : examen « orphelin » impossible à terminer).
+- Tests d'entrées en Play mode : `InputSystem.settings.editorInputBehaviorInPlayMode = AllDeviceInputAlwaysGoesToGameView` (puis remis), `InputSystem.QueueStateEvent(Keyboard.current, new KeyboardState(Key.W))`, `QueueDeltaStateEvent(mouse.delta, …)`, et pour le tactile `InputSystem.AddDevice<Touchscreen>()` + `TouchState`.
+- `Wait.Until` n'existe que dans `script eval` ; dans `script run`, utiliser `await Task.Delay(ms)`.
+- Résultats des sondes : marche 3,9 m en 1,2 s ; course 5,6 m/s ; regard 0,08°/px ; limite de l'eau à −0,45 m ; porte « [E] Ouvrir » + message ; examen de la plaque à 0,60 m puis remise exacte ; pause timeScale 0 ; tactile : 4,5 m et +18° ; sortie du ponton ouest réussie sous 5 angles (70° à 110°) ; passerelle sud-est et plate-forme sud accessibles.
+- Problèmes corrigés grâce aux sondes : appui sur E ignoré pendant l'arrivée de l'objet examiné ; rouleau trop haut (2,4 m → 1,85 m) ; joueur posé sur la couronne d'un cerisier (collisions de feuillage) ; joueur coincé au bord du ponton par un poteau puis par un rocher (murets invisibles, écart des rochers porté à 8°).
+- Glyphe « ❚❚ » absent de LiberationSans : remplacé par du texte.
+- `ProjectSettings.asset` change à chaque build (`preloadedAssets` : l'Input System y ajoute ses réglages pendant le build) : normal, on commite l'état d'après build.
