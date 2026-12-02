@@ -3,7 +3,7 @@ prompt.examine	Examiner	Examine
 prompt.open	Ouvrir	Open
 prompt.open_lotus	Ouvrir le lotus	Open the lotus
 prompt.light	Allumer	Light
-prompt.strike_chime	Frapper le carillon	Strike the wind chime
+prompt.strike_chime	Toucher la lumière	Touch the light
 prompt.turn_stone	Tourner la pierre	Turn the stone
 prompt.turn_wheel	Tourner la roue	Turn the wheel
 prompt.ring_bell	Faire sonner la clochette	Ring the bell
@@ -26,7 +26,7 @@ msg.rune.awakening	La pierre {0} s'éveille…	The stone {0} awakens…
 msg.fragment	Fragment obtenu : {0}  {1}   — noté dans le carnet	Fragment obtained: {0}  {1}   — written in your notebook
 msg.water.fail	Le lotus frissonne… et tous les lotus se referment.	The lotus shivers… and every lotus closes again.
 msg.fire.fail	Un souffle de vent traverse l'île… toutes les lanternes s'éteignent.	A gust sweeps across the island… every lantern goes out.
-msg.wind.fail	Les carillons se taisent… la mélodie est rompue.	The chimes fall silent… the melody is broken.
+msg.wind.fail	Les lumières vacillent… la mélodie est rompue.	The lights flicker… the melody is broken.
 msg.altar.open	Un déclic sourd… le couvercle du coffret se soulève.	A muffled click… the casket lid lifts.
 msg.boat.gong	Un gong lointain répond à la clochette… Quelque chose approche sur le lac, au sud-est.	A distant gong answers the bell… Something is approaching across the lake, to the south-east.
 msg.boat.arrived	Une barque lumineuse attend au bout de la passerelle sud-est.	A glowing boat waits at the end of the south-east walkway.
@@ -76,7 +76,7 @@ ui.notebook.updated	帳  Carnet mis à jour	帳  Notebook updated
 clue.plate	La plaque du ponton : sept cupules, certaines lumineuses.	The dock plate: seven hollows, some of them glowing.
 clue.reflection	Depuis le bout du ponton, le reflet de la plaque apparaît sur l'eau… inversé.	From the end of the dock, the plate's reflection appears on the water… reversed.
 clue.poem	Le poème du cerisier décrit cinq lanternes, une par vers.	The cherry tree poem describes five lanterns, one per line.
-clue.melody	Le vent fait chanter trois carillons sur la rive est : une mélodie de cinq notes.	The wind makes three chimes sing on the east shore: a five-note melody.
+clue.melody	Le vent fait chanter trois lumières flottantes sur la rive est : une mélodie de cinq notes.	The wind makes three floating lights sing on the east shore: a five-note melody.
 clue.print	L'estampe du torii montre la silhouette de la montagne.	The print by the torii shows the mountain's outline.
 clue.calligraphy	Calligraphie : « l'histoire se lit de droite à gauche ».	Calligraphy: “the story is read from right to left”.
 clue.screen	Le paravent : lanternes, pétales, lac, montagne (de gauche à droite).	The folding screen: lanterns, petals, lake, mountain (left to right).
@@ -88,8 +88,8 @@ hint.Fire.1	Un rouleau pend à une branche de cerisier, près du chemin.	A scrol
 hint.Fire.2	Chaque vers du poème désigne une lanterne par un détail : la mousse, l'eau, les fleurs, l'inclinaison, le grand arbre.	Each line of the poem points to a lantern by a detail: the moss, the water, the blossoms, the tilt, the great tree.
 hint.Fire.3	Allume les cinq lanternes exactement dans l'ordre des vers du poème, du premier au dernier.	Light the five lanterns exactly in the order of the poem's lines, from first to last.
 hint.Wind.1	Le vent finit toujours par souffler sur le grand cerisier de la rive est.	The wind always ends up blowing over the great cherry tree on the east shore.
-hint.Wind.2	Quand la rafale passe, observe quel carillon bouge et d'où tombent les pétales.	When the gust passes, watch which chime moves and where the petals fall from.
-hint.Wind.3	Frappe les carillons dans l'ordre exact où le vent les a fait sonner : cinq notes.	Strike the chimes in the exact order the wind rang them: five notes.
+hint.Wind.2	Quand la rafale passe, observe quelle lumière s'embrase, et dans quel ordre.	When the gust passes, watch which light flares up, and in what order.
+hint.Wind.3	Touche les lumières dans l'ordre exact où le vent les a fait chanter : cinq notes.	Touch the lights in the exact order the wind made them sing: five notes.
 hint.Earth.1	Passe le tunnel de roche : derrière, le torii regarde vers quelque chose de grand, caché par la brume.	Go through the rock tunnel: beyond it, the torii faces something large, hidden by the mist.
 hint.Earth.2	Les lignes gravées sur les blocs forment un dessin… celui de l'estampe, près du torii.	The lines carved on the blocks form a drawing… the one on the print by the torii.
 hint.Earth.3	Tourne chaque bloc jusqu'à reconstituer la silhouette de la montagne enneigée, de gauche à droite.	Turn each block until they form the snow-capped mountain's outline, from left to right.

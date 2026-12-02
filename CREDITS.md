@@ -33,4 +33,4 @@ Chaque asset externe est listé ici avec sa source, son auteur et sa licence.
 ## Contenu généré par code
 Texture de grappe de feuilles (arbres du décor lointain), papier des shōji, normal map de l'eau, maison, torii, lanternes, montagne, falaises : générés par les scripts de `AgentScripts/` (aucune licence tierce).
 
-Musique (koto, nappes), vent, clapotis, oiseaux, clochettes, gong et la plupart des bruitages : synthétisés à l'exécution par `Assets/_Project/Scripts/Audio/SynthAudio.cs` (aucun fichier, aucune licence tierce).
+Musique (koto, nappes, thème du menu principal), vent, clapotis, oiseaux, clochettes, gong et la plupart des bruitages : synthétisés à l'exécution par `Assets/_Project/Scripts/Audio/SynthAudio.cs` (aucun fichier, aucune licence tierce).

@@ -437,7 +437,7 @@ public static class DressIsland
         var c = TunnelCenter; c.y = Ground(c.x, c.z);
         var ax = Vector3.right; var side = Vector3.forward;
         float hw = TunnelWidth * 0.5f, hl = TunnelLength * 0.5f;
-        // Parois : deux gros rochers de chaque côté ; toit : une dalle Rock02 posée dessus
+        // Parois : deux gros rochers de chaque côté ; toit : deux rochers aplatis imbriqués
         foreach (float sgn in new[] { -1f, 1f })
         {
             for (int k = 0; k < 2; k++)
@@ -449,7 +449,11 @@ public static class DressIsland
             var w0 = c + side * sgn * (hw + 1.2f) - ax * (hl + 0.8f); var w1 = c + side * sgn * (hw + 1.2f) + ax * (hl + 0.8f);
             Wall(w0, w1, 2.4f);
         }
-        Rock("Rock02", c + Vector3.up * TunnelHeight, Rn(0, 360), new Vector3(0.78f, 0.9f, 0.78f));
+        // Toit : deux Rock01 aplatis qui s'imbriquent (maillage fermé : Rock02 a une base ouverte, on voyait
+        // l'intérieur du rocher en passant dessous). Leur point le plus bas est calé sur la hauteur du tunnel.
+        const float Rock01Bottom = 2.86f;   // Rock01 : y local de -2,86 à 2,62
+        foreach (var (along, yaw, sxz, sy) in new[] { (-1.1f, Rn(0, 360), 0.78f, 0.5f), (1.2f, Rn(0, 360), 0.74f, 0.56f) })
+            Rock("Rock01", c + ax * along + Vector3.up * (TunnelHeight + Rock01Bottom * sy), yaw, new Vector3(sxz, sy, sxz * 0.95f));
         var roofC = new GameObject("TunnelRoof"); roofC.transform.SetParent(walls, false);
         roofC.transform.position = c + Vector3.up * (TunnelHeight + 1.2f);
         roofC.AddComponent<BoxCollider>().size = new Vector3(TunnelLength + 1f, 2.4f, TunnelWidth + 3f);

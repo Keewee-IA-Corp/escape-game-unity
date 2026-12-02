@@ -26,7 +26,7 @@ var fpc = Object.FindAnyObjectByType<FirstPersonController>();
 var steps = fpc.GetComponent<Footsteps>();
 var surface = typeof(Footsteps).GetMethod("Surface", BindingFlags.NonPublic | BindingFlags.Instance);
 var lib = AudioManager.Instance.Library;
-var spots = new (string name, Vector3 p)[] { ("ponton ouest", new Vector3(-36.9f, 0.73f, 0f)), ("herbe", new Vector3(-8f, 3.0f, 3f)),
+var spots = new (string name, Vector3 p)[] { ("ponton ouest", new Vector3(-36.9f, 0.73f, 0f)), ("herbe", new Vector3(-10f, 3.1f, -2f)),
     ("engawa", new Vector3(0f, 4.6f, 1.9f)), ("tatami", new Vector3(0f, 4.4f, 6.5f)), ("passerelle SE", new Vector3(13.8f, 0.62f, -28.2f)) };
 foreach (var (name, p) in spots)
 {

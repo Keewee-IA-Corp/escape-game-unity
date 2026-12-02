@@ -21,12 +21,17 @@ namespace KiriNoShima.UI
         [SerializeField] private Vector2 orbitRadii = new Vector2(40f, 30f);   // à l'intérieur du mur de brume
         [SerializeField] private float orbitHeight = 9f;
         [SerializeField] private float orbitSpeed = 1.6f;   // degrés par seconde
+        [Tooltip("Morceau joué en boucle dans le menu principal. Vide : thème composé par code (MenuTheme).")]
+        [SerializeField] private AudioClip menuMusic;
+        [SerializeField] private float menuMusicVolume = 0.6f;
 
         private CanvasGroup group;
         private GameObject main, options;
         private Camera menuCam, playerCam;
         private Volume dofVolume;
         private FirstPersonController player;
+        private AudioSource music;
+        private KiriNoShima.Audio.MenuTheme theme;
         private float angle = 200f;
         private bool leaving;
 
@@ -50,6 +55,7 @@ namespace KiriNoShima.UI
             if (player != null) player.Block();
             playerCam = Camera.main;
             SetupCamera();
+            StartMusic();
             Cursor.lockState = CursorLockMode.None; Cursor.visible = true;
             EventBus.Publish(new ScreenFadeEvent(Color.black, 1f, 0f));
             EventBus.Publish(new ScreenFadeEvent(Color.black, 0f, 2.5f));
@@ -88,6 +94,20 @@ namespace KiriNoShima.UI
             Update();
         }
 
+        // Musique du menu (2D, catégorie Musique : suit le volume réglé dans les options).
+        // Sur le web, le navigateur ne la laisse démarrer qu'après le premier clic ou la première touche.
+        private void StartMusic()
+        {
+            if (menuMusic == null) { theme = gameObject.AddComponent<KiriNoShima.Audio.MenuTheme>(); return; }
+            music = gameObject.AddComponent<AudioSource>();
+            music.clip = menuMusic; music.loop = true; music.spatialBlend = 0f; music.playOnAwake = false;
+            music.ignoreListenerPause = true;
+            var am = KiriNoShima.Audio.AudioManager.Instance;
+            if (am != null) am.Register(music, KiriNoShima.Audio.SoundCategory.Music, menuMusicVolume);
+            else music.volume = menuMusicVolume;
+            music.Play();
+        }
+
         /// <summary>Lance une partie : fondu au noir puis rechargement de l'île dans le mode choisi.</summary>
         private void Launch(GameSession.StartMode mode)
         {
@@ -99,8 +119,14 @@ namespace KiriNoShima.UI
         private IEnumerator LaunchRoutine(GameSession.StartMode mode)
         {
             group.interactable = false;
+            if (theme != null) theme.FadeOut(0.9f);
             EventBus.Publish(new ScreenFadeEvent(Color.black, 1f, 0.8f));
-            for (float t = 0; t < 0.9f; t += Time.unscaledDeltaTime) { group.alpha = 1f - t / 0.9f; yield return null; }
+            for (float t = 0; t < 0.9f; t += Time.unscaledDeltaTime)
+            {
+                group.alpha = 1f - t / 0.9f;
+                if (music != null) KiriNoShima.Audio.AudioManager.Instance?.SetBaseVolume(music, menuMusicVolume * (1f - t / 0.9f));
+                yield return null;
+            }
             GameSession.Launch(mode);
         }
 
@@ -118,6 +144,8 @@ namespace KiriNoShima.UI
             if (m.dofVolume != null) Destroy(m.dofVolume.gameObject);
             if (m.playerCam != null) m.playerCam.enabled = true;
             if (m.player != null) m.player.Unblock();
+            if (m.music != null) m.music.Stop();
+            if (m.theme != null) m.theme.StopNow();
             EventBus.Publish(new ScreenFadeEvent(Color.black, 0f, 0f));
             m.enabled = false;
         }

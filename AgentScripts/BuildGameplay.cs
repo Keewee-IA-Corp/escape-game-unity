@@ -89,6 +89,8 @@ public static class BuildGameplay
         };
         foreach (var (e, parent, x) in slots) seals[e] = Seal(e, parent, x);
 
+        Orbs(door.transform, size, slots.Select(sl => sl.e).ToArray());
+
         var md = door.AddComponent<MainDoor>();
         var so = new SerializedObject(md);
         so.FindProperty("leftPanel").objectReferenceValue = left;
@@ -99,6 +101,58 @@ public static class BuildGameplay
         int i = 0; foreach (var s in seals.Values) arr.GetArrayElementAtIndex(i++).objectReferenceValue = s;
         so.ApplyModifiedPropertiesWithoutUndo();
         return seals;
+    }
+
+    // Quatre orbes témoins sur une tablette au-dessus de la porte (même ordre que les sceaux : Terre, Eau, Vent, Feu)
+    static void Orbs(Transform door, Vector3 size, Element[] order)
+    {
+        var shelf = new GameObject("RuneOrbs").transform;
+        shelf.SetParent(door, false);
+        shelf.localPosition = new Vector3(0, size.y * 0.5f + 0.1f, -0.16f);
+        var wood = AssetDatabase.LoadAssetAtPath<Material>("Assets/_Project/Art/Materials/Blockout/M_WoodDark.mat");
+        var softDot = AssetDatabase.LoadAssetAtPath<Material>(Gen + "/M_SoftDot.mat");
+        var board = GameObject.CreatePrimitive(PrimitiveType.Cube); Object.DestroyImmediate(board.GetComponent<Collider>());
+        board.name = "Shelf"; board.transform.SetParent(shelf, false);
+        board.transform.localScale = new Vector3(Mathf.Min(size.x * 0.8f, 1.5f), 0.045f, 0.2f);
+        board.GetComponent<MeshRenderer>().sharedMaterial = wood;
+        var glass = OrbMaterial();
+        float step = Mathf.Min(size.x * 0.8f, 1.5f) / order.Length;
+        for (int i = 0; i < order.Length; i++)
+        {
+            var e = order[i];
+            var o = new GameObject("Orb_" + e).transform; o.SetParent(shelf, false);
+            o.localPosition = new Vector3((i - (order.Length - 1) * 0.5f) * step, 0.13f, 0);
+            // Petite coupelle de bois sous l'orbe
+            var cup = GameObject.CreatePrimitive(PrimitiveType.Cylinder); Object.DestroyImmediate(cup.GetComponent<Collider>());
+            cup.name = "Cup"; cup.transform.SetParent(o, false); cup.transform.localPosition = new Vector3(0, -0.1f, 0);
+            cup.transform.localScale = new Vector3(0.17f, 0.02f, 0.17f); cup.GetComponent<MeshRenderer>().sharedMaterial = wood;
+            var core = GameObject.CreatePrimitive(PrimitiveType.Sphere); Object.DestroyImmediate(core.GetComponent<Collider>());
+            core.name = "Core"; core.transform.SetParent(o, false); core.transform.localScale = Vector3.one * 0.19f;
+            var coreR = core.GetComponent<MeshRenderer>(); coreR.sharedMaterial = glass; coreR.shadowCastingMode = ShadowCastingMode.Off;
+            var halo = GameObject.CreatePrimitive(PrimitiveType.Quad); Object.DestroyImmediate(halo.GetComponent<Collider>());
+            halo.name = "Halo"; halo.transform.SetParent(o, false); halo.transform.localScale = Vector3.one * 0.7f;
+            var haloR = halo.GetComponent<MeshRenderer>(); haloR.sharedMaterial = softDot; haloR.shadowCastingMode = ShadowCastingMode.Off; haloR.receiveShadows = false;
+            var ro = o.gameObject.AddComponent<RuneOrb>();
+            var so = new SerializedObject(ro);
+            so.FindProperty("element").enumValueIndex = (int)e;
+            so.FindProperty("core").objectReferenceValue = coreR;
+            so.FindProperty("halo").objectReferenceValue = haloR;
+            so.ApplyModifiedPropertiesWithoutUndo();
+        }
+    }
+
+    static Material OrbMaterial()
+    {
+        string path = Gen + "/M_RuneOrb.mat";
+        var m = AssetDatabase.LoadAssetAtPath<Material>(path);
+        if (m == null) { m = new Material(Shader.Find("Universal Render Pipeline/Lit")); AssetDatabase.CreateAsset(m, path); }
+        m.SetColor("_BaseColor", new Color(0.12f, 0.12f, 0.14f)); m.SetFloat("_Smoothness", 0.92f);
+        // Émission pilotée par RuneOrb (bloc de propriétés) : mot-clé gardé au build (RealtimeEmissive, jamais noire)
+        m.EnableKeyword("_EMISSION"); m.SetColor("_EmissionColor", new Color(0.002f, 0.002f, 0.002f));
+        m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.RealtimeEmissive;
+        m.enableInstancing = true;
+        EditorUtility.SetDirty(m);
+        return m;
     }
 
     static DoorSeal Seal(Element e, Transform parent, float x)

@@ -96,10 +96,12 @@ namespace KiriNoShima.Audio
             if (koto == null) return;
             float immersion = fog != null ? fog.Immersion : 0f;
             padMix = Mathf.MoveTowards(padMix, Bright ? 1f : 0f, Time.unscaledDeltaTime * 0.15f);
-            float pad = padVolume * (1f - immersion * 0.8f) * (0.75f + 0.08f * stage);
+            // Menu principal : sa propre musique joue, la musique générative se tait
+            float menu = GameSession.InMenu ? 0f : 1f;
+            float pad = padVolume * menu * (1f - immersion * 0.8f) * (0.75f + 0.08f * stage);
             AudioManager.Instance?.SetBaseVolume(padA, pad * (1f - padMix));
             AudioManager.Instance?.SetBaseVolume(padB, pad * padMix);
-            AudioManager.Instance?.SetBaseVolume(koto, kotoVolume * (1f - immersion));
+            AudioManager.Instance?.SetBaseVolume(koto, kotoVolume * menu * (1f - immersion));
         }
 
         private IEnumerator Improvise()

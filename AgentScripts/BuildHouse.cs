@@ -324,7 +324,7 @@ public static class BuildHouse
         var arrival = GameObject.Find("Markers/Boat_Arrival").transform;
         sys.transform.position = arrival.position;
         var boat = new GameObject("Boat").transform; boat.SetParent(sys.transform, false);
-        var hullM = Emissive("M_BoatWood", new Color(0.42f, 0.28f, 0.18f), new Color(0.12f, 0.08f, 0.03f), 0.3f);
+        var hullM = Emissive("M_BoatWood", new Color(0.42f, 0.28f, 0.18f), new Color(0.06f, 0.04f, 0.015f), 0.3f);
         var hull = new GameObject("Hull"); hull.transform.SetParent(boat, false);
         hull.AddComponent<MeshFilter>().sharedMesh = HullMesh(); hull.AddComponent<MeshRenderer>().sharedMaterial = hullM;
         LocalBox("Seat_Stern", boat, new Vector3(0, 0.22f, -1.0f), new Vector3(0.9f, 0.05f, 0.35f), wood);
@@ -336,7 +336,7 @@ public static class BuildHouse
         lan.name = "Lantern"; lan.transform.SetParent(boat, false); lan.transform.localPosition = new Vector3(0, 1.4f, 1.95f); lan.transform.localScale = new Vector3(0.18f, 0.24f, 0.18f);
         lan.GetComponent<MeshRenderer>().sharedMaterial = lanternM;
         var light = new GameObject("LanternLight").AddComponent<Light>(); light.transform.SetParent(boat, false); light.transform.localPosition = new Vector3(0, 1.4f, 1.95f);
-        light.type = LightType.Point; light.color = new Color(1f, 0.78f, 0.45f); light.range = 9f; light.intensity = 2.5f; light.shadows = LightShadows.None;
+        light.type = LightType.Point; light.color = new Color(1f, 0.78f, 0.45f); light.range = 7f; light.intensity = 1.6f; light.shadows = LightShadows.None;
         var col = boat.gameObject.AddComponent<BoxCollider>(); col.center = new Vector3(0, 0.3f, 0); col.size = new Vector3(1.6f, 0.9f, 4.4f);
 
         var cin = sys.AddComponent<EndingCinematic>();
@@ -358,14 +358,23 @@ public static class BuildHouse
                               new Vector2(w * 0.5f, bottom + 0.03f), new Vector2(w * 0.9f, (top + bottom) * 0.5f), new Vector2(w, top) };
             foreach (var p in sec) v.Add(new Vector3(p.x, p.y, z));
         }
+        // Double face (intérieur visible) avec des sommets DISTINCTS pour chaque face : partager les sommets
+        // annulait les normales (vecteur nul → NaN dans l'éclairage → énorme boule blanche du bloom)
+        int outer = v.Count;
+        v.AddRange(v.ToArray());
         for (int i = 0; i < N; i++)
             for (int k = 0; k < 6; k++)
             {
                 int a = i * 7 + k, b = a + 1, c = a + 7, d = c + 1;
-                tri.AddRange(new[] { a, c, b, b, c, d, a, b, c, b, d, c });   // double face (intérieur visible)
+                tri.AddRange(new[] { a, c, b, b, c, d });
+                tri.AddRange(new[] { outer + a, outer + b, outer + c, outer + b, outer + d, outer + c });
             }
         var m = new Mesh { name = "BoatHull" };
         m.SetVertices(v); m.SetTriangles(tri, 0); m.RecalculateNormals(); m.RecalculateBounds();
+        // Garde-fou : aucune normale nulle (pointes de la proue et de la poupe)
+        var nr = m.normals;
+        for (int i = 0; i < nr.Length; i++) if (!(nr[i].sqrMagnitude > 0.5f)) nr[i] = Vector3.up;
+        m.normals = nr;
         AssetDatabase.AddObjectToAsset(m, bank);
         return m;
     }

@@ -95,6 +95,8 @@ public static class BuildNarrative
         var menus = new GameObject("Menus"); menus.transform.SetParent(systems.transform, false);
         menus.AddComponent<Notebook>();
         menus.AddComponent<PauseMenu>();
+        // Musique du menu : thème composé par code (MenuTheme) tant que menuMusic est vide.
+        // Pour un morceau sous licence compatible : le placer dans Audio/Music et l'assigner ici à « menuMusic ».
         menus.AddComponent<MainMenu>();
         log.Add("Narrative (dialogues, indices, sauvegarde, prologue, défi) + Menus (principal, pause, carnet)");
 

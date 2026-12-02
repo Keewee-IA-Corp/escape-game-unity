@@ -86,6 +86,16 @@ Shader "KiriNoShima/FogWall"
 
                 // Nuages : seuil doux → cœur opaque, bords effilochés translucides
                 half cloud = smoothstep(1.0 - _Density - _Softness * 0.5, 1.0 - _Density + _Softness * 0.5, density);
+
+                // Sommet qui s'effiloche : au-dessus d'une limite irrégulière (grandes masses + volutes), les nuages
+                // se dissolvent en lambeaux translucides et l'opacité est nulle bien avant le bord de l'anneau
+                // (sinon, vu d'en dessous, le haut du banc dessinait un arc net, comme un mur arrondi).
+                half ragged = (big - 0.5) * 0.30 + (mid - 0.5) * 0.22 + (fine - 0.5) * 0.12;
+                half fadeTop = 1.0 - smoothstep(0.42, 0.86, i.uv.y + ragged);
+                // Lambeaux : dans la zone de fondu, seuls les creux de bruit fin gardent un peu de matière
+                half wisps = lerp(saturate((fine + mid * 0.6 - 0.55) * 2.0), 1.0, fadeTop);
+                cloud *= fadeTop * wisps;
+                cloud *= 1.0 - smoothstep(0.9, 0.98, i.uv.y);   // garde-fou : rien au bord géométrique
                 half alpha = _Opacity * cloud;
 
                 // Fondu au contact de l'eau / du relief

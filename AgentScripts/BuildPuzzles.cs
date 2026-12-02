@@ -200,8 +200,6 @@ public static class BuildPuzzles
             ("Chime_Blue", new Color(0.2f, 0.45f, 0.95f), 784f),
             ("Chime_Gold", new Color(0.98f, 0.78f, 0.2f), 987.8f),
         };
-        var bellMesh = Bell();
-        var paper = AssetDatabase.LoadAssetAtPath<Material>("Assets/_Project/Art/Materials/Blockout/M_Paper.mat");
         var chimes = new WindChime[3];
         for (int i = 0; i < 3; i++)
         {
@@ -210,72 +208,48 @@ public static class BuildPuzzles
             foreach (var c in t.GetComponents<AudioSource>()) UnityEngine.Object.DestroyImmediate(c);
             for (int k = t.childCount - 1; k >= 0; k--) UnityEngine.Object.DestroyImmediate(t.GetChild(k).gameObject);
             t.GetComponent<MeshRenderer>().enabled = false;
+            // Lumières flottantes (référence References/colorsOrbs.png) : plus haut que les anciens carillons,
+            // à hauteur de regard levé ; zone de visée élargie (la lumière bouge un peu)
+            var mk = GameObject.Find("Markers/Wind_" + specs[i].name);
+            t.position = (mk != null ? mk.transform.position : t.position) + Vector3.up * (0.55f + (i == 1 ? 0.25f : 0f));
+            var sc = t.GetComponent<SphereCollider>(); if (sc != null) sc.radius = 1.3f;
             var inv = new Vector3(1f / t.localScale.x, 1f / t.localScale.y, 1f / t.localScale.z);
 
-            // Pivot non mis à l'échelle au point d'attache (au-dessus du verre)
-            var pivot = new GameObject("Pivot").transform; pivot.SetParent(t, false);
-            pivot.localScale = inv * 1.5f; pivot.localPosition = new Vector3(0, 0.6f, 0);   // fūrin 1,5× plus grand : lisible de loin
-            var glassMat = EmissiveMaterial("M_Furin_" + i, specs[i].c * 0.85f, specs[i].c * 0.2f, smooth: 0.9f);
-            Child("String", pivot, PrimitiveType.Cylinder, new Vector3(0, 0.2f, 0), new Vector3(0.008f, 0.2f, 0.008f), paper);
-            var bell = new GameObject("Glass"); bell.transform.SetParent(pivot, false);
-            bell.AddComponent<MeshFilter>().sharedMesh = bellMesh;
-            var bellR = bell.AddComponent<MeshRenderer>(); bellR.sharedMaterial = glassMat;
-            Child("Tongue", pivot, PrimitiveType.Cylinder, new Vector3(0, -0.12f, 0), new Vector3(0.006f, 0.08f, 0.006f), paper);
-            var strip = Child("Tanzaku", pivot, PrimitiveType.Cube, new Vector3(0, -0.36f, 0), new Vector3(0.07f, 0.24f, 0.004f), glassMat);
-
-            var petals = Particles("Petals", t, new Vector3(0, 3.5f, 0), new Color(1f, 0.78f, 0.8f, 1f), petalMat, 40, 2.6f, 4f, 0.05f, 0.015f, 1.1f, 0.1f);
-            petals.transform.localScale = inv;
+            var pivot = new GameObject("Orb").transform; pivot.SetParent(t, false); pivot.localScale = inv;
+            var coreMat = EmissiveMaterial("M_Orb_" + i, Color.Lerp(specs[i].c, Color.white, 0.55f), specs[i].c * 1.6f, smooth: 0.2f);
+            var core = GameObject.CreatePrimitive(PrimitiveType.Sphere); UnityEngine.Object.DestroyImmediate(core.GetComponent<Collider>());
+            core.name = "Core"; core.transform.SetParent(pivot, false); core.transform.localScale = Vector3.one * 0.18f;
+            var coreR = core.GetComponent<MeshRenderer>(); coreR.sharedMaterial = coreMat; coreR.shadowCastingMode = ShadowCastingMode.Off;
+            // Halo : quad additif tourné vers la caméra par WindChime
+            var haloGo = GameObject.CreatePrimitive(PrimitiveType.Quad); UnityEngine.Object.DestroyImmediate(haloGo.GetComponent<Collider>());
+            haloGo.name = "Halo"; haloGo.transform.SetParent(pivot, false); haloGo.transform.localScale = Vector3.one * 0.6f;
+            var haloR = haloGo.GetComponent<MeshRenderer>(); haloR.sharedMaterial = softDot; haloR.shadowCastingMode = ShadowCastingMode.Off; haloR.receiveShadows = false;
+            // Traînée d'étincelles qui monte vers le ciel (en continu, monde : elle reste derrière la lumière)
+            var trail = Particles("Trail", pivot, Vector3.zero, Color.Lerp(specs[i].c, Color.white, 0.25f), softDot, 0, 1.4f, 2.2f, 0.06f, 0.015f, 0.04f, -0.05f);
+            { var m = trail.main; m.loop = true; m.playOnAwake = true; m.maxParticles = 120; m.startSpeed = new ParticleSystem.MinMaxCurve(0.3f, 0.5f);
+              var em = trail.emission; em.rateOverTime = 30f; em.SetBursts(new ParticleSystem.Burst[0]);
+              var sh = trail.shape; sh.shapeType = ParticleSystemShapeType.Cone; sh.angle = 3f; sh.radius = 0.02f; sh.rotation = new Vector3(-90f, 0, 0);
+              var sz = trail.sizeOverLifetime; sz.enabled = true; sz.size = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.Linear(0, 1, 1, 0));
+              var no = trail.noise; no.strength = 0.04f; no.frequency = 1.2f; }
+            // Gerbe d'étincelles quand la lumière chante
+            var sparks = Particles("Sparks", pivot, Vector3.zero, Color.Lerp(specs[i].c, Color.white, 0.3f), softDot, 36, 0.6f, 1.2f, 0.06f, 0.02f, 0.12f, 0.15f);
+            { var m = sparks.main; m.startSpeed = new ParticleSystem.MinMaxCurve(0.6f, 1.6f); }
 
             t.gameObject.AddComponent<AudioSource>();
             var ch = t.gameObject.AddComponent<WindChime>();
             Set(ch, "index", i); Set(ch, "frequency", specs[i].f); Set(ch, "swingPivot", pivot);
-            Set(ch, "glass", bellR); Set(ch, "color", specs[i].c); Set(ch, "petals", petals); Set(ch, "puzzle", puzzle);
+            Set(ch, "glass", coreR); Set(ch, "halo", haloR); Set(ch, "trail", trail);
+            Set(ch, "color", specs[i].c); Set(ch, "petals", sparks); Set(ch, "puzzle", puzzle);
             chimes[i] = ch;
         }
         SetArray(puzzle, "chimes", chimes);
 
-        // Perche de bambou qui porte les trois carillons et s'enfonce dans le buisson
+        // Ancienne perche de bambou des fūrin : supprimée (les lumières flottent librement)
         var oldPole = GameObject.Find("Island_Blockout/Trees/Furin_Pole"); if (oldPole) UnityEngine.Object.DestroyImmediate(oldPole);
-        var a = chimes[0].transform.position + Vector3.up * 0.42f; var b = chimes[2].transform.position + Vector3.up * 0.42f;
-        var dir = (b - a).normalized; var toBush = bush.position - (a + b) / 2f; toBush.y = 0;
-        var start = a - dir * 0.4f; var end = b + dir * 0.4f + toBush.normalized * 0.6f;
-        var pole = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-        UnityEngine.Object.DestroyImmediate(pole.GetComponent<Collider>());
-        pole.name = "Furin_Pole"; pole.transform.SetParent(bush.parent, true);
-        pole.transform.position = (start + end) / 2f;
-        pole.transform.rotation = Quaternion.FromToRotation(Vector3.up, (end - start).normalized);
-        pole.transform.localScale = new Vector3(0.05f, Vector3.Distance(start, end) / 2f, 0.05f);
-        pole.GetComponent<MeshRenderer>().sharedMaterial = EmissiveMaterial("M_Bamboo", new Color(0.62f, 0.6f, 0.32f), Color.black, smooth: 0.5f);
 
         var gust = Particles("GustPetals", go.transform, new Vector3(0, 3.5f, 0), new Color(1f, 0.8f, 0.82f, 1f), petalMat, 160, 4f, 4.5f, 0.05f, 0.015f, 2.8f, 0.07f);
         Set(puzzle, "gustPetals", gust);
-        return "Vent : 3 carillons";
-    }
-
-    static Mesh Bell()
-    {
-        // Cloche de verre : demi-sphère ouverte vers le bas, double face
-        const int S = 16, R = 6;
-        var v = new List<Vector3>(); var t = new List<int>();
-        for (int r = 0; r <= R; r++)
-        {
-            float a = r / (float)R * Mathf.PI * 0.5f;
-            for (int s = 0; s <= S; s++)
-            {
-                float b = s / (float)S * Mathf.PI * 2f;
-                v.Add(new Vector3(Mathf.Cos(b) * Mathf.Sin(a) * 0.09f, Mathf.Cos(a) * 0.08f, Mathf.Sin(b) * Mathf.Sin(a) * 0.09f));
-            }
-        }
-        for (int r = 0; r < R; r++)
-            for (int s = 0; s < S; s++)
-            {
-                int a = r * (S + 1) + s, b = a + 1, c = a + S + 1, d = c + 1;
-                t.AddRange(new[] { a, b, c, b, d, c, a, c, b, b, c, d });
-            }
-        var m = new Mesh { name = "FurinBell" };
-        m.SetVertices(v); m.SetTriangles(t, 0); m.RecalculateNormals(); m.RecalculateBounds();
-        AssetDatabase.AddObjectToAsset(m, bank);
-        return m;
+        return "Vent : 3 lumières flottantes";
     }
 
     // =====================================================================

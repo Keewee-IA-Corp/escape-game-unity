@@ -7,7 +7,7 @@ Material:
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_Name: M_Furin_0
+  m_Name: M_Orb_0
   m_Shader: {fileID: 4800000, guid: 933532a4fcc9baf4fa0491de14d08ed7, type: 3}
   m_Parent: {fileID: 0}
   m_ModifiedSerializedProperties: 0
@@ -109,7 +109,7 @@ Material:
     - _ReceiveShadows: 1
     - _ScreenSpaceReflections: 1
     - _ScreenSpaceReflectionsContributeTransparent: 1
-    - _Smoothness: 0.9
+    - _Smoothness: 0.2
     - _SmoothnessTextureChannel: 0
     - _SpecularHighlights: 1
     - _SrcBlend: 1
@@ -119,13 +119,13 @@ Material:
     - _XRMotionVectorsPass: 1
     - _ZWrite: 1
     m_Colors:
-    - _BaseColor: {r: 0.765, g: 0.15300001, b: 0.12750001, a: 0.85}
-    - _Color: {r: 0.765, g: 0.15299997, b: 0.12749997, a: 0.85}
-    - _EmissionColor: {r: 0.17999999, g: 0.036000002, b: 0.030000001, a: 0.2}
+    - _BaseColor: {r: 0.955, g: 0.63100004, b: 0.6175, a: 1}
+    - _Color: {r: 0.955, g: 0.63100004, b: 0.6175, a: 1}
+    - _EmissionColor: {r: 1.4399999, g: 0.28800002, b: 0.24000001, a: 1.6}
     - _SpecColor: {r: 0.19999996, g: 0.19999996, b: 0.19999996, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1
---- !u!114 &4395362002419558837
+--- !u!114 &7088659440058758440
 MonoBehaviour:
   m_ObjectHideFlags: 11
   m_CorrespondingSourceObject: {fileID: 0}
