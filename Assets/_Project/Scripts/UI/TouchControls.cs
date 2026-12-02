@@ -16,6 +16,9 @@ namespace KiriNoShima.UI
     /// Les commandes n'apparaissent qu'au premier toucher (ou d'emblée sur plateforme mobile).
     /// Elles écrivent dans <see cref="GameInput"/>, comme les autres périphériques.
     /// </summary>
+    /// Ordre d'exécution : après GameInput (-100) mais AVANT le contrôleur du joueur (0). Sinon le glissé
+    /// « regarder », ajouté après la lecture du joueur puis effacé par GameInput.LateUpdate, était perdu.
+    [DefaultExecutionOrder(-95)]
     public class TouchControls : MonoBehaviour
     {
         [SerializeField] private float joystickRadius = 110f;
@@ -24,7 +27,7 @@ namespace KiriNoShima.UI
         private CanvasGroup group;
         private RectTransform root, stickBase, stickKnob, actButton, pauseButton, notebookButton, hintButton;
         private int moveFinger = -1, lookFinger = -1;
-        private Vector2 moveOrigin;
+        private Vector2 moveOrigin, lookLast;
         private bool visible;
 
         private void OnEnable()
@@ -77,7 +80,7 @@ namespace KiriNoShima.UI
                             stickBase.anchoredPosition = ToCanvas(pos);
                             stickKnob.anchoredPosition = Vector2.zero;
                         }
-                        else if (lookFinger < 0) lookFinger = id;
+                        else if (lookFinger < 0) { lookFinger = id; lookLast = pos; }
                         break;
 
                     case UnityEngine.InputSystem.TouchPhase.Moved:
@@ -90,7 +93,13 @@ namespace KiriNoShima.UI
                             stickKnob.anchoredPosition = clamped;
                             input.VirtualMove = clamped / joystickRadius;
                         }
-                        else if (id == lookFinger) input.AddTouchLook(touch.delta);
+                        else if (id == lookFinger)
+                        {
+                            // Delta calculé à partir des positions : touch.delta peut rester nul
+                            // (navigateurs mobiles, ordre des événements), la position est toujours fiable.
+                            input.AddTouchLook(pos - lookLast);
+                            lookLast = pos;
+                        }
                         break;
 
                     case UnityEngine.InputSystem.TouchPhase.Ended:

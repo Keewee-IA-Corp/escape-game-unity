@@ -20,5 +20,6 @@ for (int i = 1; i <= 30; i++) { T(1, UnityEngine.InputSystem.TouchPhase.Moved, a
 string vm = GameInput.Instance.VirtualMove.ToString("F2"); string dev = GameInput.Instance.LastDevice.ToString();
 await System.Threading.Tasks.Task.Delay(800);
 var p1 = fpc.transform.position;
-string res = $"device={dev} virtualMove={vm} déplacement={Vector3.Distance(p0, p1):F2} m yaw {y0:F1}->{fpc.Yaw:F1}";
+string res = $"device={dev} virtualMove={vm} déplacement={Vector3.Distance(p0, p1):F2} m yaw {y0:F1}->{fpc.Yaw:F1}"
+    + (Mathf.Abs(Mathf.DeltaAngle(y0, fpc.Yaw)) > 1f ? " → rotation OK" : " → ÉCHEC : la caméra n'a pas tourné");
 return res;
