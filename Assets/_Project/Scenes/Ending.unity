@@ -353,7 +353,7 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!1 &1586708402
+--- !u!1 &985546303
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -361,9 +361,9 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - component: {fileID: 1586708405}
-  - component: {fileID: 1586708404}
-  - component: {fileID: 1586708403}
+  - component: {fileID: 985546306}
+  - component: {fileID: 985546305}
+  - component: {fileID: 985546304}
   m_Layer: 0
   m_Name: Audio
   m_TagString: Untagged
@@ -371,13 +371,13 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!114 &1586708403
+--- !u!114 &985546304
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1586708402}
+  m_GameObject: {fileID: 985546303}
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 877b1b79055eee84eadb55fef7a44273, type: 3}
@@ -386,13 +386,13 @@ MonoBehaviour:
   endingMode: 1
   padVolume: 0.32
   kotoVolume: 0.5
---- !u!114 &1586708404
+--- !u!114 &985546305
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1586708402}
+  m_GameObject: {fileID: 985546303}
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: eae82f740a21f6444bef9037664cca6e, type: 3}
@@ -400,13 +400,13 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::KiriNoShima.Audio.AudioManager
   library: {fileID: 0}
   poolSize: 12
---- !u!4 &1586708405
+--- !u!4 &985546306
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1586708402}
+  m_GameObject: {fileID: 985546303}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
@@ -415,7 +415,7 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!1 &1675652860
+--- !u!1 &1309730378
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -423,8 +423,8 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - component: {fileID: 1675652862}
-  - component: {fileID: 1675652861}
+  - component: {fileID: 1309730380}
+  - component: {fileID: 1309730379}
   m_Layer: 0
   m_Name: EndScreen
   m_TagString: Untagged
@@ -432,25 +432,25 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!114 &1675652861
+--- !u!114 &1309730379
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1675652860}
+  m_GameObject: {fileID: 1309730378}
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: f5a8f71132fbf4a4cbc70f6e96cae45e, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::KiriNoShima.UI.EndScreen
---- !u!4 &1675652862
+--- !u!4 &1309730380
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1675652860}
+  m_GameObject: {fileID: 1309730378}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
@@ -459,7 +459,7 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!1 &2052838437
+--- !u!1 &1516103739
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -467,9 +467,9 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - component: {fileID: 2052838440}
-  - component: {fileID: 2052838439}
-  - component: {fileID: 2052838438}
+  - component: {fileID: 1516103742}
+  - component: {fileID: 1516103741}
+  - component: {fileID: 1516103740}
   m_Layer: 0
   m_Name: EndWater
   m_TagString: Untagged
@@ -477,13 +477,13 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!23 &2052838438
+--- !u!23 &1516103740
 MeshRenderer:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2052838437}
+  m_GameObject: {fileID: 1516103739}
   m_Enabled: 1
   m_CastShadows: 1
   m_ReceiveShadows: 1
@@ -526,21 +526,21 @@ MeshRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
---- !u!33 &2052838439
+--- !u!33 &1516103741
 MeshFilter:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2052838437}
+  m_GameObject: {fileID: 1516103739}
   m_Mesh: {fileID: 10209, guid: 0000000000000000e000000000000000, type: 0}
---- !u!4 &2052838440
+--- !u!4 &1516103742
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2052838437}
+  m_GameObject: {fileID: 1516103739}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
@@ -555,6 +555,6 @@ SceneRoots:
   m_Roots:
   - {fileID: 941322003}
   - {fileID: 850114637}
-  - {fileID: 2052838440}
-  - {fileID: 1675652862}
-  - {fileID: 1586708405}
+  - {fileID: 1516103742}
+  - {fileID: 1309730380}
+  - {fileID: 985546306}
