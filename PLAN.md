@@ -115,6 +115,6 @@ Conséquences pour le blockout : orientation monde **+Z = nord**, île ~60 × 40
 - [x] Performances : taille 33 Mo, plus gros fichier 9 Mo, qualité adaptative. *Reste : mesure des FPS sur un PC et un téléphone réels (à faire par l'utilisateur avec `?fps`).*
 
 ### Phase 11 — Publication ✅ (2026-12-02)
-- [x] Build WebGL 1.0.0 déployé sur `gh-pages`, URL publique vérifiée (fichiers servis, version 1.0.0), tag `v1.0.0`, build Windows zippé (62 Mo) testé. *Release GitHub : en attente de la connexion `gh`.*
+- [x] Build WebGL 1.0.0 déployé sur `gh-pages`, URL publique vérifiée (fichiers servis, version 1.0.0), tag `v1.0.0`, build Windows zippé (62 Mo) testé. Release GitHub publiée : https://github.com/Keewee-IA-Corp/escape-game-unity/releases/tag/v1.0.0
 
 **Chaque phase** : Play mode, 0 erreur console, capture comparée à la référence, mise à jour de `PLAN.md` / `CHANGELOG.md` / `NOTES.md`, commit, et (après la phase 1) déploiement WebGL. Push uniquement après votre « OK ».

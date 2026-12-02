@@ -124,6 +124,6 @@ tools/deploy-webgl.sh [--skip-build] [--no-push]
 - Contrôle visuel d'un exécutable : lancer en fenêtre (`-screen-fullscreen 0 -screen-width 1280 -screen-height 720 -logFile …`), capture de l'écran par `System.Drawing` après 30 s, puis lecture du log.
 - Zip de release : contenu de `Builds/Windows` sans le dossier `*_BackUpThisFolder_ButDontShipItWithYourGame` → `Builds/KiriNoShima-v1.0.0-Windows.zip` (62 Mo).
 - Les builds modifient `preloadedAssets` (ProjectSettings) et l'atlas de `LiberationSans SDF - Fallback` : remettre ces deux fichiers avec `git checkout`.
-- `gh` installé par `winget install GitHub.cli` (`C:\Program Files\GitHub CLI\gh.exe`) ; connexion à faire par l'utilisateur (`gh auth login`).
+- `gh` installé par `winget install GitHub.cli` (`C:\Program Files\GitHub CLI\gh.exe`) ; connexion faite par l'utilisateur (`gh auth login`) ; release créée par `gh release create v1.0.0 <zip> --notes-file … --verify-tag`.
 - Test de l'URL publique : extension Chrome non connectée ce jour-là ; vérification par `curl` (index et 4 fichiers du build en 200, tailles identiques au build local, `productVersion: "1.0.0"`).
 - Le tag `v1.0.0` pointe sur le commit du code (6a637fd) ; la documentation de la phase 11 est dans le commit suivant.
