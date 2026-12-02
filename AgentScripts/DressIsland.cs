@@ -334,7 +334,6 @@ public static class DressIsland
             { "M_EarthBlock",   (Variant("EarthBlock", "rock_surface", new Color(0.8f, 0.78f, 0.72f)), 1.0f) },
             { "M_ToriiRed",     (Variant("ToriiLacquer", "japanese_cedar_planks", new Color(0.85f, 0.2f, 0.12f), 0.6f), 2.0f) },
             { "M_ToriiBlack",   (Variant("ToriiBlack", "japanese_cedar_planks", new Color(0.12f, 0.11f, 0.1f), 0.6f), 2.0f) },
-            { "M_Bark",         (Variant("BarkSakura", "sakura_bark", Color.white), 1.5f) },
         };
         foreach (var r in root.GetComponentsInChildren<MeshRenderer>(true))
         {

@@ -12,7 +12,7 @@ public static class ImportAssets
     public const string MatDir = "Assets/_Project/Art/Materials/PolyHaven";
     public const string AcgRoot = "Assets/_Project/Art/External/ambientCG";
 
-    static readonly string[] Foliage = { "shrub_02", "fern_02" };
+    static readonly string[] Foliage = { };   // (shrub_02, fern_02 supprimés : végétation Holotna)
 
     public static string All()
     {

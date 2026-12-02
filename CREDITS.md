@@ -19,15 +19,11 @@ Chaque asset externe est listé ici avec sa source, son auteur et sa licence.
 | Japanese Cedar Planks (`japanese_cedar_planks`) | [Poly Haven](https://polyhaven.com/a/japanese_cedar_planks) | Charlotte Baglioni, Rico Cilliers | CC0 | Bois sombre de la maison, torii laqué |
 | Dark Wooden Planks (`dark_wooden_planks`) | [Poly Haven](https://polyhaven.com/a/dark_wooden_planks) | Amal Kumar | CC0 | Planches des pontons |
 | Hinoki Planks (`hinoki_planks`) | [Poly Haven](https://polyhaven.com/a/hinoki_planks) | Charlotte Baglioni | CC0 | Plancher de l'engawa |
-| Sakura Bark (`sakura_bark`) | [Poly Haven](https://polyhaven.com/a/sakura_bark) | Charlotte Baglioni | CC0 | Écorce des cerisiers (plus utilisé dans le jeu depuis le passage à la végétation Holotna) |
-| Japanese Zelkova Bark (`japanese_zelkova_bark`) | [Poly Haven](https://polyhaven.com/a/japanese_zelkova_bark) | Charlotte Baglioni | CC0 | Écorce des grands arbres (plus utilisé dans le jeu depuis le passage à la végétation Holotna) |
 | Grey Roof Tiles (`grey_roof_tiles`) | [Poly Haven](https://polyhaven.com/a/grey_roof_tiles) | Rob Tuytel | CC0 | Tuiles des toits |
 | Tatami Mat (`tatami_mat`) | [Poly Haven](https://polyhaven.com/a/tatami_mat) | Charlotte Baglioni | CC0 | Tatamis (intérieur, phase 7) |
 | White Plaster Rough 01 (`white_plaster_rough_01`) | [Poly Haven](https://polyhaven.com/a/white_plaster_rough_01) | Rob Tuytel | CC0 | Enduit des murs, neige |
 | Lichen Rock (`lichen_rock`) | [Poly Haven](https://polyhaven.com/a/lichen_rock) | Rico Cilliers | CC0 | Lanternes de pierre, plaques des runes |
 | Coast Sand 01 (`coast_sand_01`) | [Poly Haven](https://polyhaven.com/a/coast_sand_01) | Rob Tuytel | CC0 | Fond du lac (terrain) |
-| Shrub 02 (`shrub_02`) | [Poly Haven](https://polyhaven.com/a/shrub_02) | Rico Cilliers | CC0 | Buissons (plus utilisé dans le jeu depuis le passage à la végétation Holotna) |
-| Fern 02 (`fern_02`) | [Poly Haven](https://polyhaven.com/a/fern_02) | Rob Tuytel, Rico Cilliers | CC0 | Fougères (plus utilisé dans le jeu depuis le passage à la végétation Holotna) |
 | Table Mountain 2 (Pure Sky) (`table_mountain_2_puresky`) | [Poly Haven](https://polyhaven.com/a/table_mountain_2_puresky) | Greg Zaal, Jarod Guest | CC0 | Ciel (HDRI) |
 | Mountain - Stylized Fantasy Environment (arbres, buissons, herbe, lupins, rochers, galets, sols, Shader Graph de vent) | [Unity Asset Store](https://assetstore.unity.com/) | Holotna | Licence standard de l'Asset Store (Standard Unity Asset Store EULA) | Arbres, buissons, cerisiers repères (tronc + touffes roses), herbe et lupins (détails du terrain), rochers du rivage et semés, galets, textures de sol du terrain |
 | Impact Sounds (sélection : pas sur bois, herbe, pierre, moquette ; planche ; pierre) | [Kenney](https://kenney.nl/assets/impact-sounds) | Kenney | CC0 (`Assets/_Project/Audio/Kenney/Kenney_ImpactSounds_License.txt`) | Bruits de pas, pierres de la Terre |
