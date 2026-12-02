@@ -76,8 +76,16 @@ namespace KiriNoShima.EditorTools
         /// <summary>Build Windows (utilisé pour la release GitHub).</summary>
         public static bool BuildWindows()
         {
-            return Build(BuildTarget.StandaloneWindows64, WindowsOutput,
+            // Même piège que pour WebGL : sans bascule préalable, le « shader prefiltering » de PC_RPAsset
+            // reste périmé, les ressources SSAO sont retirées et la pipeline URP ne se crée pas (écran noir).
+            if (EditorUserBuildSettings.activeBuildTarget != BuildTarget.StandaloneWindows64)
+                EditorUserBuildSettings.SwitchActiveBuildTarget(BuildTargetGroup.Standalone, BuildTarget.StandaloneWindows64);
+            bool ok = Build(BuildTarget.StandaloneWindows64, WindowsOutput,
                 Path.Combine(WindowsOutput, "KiriNoShima.exe"));
+            // Retour à la plateforme de travail (WebGL) ; inutile en batchmode, où l'éditeur se ferme.
+            if (!Application.isBatchMode)
+                EditorUserBuildSettings.SwitchActiveBuildTarget(BuildTargetGroup.WebGL, BuildTarget.WebGL);
+            return ok;
         }
 
         private static bool Build(BuildTarget target, string folder, string locationPath)
