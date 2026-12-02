@@ -4,6 +4,13 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 
 ## [Non publié]
 
+## [1.0.0] — 2026-12-02
+
+### Phase 11 — Publication
+- Version 1.0.0 : build WebGL publié sur GitHub Pages, tag `v1.0.0`, build Windows 64 bits (`KiriNoShima-v1.0.0-Windows.zip`).
+- Build Windows : `BuildScript.BuildWindows()` bascule sur Windows avant de construire puis revient sur WebGL (sans cela, écran noir : ressources SSAO retirées du build). Outil `AgentScripts/RunWindowsBuild.cs`.
+- Qualité adaptative insensible aux onglets cachés et aux à-coups.
+
 ### Phase 10 — Finitions et tests (2026-12-02)
 - **Partie complète automatisée** (`AgentScripts/TestFullRun.cs`) : menu → nouvelle partie → réveil → 4 runes dans un ordre au choix (codes fixes ou aléatoires) → retour au menu et « Continuer » → porte, paravent, calligraphie, coffret, clochette, barque → écran de fin. Réussie dans 4 ordres différents, dont 3 avec codes aléatoires.
 - `AgentScripts/RunAllTests.sh` : toutes les sondes, chacune dans une session neuve, puis la partie complète et le bilan de la console.

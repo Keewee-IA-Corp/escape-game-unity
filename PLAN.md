@@ -114,7 +114,7 @@ Conséquences pour le blockout : orientation monde **+Z = nord**, île ~60 × 40
 - [x] Parcours complet de bout en bout (tests Play mode versionnés), aucune énigme bloquante, ordre libre des runes.
 - [x] Performances : taille 33 Mo, plus gros fichier 9 Mo, qualité adaptative. *Reste : mesure des FPS sur un PC et un téléphone réels (à faire par l'utilisateur avec `?fps`).*
 
-### Phase 11 — Publication
-- [ ] Build WebGL final déployé, test depuis l'URL publique, tag `v1.0.0`, release GitHub avec build Windows zippé.
+### Phase 11 — Publication ✅ (2026-12-02)
+- [x] Build WebGL 1.0.0 déployé sur `gh-pages`, URL publique vérifiée (fichiers servis, version 1.0.0), tag `v1.0.0`, build Windows zippé (62 Mo) testé. *Release GitHub : en attente de la connexion `gh`.*
 
 **Chaque phase** : Play mode, 0 erreur console, capture comparée à la référence, mise à jour de `PLAN.md` / `CHANGELOG.md` / `NOTES.md`, commit, et (après la phase 1) déploiement WebGL. Push uniquement après votre « OK ».

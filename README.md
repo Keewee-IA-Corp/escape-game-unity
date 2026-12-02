@@ -6,7 +6,7 @@
 
 Escape game 3D à la première personne, dans un Japon traditionnel onirique. Vous vous réveillez sur une petite île cernée par un brouillard surnaturel : réveillez les quatre pierres runiques des éléments, ouvrez la maison de Sora, l'esprit gardien, et invoquez la barque qui vous ramènera.
 
-> État : **phase 10 (finitions et tests)** — jeu complet, testé de bout en bout ; publication (v1.0.0) en phase 11.
+> État : **v1.0.0 publiée** — jouable dans le navigateur ; version Windows dans les [releases](https://github.com/Keewee-IA-Corp/escape-game-unity/releases).
 
 ## Contrôles
 
