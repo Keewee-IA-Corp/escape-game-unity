@@ -59,6 +59,20 @@ namespace KiriNoShima.EditorTools
             return go;
         }
 
+        // Couleurs accordées au terrain et au soleil doré de l'île. Le vent garde les valeurs du package :
+        // il est calculé dans l'espace de l'objet (hauteur du sommet au-dessus du pivot), donc ces objets
+        // ne doivent JAMAIS être fusionnés (sinon la flexion dépend de l'altitude : traînées de plusieurs mètres).
+        public static void TuneGrass(Material m)
+        {
+            if (m.HasProperty("_Color") && m.name.Contains("Grass")) m.SetColor("_Color", new Color(0.3f, 0.47f, 0.12f));
+        }
+
+        public static void TuneBush(Material m)
+        {
+            m.SetColor("_Primary_Color", new Color(0.2f, 0.43f, 0.09f));
+            m.SetColor("_Secondary_Color", new Color(0.3f, 0.27f, 0.16f));
+        }
+
         /// <summary>Raccourcit les distances des LOD (petits objets : herbe, fleurs).</summary>
         public static void ScaleLods(GameObject go, float factor)
         {

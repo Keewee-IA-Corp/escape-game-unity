@@ -28,7 +28,7 @@ public static class DressTrees
 
     public static string All()
     {
-        rng = new Random(23);
+        rng = new Random(23); trunkMesh = null;
         EditorSceneManager.OpenScene("Assets/_Project/Scenes/Island.unity", OpenSceneMode.Single);
         // Anciens arbres procéduraux
         foreach (var p in new[] { GenDir + "/Trees_Meshes.asset", GenDir + "/M_Sakura.mat", GenDir + "/T_SakuraCluster.png", GenDir + "/M_BarkSakura.mat" })
@@ -57,8 +57,10 @@ public static class DressTrees
             // Hauteur du blockout ; couronne ≈ 1,5 × « crown » de large, bornée pour garder les proportions
             float sy = height / TreeH;
             float sxz = Mathf.Clamp(crown * 1.5f / TreeW, sy * 0.9f, sy * 1.35f);
-            var remap = pink ? sakura : (trees % 2 == 0 ? greenA : greenB);
-            HolotnaVegetation.Place("Tree01A", parent, t.name, basePos + Vector3.down * 0.1f, R(0, 360), new Vector3(sxz, sy, sxz), remap);
+            if (pink) Sakura(t.name, parent, basePos, height, crown);
+            if (t.name == "Sakura_Scroll") ScrollBranch(parent.Find(t.name), basePos);
+            else HolotnaVegetation.Place("Tree01A", parent, t.name, basePos + Vector3.down * 0.1f, R(0, 360), new Vector3(sxz, sy, sxz),
+                trees % 2 == 0 ? greenA : greenB);
             // Le blockout ne garde que la collision du tronc
             foreach (Transform c in t) { var r = c.GetComponent<MeshRenderer>(); if (r) Object.DestroyImmediate(r); }
             trees++;
@@ -88,19 +90,108 @@ public static class DressTrees
         return $"{trees} arbres, {bushes} buissons";
     }
 
+    /// <summary>
+    /// Cerisier repère : le Tree01 du package est un conifère ; on garde seulement son tronc (sous-maillage 1,
+    /// raccourci et épaissi) et on forme une couronne arrondie de buissons Bush01 roses.
+    /// </summary>
+    static void Sakura(string name, Transform parent, Vector3 basePos, float height, float crown)
+    {
+        var root = new GameObject(name).transform;
+        root.SetParent(parent, false);
+        root.SetPositionAndRotation(basePos + Vector3.down * 0.1f, Quaternion.Euler(0, R(0, 360), 0));
+
+        var trunk = new GameObject("Trunk");
+        trunk.transform.SetParent(root, false);
+        float ty = height * 0.62f / 6.78f;                     // hauteur du tronc du modèle : 6,78 m
+        trunk.transform.localScale = new Vector3(ty * 2.6f, ty, ty * 2.6f);
+        trunk.transform.localRotation = Quaternion.Euler(R(-4f, 4f), 0, R(-4f, 4f));
+        trunk.AddComponent<MeshFilter>().sharedMesh = TrunkMesh();
+        var tr = trunk.AddComponent<MeshRenderer>();
+        tr.sharedMaterial = sakura["Trunk01A"];
+        tr.receiveGI = ReceiveGI.LightProbes;
+        GameObjectUtility.SetStaticEditorFlags(trunk, StaticEditorFlags.ContributeGI | StaticEditorFlags.OccluderStatic | StaticEditorFlags.OccludeeStatic);
+
+        // Couronne : une touffe au sommet et un anneau de cinq touffes plus basses
+        const float BushPivot = 0.32f;                          // centre des bornes de Bush01 au-dessus du pivot
+        void Clump(string n, Vector3 center, float width, float flat)
+        {
+            float s = width / BushW;
+            var scale = new Vector3(s, s * flat, s);
+            HolotnaVegetation.Place("Bush01", root, n, root.TransformPoint(center) - Vector3.up * BushPivot * scale.y, R(0, 360), scale, bushSakura);
+        }
+        Clump("Crown_Top", new Vector3(0, height * 0.8f, 0), crown * 0.95f, 0.8f);
+        for (int i = 0; i < 5; i++)
+        {
+            float a = i * 72f + R(-15f, 15f);
+            var off = Quaternion.Euler(0, a, 0) * Vector3.forward * crown * R(0.42f, 0.55f);
+            Clump("Crown_" + i, off + Vector3.up * height * R(0.58f, 0.7f), crown * R(0.62f, 0.8f), R(0.65f, 0.8f));
+        }
+    }
+
+    /// <summary>Branche basse qui porte le makimono (marqueur Fire_Scroll, rouleau de 0,5 m centré sur le marqueur) + cordon.</summary>
+    static void ScrollBranch(Transform tree, Vector3 basePos)
+    {
+        var m = GameObject.Find("Markers/Fire_Scroll").transform.position;
+        var tip = new Vector3(m.x, m.y + 0.42f, m.z);
+        var start = new Vector3(basePos.x, m.y + 0.75f, basePos.z);
+        start += (tip - start).normalized * 0.05f;
+        var tipOut = tip + (tip - start).normalized * 0.25f;            // la branche dépasse un peu le rouleau
+        // Matériau Lit simple : un cylindre primitif n'a pas de couleurs de sommet, le shader de vent le plierait en entier
+        string path = HolotnaVegetation.MatDir + "/M_H_Branch.mat";
+        var mat = AssetDatabase.LoadAssetAtPath<Material>(path);
+        if (mat == null) { mat = new Material(Shader.Find("Universal Render Pipeline/Lit")); AssetDatabase.CreateAsset(mat, path); }
+        mat.SetColor("_BaseColor", new Color(0.36f, 0.25f, 0.15f)); mat.SetFloat("_Smoothness", 0.1f);
+        EditorUtility.SetDirty(mat);
+        Stick("ScrollBranch", tree, start, tipOut, 0.07f, 0.035f, mat);
+        Stick("ScrollCord", tree, tip, new Vector3(m.x, m.y + 0.25f, m.z), 0.008f, 0.008f, mat);
+    }
+
+    static void Stick(string name, Transform parent, Vector3 a, Vector3 b, float r0, float r1, Material mat)
+    {
+        var go = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+        Object.DestroyImmediate(go.GetComponent<Collider>());          // ne doit pas bloquer le rayon d'interaction
+        go.name = name;
+        go.transform.SetParent(parent, true);
+        go.transform.position = (a + b) / 2f;
+        go.transform.rotation = Quaternion.FromToRotation(Vector3.up, b - a);
+        float r = (r0 + r1);                                            // diamètre moyen
+        go.transform.localScale = Vector3.one;
+        var ls = go.transform.lossyScale;
+        go.transform.localScale = new Vector3(r / ls.x, (b - a).magnitude / 2f / ls.y, r / ls.z);
+        go.GetComponent<MeshRenderer>().sharedMaterial = mat;
+        go.isStatic = true;
+    }
+
+    static Mesh trunkMesh;
+    static Mesh TrunkMesh()
+    {
+        if (trunkMesh != null) return trunkMesh;
+        string path = HolotnaVegetation.MatDir + "/Sakura_Trunk.asset";
+        AssetDatabase.DeleteAsset(path);
+        var src = HolotnaVegetation.Prefab("Tree01A").GetComponentInChildren<MeshFilter>().sharedMesh;
+        var m = new Mesh { name = "Sakura_Trunk" };
+        m.SetVertices(src.vertices); m.SetNormals(src.normals); m.SetTangents(src.tangents);
+        m.SetUVs(0, src.uv); m.SetColors(src.colors);
+        m.subMeshCount = 1;
+        m.SetTriangles(src.GetTriangles(1), 0);
+        m.RecalculateBounds();
+        AssetDatabase.CreateAsset(m, path);
+        return trunkMesh = m;
+    }
+
     static void Materials()
     {
         var trunk = HolotnaVegetation.Mat("M_H_Trunk", "Trunk01A");
         var leafA = HolotnaVegetation.Mat("M_H_LeafA", "Leaf01A");
         var leafB = HolotnaVegetation.Mat("M_H_LeafB", "Leaf01B");
-        var leafPink = HolotnaVegetation.Mat("M_H_LeafSakura", "Leaf01A", m =>
-        { m.SetColor("_Primary_Color", PinkA); m.SetColor("_Secondary_Color", PinkB); });
-        var bush = HolotnaVegetation.Mat("M_H_Bush", "Bush01");
+        // Couleur (pas de vent) : le cerisier est fait de buissons Bush01 roses, voir Sakura()
+        AssetDatabase.DeleteAsset(HolotnaVegetation.MatDir + "/M_H_LeafSakura.mat");
+        var bush = HolotnaVegetation.Mat("M_H_Bush", "Bush01", HolotnaVegetation.TuneBush);
         var bushPink = HolotnaVegetation.Mat("M_H_BushSakura", "Bush01", m =>
         { m.SetColor("_Primary_Color", PinkA); m.SetColor("_Secondary_Color", PinkB); });
         greenA = new Dictionary<string, Material> { { "Leaf01A", leafA }, { "Trunk01A", trunk } };
         greenB = new Dictionary<string, Material> { { "Leaf01A", leafB }, { "Trunk01A", trunk } };
-        sakura = new Dictionary<string, Material> { { "Leaf01A", leafPink }, { "Trunk01A", trunk } };
+        sakura = new Dictionary<string, Material> { { "Trunk01A", trunk } };
         bushGreen = new Dictionary<string, Material> { { "Bush01", bush } };
         bushSakura = new Dictionary<string, Material> { { "Bush01", bushPink } };
     }
@@ -113,9 +204,10 @@ public static class DressTrees
             foreach (Transform t in GameObject.Find(n).GetComponentsInChildren<Transform>()) blockers.Add(t.position);
         var g = new GameObject("Bushes").transform; g.SetParent(parent, false);
         int count = 0;
-        for (int i = 0; i < 600 && count < 70; i++)
+        // Massifs de 2 à 4 buissons qui se chevauchent, plutôt que des boules isolées (effet « pois » vu de loin)
+        for (int i = 0; i < 600 && count < 62; i++)
         {
-            float a = R(0f, 6.283f), k = R(0.62f, 0.9f);
+            float a = R(0f, 6.283f), k = R(0.7f, 0.93f);
             var p = new Vector3(Mathf.Cos(a) * 28f * k, 0f, Mathf.Sin(a) * 18.5f * k);
             float h = terrain.SampleHeight(p) + terrain.transform.position.y;
             if (h < 1.2f) continue;
@@ -123,10 +215,17 @@ public static class DressTrees
             bool blocked = false;
             foreach (var bl in blockers) if (new Vector2(bl.x - p.x, bl.z - p.z).sqrMagnitude < 2.6f * 2.6f) { blocked = true; break; }
             if (blocked) continue;
-            float s = R(1.4f, 2.6f) / BushW;
-            HolotnaVegetation.Place("Bush01", g, "Bush_" + count, p, R(0, 360), new Vector3(s, s * R(0.75f, 1.05f), s), bushGreen);
+            int n = rng.Next(2, 5);
+            for (int j = 0; j < n; j++)
+            {
+                var q = j == 0 ? p : p + Quaternion.Euler(0, R(0, 360), 0) * Vector3.forward * R(0.9f, 1.5f);
+                q.y = terrain.SampleHeight(q) + terrain.transform.position.y - 0.15f;
+                if (q.y < 1.05f) continue;
+                float s = R(1.5f, 2.8f) / BushW * (j == 0 ? 1f : 0.8f);
+                HolotnaVegetation.Place("Bush01", g, "Bush_" + count, q, R(0, 360), new Vector3(s, s * R(0.75f, 1.05f), s), bushGreen, castShadows: false);   // ombres coupées : appels de dessin (WebGL mobile)
+                count++;
+            }
             blockers.Add(p);
-            count++;
         }
         return count;
     }

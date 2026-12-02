@@ -54,7 +54,7 @@ public static class DressProps
         merged += Combine(GameObject.Find("Island_Blockout/Rocks").transform);
         merged += Combine(GameObject.Find("Island_Blockout/Docks").transform);
         merged += Combine(GameObject.Find("Dressing/Props/Torii").transform);
-        merged += Combine(GameObject.Find("Dressing/Vegetation").transform);
+        // Végétation basse Holotna : pas de fusion (LODGroup et vent du shader, calculé dans l espace de chaque objet)
         foreach (Transform l in GameObject.Find("Island_Blockout/Lanterns").transform) merged += Combine(l.Find("Model"));
 
         EditorSceneManager.SaveScene(EditorSceneManager.GetActiveScene());

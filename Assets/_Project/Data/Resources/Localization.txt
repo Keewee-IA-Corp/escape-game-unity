@@ -142,7 +142,7 @@ end.time	Temps de jeu : {0}	Time played: {0}
 end.hints	Indices utilisés : {0}	Hints used: {0}
 end.thanks	Merci d'avoir joué.	Thank you for playing.
 end.quote	« Je suis cette île, et cette île se souvient de toi désormais. »	“I am this island, and this island remembers you now.”
-end.credits	Conception : Keewee IA Corp — Développement : Claude Code (Anthropic)\nTextures, modèles et ciel : Poly Haven et ambientCG (CC0) — Polices : Noto Serif JP, Liberation Sans (OFL)\nMoteur : Unity 6 — Liste complète dans CREDITS.md	Design: Keewee IA Corp — Development: Claude Code (Anthropic)\nTextures, models and sky: Poly Haven and ambientCG (CC0) — Fonts: Noto Serif JP, Liberation Sans (OFL)\nEngine: Unity 6 — Full list in CREDITS.md
+end.credits	Conception : Keewee IA Corp — Développement : Claude Code (Anthropic)\nTextures, modèles et ciel : Poly Haven et ambientCG (CC0) — Végétation : Holotna (Asset Store) — Polices : Noto Serif JP, Liberation Sans (OFL)\nMoteur : Unity 6 — Liste complète dans CREDITS.md	Design: Keewee IA Corp — Development: Claude Code (Anthropic)\nTextures, models and sky: Poly Haven and ambientCG (CC0) — Vegetation: Holotna (Asset Store) — Fonts: Noto Serif JP, Liberation Sans (OFL)\nEngine: Unity 6 — Full list in CREDITS.md
 end.replay	Rejouer	Play again
 end.menu	Menu principal	Main menu
 end.challenge	Mode Défi réussi !	Challenge completed!

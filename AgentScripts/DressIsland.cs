@@ -368,11 +368,11 @@ public static class DressIsland
     {
         var parent = new GameObject("Vegetation").transform;
         parent.SetParent(dressing, false);
-        var bush = KiriNoShima.EditorTools.HolotnaVegetation.Mat("M_H_BushSmall", "Bush01");
+        var bush = KiriNoShima.EditorTools.HolotnaVegetation.Mat("M_H_BushSmall", "Bush01", KiriNoShima.EditorTools.HolotnaVegetation.TuneBush);
         var grass = new[] { "Grass01A", "Grass01B", "Grass01C" }
-            .Select(n => (n, KiriNoShima.EditorTools.HolotnaVegetation.Mat("M_H_" + n, n))).ToArray();
+            .Select(n => (n, KiriNoShima.EditorTools.HolotnaVegetation.Mat("M_H_" + n, n, KiriNoShima.EditorTools.HolotnaVegetation.TuneGrass))).ToArray();
         var flowers = new[] { "Flower01A", "Flower01B" }
-            .Select(n => (n, KiriNoShima.EditorTools.HolotnaVegetation.Mat("M_H_" + n, n))).ToArray();
+            .Select(n => (n, KiriNoShima.EditorTools.HolotnaVegetation.Mat("M_H_" + n, n, KiriNoShima.EditorTools.HolotnaVegetation.TuneGrass))).ToArray();
 
         var blockers = new List<Vector3>();
         foreach (var n in new[] { "Island_Blockout/House", "Island_Blockout/Runes", "Island_Blockout/Lanterns", "Island_Blockout/Torii", "Island_Blockout/Path", "Markers" })
@@ -391,14 +391,14 @@ public static class DressIsland
         float Yaw() => (float)rng.NextDouble() * 360f;
         float Rn(float a, float b) => a + (float)rng.NextDouble() * (b - a);
 
-        // Petits buissons (ombres portées), espacés comme les anciens buissons et fougères
+        // Petits buissons (sans ombre portée : appels de dessin), espacés comme les anciens buissons et fougères
         int bushes = 0;
         for (int tries = 0; bushes < 18 && tries < 4000; tries++)
         {
             if (!Spot(2.2f, 1.0f, out var p)) continue;
             float s = Rn(0.45f, 0.8f);
             KiriNoShima.EditorTools.HolotnaVegetation.Place("Bush01", parent, "Shrub", p + Vector3.down * 0.08f, Yaw(),
-                new Vector3(s, s * Rn(0.8f, 1.1f), s), new Dictionary<string, Material> { { "Bush01", bush } });
+                new Vector3(s, s * Rn(0.8f, 1.1f), s), new Dictionary<string, Material> { { "Bush01", bush } }, castShadows: false);
             blockers.Add(p); bushes++;
         }
         // Touffes d'herbe en petits groupes (sans ombre, LOD raccourcis)
@@ -415,7 +415,7 @@ public static class DressIsland
                 float s = Rn(0.8f, 1.3f);
                 var go = KiriNoShima.EditorTools.HolotnaVegetation.Place(name, parent, "Grass", q, Yaw(), new Vector3(s, s * Rn(0.8f, 1.2f), s),
                     new Dictionary<string, Material> { { name, mat } }, castShadows: false);
-                KiriNoShima.EditorTools.HolotnaVegetation.ScaleLods(go, 2f);
+                KiriNoShima.EditorTools.HolotnaVegetation.ScaleLods(go, 3f);
                 tufts++;
             }
         }
@@ -429,7 +429,7 @@ public static class DressIsland
             float s = Rn(0.9f, 1.4f);
             var go = KiriNoShima.EditorTools.HolotnaVegetation.Place(prefab, parent, "Flowers", p + Vector3.down * 0.03f, Yaw(), Vector3.one * s,
                 new Dictionary<string, Material> { { name, mat } }, castShadows: false);
-            KiriNoShima.EditorTools.HolotnaVegetation.ScaleLods(go, 2f);
+            KiriNoShima.EditorTools.HolotnaVegetation.ScaleLods(go, 3f);
             patches++;
         }
         Debug.Log($"[DressIsland] végétation Holotna : {bushes} buissons, {tufts} touffes d'herbe, {patches} taches de fleurs");
