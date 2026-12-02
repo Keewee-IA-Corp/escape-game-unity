@@ -414,7 +414,10 @@ public static class BuildHouse
     {
         var m = Flat(name, c, smooth);
         m.SetFloat("_Metallic", metallic);
-        m.EnableKeyword("_EMISSION"); m.SetColor("_EmissionColor", e); m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.None;
+        // Émission : RealtimeEmissive (sans effet ici, pas de GI temps réel) et jamais une couleur noire.
+        // Avec None ou une émission noire, la revalidation URP des matériaux retire _EMISSION : la variante
+        // disparaît du build WebGL et rien ne brille (lanternes, fūrin, lueurs pilotées par script).
+        m.EnableKeyword("_EMISSION"); m.SetColor("_EmissionColor", e); m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.RealtimeEmissive;
         EditorUtility.SetDirty(m); return m;
     }
 

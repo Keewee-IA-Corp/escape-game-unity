@@ -370,8 +370,11 @@ public static class BuildPuzzles
         m.SetTexture("_BaseMap", AssetDatabase.LoadAssetAtPath<Texture2D>(tPath));
         m.SetColor("_BaseColor", Color.white); m.SetFloat("_Smoothness", 0.2f);
         m.SetFloat("_AlphaClip", 1f); m.SetFloat("_Cutoff", 0.5f); m.EnableKeyword("_ALPHATEST_ON");
-        m.EnableKeyword("_EMISSION"); m.SetColor("_EmissionColor", Color.black);
-        m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.None;
+        // Émission : RealtimeEmissive (sans effet ici, pas de GI temps réel) et jamais une couleur noire.
+        // Avec None ou une émission noire, la revalidation URP des matériaux retire _EMISSION : la variante
+        // disparaît du build WebGL et rien ne brille (lanternes, fūrin, lueurs pilotées par script).
+        m.EnableKeyword("_EMISSION"); m.SetColor("_EmissionColor", new Color(0.002f, 0.002f, 0.002f));
+        m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.RealtimeEmissive;
         m.renderQueue = (int)RenderQueue.AlphaTest;
         EditorUtility.SetDirty(m);
         return m;
@@ -580,8 +583,12 @@ public static class BuildPuzzles
         var m = AssetDatabase.LoadAssetAtPath<Material>(path);
         if (m == null) { m = new Material(Shader.Find("Universal Render Pipeline/Lit")); AssetDatabase.CreateAsset(m, path); }
         m.SetColor("_BaseColor", baseColor); m.SetFloat("_Smoothness", smooth);
+        // Émission : RealtimeEmissive (sans effet ici, pas de GI temps réel) et jamais une couleur noire.
+        // Avec None ou une émission noire, la revalidation URP des matériaux retire _EMISSION : la variante
+        // disparaît du build WebGL et rien ne brille (lanternes, fūrin, lueurs pilotées par script).
+        if (emission.maxColorComponent < 0.002f) emission = new Color(0.002f, 0.002f, 0.002f);
         m.EnableKeyword("_EMISSION"); m.SetColor("_EmissionColor", emission);
-        m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.None;
+        m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.RealtimeEmissive;
         EditorUtility.SetDirty(m);
         return m;
     }

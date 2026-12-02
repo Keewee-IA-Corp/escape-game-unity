@@ -128,8 +128,9 @@ public static class DressProps
         var t = AssetDatabase.LoadAssetAtPath<Texture2D>(tPath);
         m.SetTexture("_BaseMap", t); m.SetColor("_BaseColor", Color.white); m.SetFloat("_Smoothness", 0.1f);
         // Lueur chaude derrière le papier
+        // (RealtimeEmissive : avec None, la revalidation URP retire _EMISSION et la lueur disparaît du build)
         m.EnableKeyword("_EMISSION"); m.SetTexture("_EmissionMap", t); m.SetColor("_EmissionColor", new Color(0.07f, 0.05f, 0.025f));
-        m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.None;
+        m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.RealtimeEmissive;
         EditorUtility.SetDirty(m);
         return m;
     }
