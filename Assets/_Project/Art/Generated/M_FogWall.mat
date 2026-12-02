@@ -29,12 +29,17 @@ Material:
         m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:
+    - _Density: 0.6
     - _NearFade: 8
-    - _NoiseScale: 14
+    - _NoiseScale: 10
     - _Opacity: 0.95
-    - _SoftDistance: 6
-    - _Speed: 0.012
+    - _Phase: 0
+    - _Seed: 0
+    - _SoftDistance: 2
+    - _Softness: 0.35
+    - _Speed: 0.01
     m_Colors:
-    - _Color: {r: 0.82, g: 0.85, b: 0.88, a: 1}
+    - _Color: {r: 0.5, g: 0.53, b: 0.58, a: 1}
+    - _TopColor: {r: 0.88, g: 0.89, b: 0.92, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

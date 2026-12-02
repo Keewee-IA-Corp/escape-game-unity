@@ -187,13 +187,44 @@ public static class BuildGameplay
         ring.bounds = new Bounds(new Vector3(0, 0.5f, 0), new Vector3(2.2f, 1.2f, 2.2f));
         AssetDatabase.AddObjectToAsset(ring, bank);
 
-        var wall = new GameObject("FogWall");
-        wall.transform.SetParent(fogGo.transform, false);
-        wall.layer = 8;   // exclu de la sonde de réflexion
-        wall.AddComponent<MeshFilter>().sharedMesh = ring;
-        var wr = wall.AddComponent<MeshRenderer>();
-        wr.sharedMaterial = FogMaterial();
-        wr.shadowCastingMode = ShadowCastingMode.Off; wr.receiveShadows = false;
+        // Banc de nuages : 3 anneaux (avant, milieu, arrière) ; FogController règle taille, densité et opacité
+        var fogMat = FogMaterial();
+        var wrs = new Renderer[3];
+        for (int i = 0; i < wrs.Length; i++)
+        {
+            var wall = new GameObject("FogWall_" + i);
+            wall.transform.SetParent(fogGo.transform, false);
+            wall.layer = 8;   // exclu de la sonde de réflexion
+            wall.AddComponent<MeshFilter>().sharedMesh = ring;
+            var wr = wall.AddComponent<MeshRenderer>();
+            wr.sharedMaterial = fogMat;
+            wr.shadowCastingMode = ShadowCastingMode.Off; wr.receiveShadows = false;
+            wrs[i] = wr;
+        }
+
+        // Nappe de brume posée sur l'eau devant le banc (masque la ligne d'horizon au pied des anneaux).
+        // Anneau plat : rayon unitaire 1,5 (au-delà de l'anneau arrière) → 0,64 (bord intérieur effiloché) ;
+        // v = 0 dehors, 1 dedans (le shader le traite comme une hauteur : dense au « pied », découpé au « sommet »).
+        var sv = new List<Vector3>(); var suv = new List<Vector2>(); var st = new List<int>();
+        for (int i = 0; i <= N; i++)
+        {
+            float a = i / (float)N * Mathf.PI * 2f;
+            var p = new Vector3(Mathf.Cos(a), 0, Mathf.Sin(a));
+            sv.Add(p * 1.5f); sv.Add(p * 0.64f);
+            suv.Add(new Vector2(i / (float)N, 0)); suv.Add(new Vector2(i / (float)N, 1));
+        }
+        for (int i = 0; i < N; i++) { int a = i * 2; st.AddRange(new[] { a, a + 1, a + 2, a + 2, a + 1, a + 3 }); }
+        var skirtMesh = new Mesh { name = "FogSkirt" };
+        skirtMesh.SetVertices(sv); skirtMesh.SetUVs(0, suv); skirtMesh.SetTriangles(st, 0); skirtMesh.RecalculateNormals();
+        skirtMesh.bounds = new Bounds(Vector3.zero, new Vector3(2.2f, 0.2f, 2.2f));
+        AssetDatabase.AddObjectToAsset(skirtMesh, bank);
+        var skirt = new GameObject("FogSkirt");
+        skirt.transform.SetParent(fogGo.transform, false);
+        skirt.layer = 8;
+        skirt.AddComponent<MeshFilter>().sharedMesh = skirtMesh;
+        var sr = skirt.AddComponent<MeshRenderer>();
+        sr.sharedMaterial = fogMat;
+        sr.shadowCastingMode = ShadowCastingMode.Off; sr.receiveShadows = false;
 
         // Volume « vision troublée » : poids piloté par FogController
         string vp = Gen + "/Fog_Volume.asset";
@@ -210,7 +241,9 @@ public static class BuildGameplay
 
         var fc = fogGo.AddComponent<FogController>();
         var so = new SerializedObject(fc);
-        so.FindProperty("wall").objectReferenceValue = wr;
+        var wp = so.FindProperty("walls"); wp.arraySize = wrs.Length;
+        for (int i = 0; i < wrs.Length; i++) wp.GetArrayElementAtIndex(i).objectReferenceValue = wrs[i];
+        so.FindProperty("skirt").objectReferenceValue = sr;
         so.FindProperty("fogVolume").objectReferenceValue = vol;
         void SetArr(string prop, params string[] paths)
         {
@@ -262,6 +295,10 @@ public static class BuildGameplay
         if (m == null) { m = new Material(Shader.Find("KiriNoShima/FogWall")); AssetDatabase.CreateAsset(m, mPath); }
         m.shader = Shader.Find("KiriNoShima/FogWall");
         m.SetTexture("_NoiseTex", AssetDatabase.LoadAssetAtPath<Texture2D>(tPath));
+        // Nuages gris : pied et creux gris ardoise, bosses claires
+        m.SetColor("_Color", new Color(0.5f, 0.53f, 0.58f));
+        m.SetColor("_TopColor", new Color(0.88f, 0.89f, 0.92f));
+        m.SetFloat("_NoiseScale", 10f); m.SetFloat("_Speed", 0.01f); m.SetFloat("_Softness", 0.35f); m.SetFloat("_SoftDistance", 2f);
         EditorUtility.SetDirty(m);
         return m;
     }

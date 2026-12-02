@@ -9,9 +9,12 @@ namespace KiriNoShima.World
     /// <summary>
     /// Le Kiri, brouillard de l'oubli.
     /// - Un mur de brume en anneau elliptique entoure l'île, à <see cref="Margin"/> mètres au-delà du rivage.
-    /// - Il avance lentement (la marge diminue), et chaque rune éveillée le repousse nettement.
-    /// - Paliers (nombre de runes) : le brouillard s'éclaircit et révèle le paysage dans l'ordre
-    ///   falaises → forêt → montagne, puis se dissipe.
+    /// - Banc de nuages gris : plusieurs anneaux concentriques (avant translucide, arrière opaque) ;
+    ///   tant que l'île n'est pas libérée, on ne voit rien du décor au-delà.
+    /// - Il avance lentement (la marge diminue), et chaque rune éveillée le repousse : le mur recule
+    ///   en quelques secondes en se brassant (animation de recul).
+    /// - Paliers (nombre de runes) : le paysage lointain est activé derrière le banc
+    ///   (falaises → forêt → montagne) et apparaît quand le brouillard se dissipe.
     /// - Si le joueur y pénètre : vision troublée, puis retour en douceur au dernier point sûr. Pas de game over.
     /// </summary>
     public class FogController : MonoBehaviour
@@ -29,9 +32,24 @@ namespace KiriNoShima.World
         [SerializeField] private float maxMargin = 120f;
 
         [Header("Mur de brume")]
-        [SerializeField] private Renderer wall;
-        [SerializeField] private float wallHeight = 45f;
-        [SerializeField] private float[] wallOpacityByStage = { 0.97f, 0.8f, 0.6f, 0.38f, 0f };
+        [Tooltip("Anneaux du banc, de l'avant vers l'arrière.")]
+        [SerializeField] private Renderer[] walls;
+        [Tooltip("Recul de chaque anneau derrière le front (m).")]
+        [SerializeField] private float[] wallOffsets = { 0f, 9f, 20f };
+        [Tooltip("Hauteur de chaque anneau (m) : l'arrière, plus haut, masque l'horizon.")]
+        [SerializeField] private float[] wallHeights = { 32f, 48f, 75f };
+        [Tooltip("Densité des nuages de chaque anneau (avant effiloché, arrière plein).")]
+        [SerializeField] private float[] wallDensity = { 0.42f, 0.6f, 0.9f };
+        [SerializeField] private float[] wallOpacityByStage = { 1f, 1f, 1f, 1f, 0f };
+        [Tooltip("Nappe de brume posée sur l'eau devant le banc.")]
+        [SerializeField] private Renderer skirt;
+        [SerializeField] private float skirtHeight = 0.35f;
+        [SerializeField] private float skirtDensity = 0.72f;
+
+        [Header("Recul à l'éveil d'une rune")]
+        [SerializeField] private float retreatDuration = 5f;
+        [Tooltip("Brassage maximal des nuages pendant le recul (multiplie la vitesse).")]
+        [SerializeField] private float retreatSwirl = 6f;
 
         [Header("Brouillard global (distance de fin, m) par palier")]
         [SerializeField] private float[] fogEndByStage = { 95f, 480f, 760f, 1300f, 1700f };
@@ -55,8 +73,20 @@ namespace KiriNoShima.World
         private float fogEnd, fogEndTarget, opacity, opacityTarget;
         private float immersion, inFogTime, safeTimer;
         private bool rescuing;
-        private Material wallMat;
+        private Material[] wallMats;
+        private Material skirtMat;
+        private float visualMargin, retreatFrom, retreatT = 1f;
         private static readonly int OpacityId = Shader.PropertyToID("_Opacity");
+        private static readonly int PhaseId = Shader.PropertyToID("_Phase");
+        private static readonly int SpeedId = Shader.PropertyToID("_Speed");
+        private float phase;
+        private static readonly int DensityId = Shader.PropertyToID("_Density");
+        private static readonly int SeedId = Shader.PropertyToID("_Seed");
+
+        /// <summary>Marge affichée (le mur suit <see cref="Margin"/> avec l'animation de recul).</summary>
+        public float VisualMargin => visualMargin;
+        /// <summary>Vrai pendant l'animation de recul après l'éveil d'une rune.</summary>
+        public bool Retreating => retreatT < 1f;
 
         private void Start()
         {
@@ -64,7 +94,19 @@ namespace KiriNoShima.World
             var gm = GameManager.Instance;
             Stage = gm != null ? gm.State.SolvedCount : 0;
             Margin = gm != null && gm.State.fogMargin >= 0f ? gm.State.fogMargin : startMargin;
-            if (wall != null) wallMat = wall.material;
+            visualMargin = Margin;
+            // Ordre de dessin (file de rendu, pas sortingOrder qui passerait avant l'eau) :
+            // eau 2990 → anneau arrière 2991 → milieu 2992 → nappe 2993 → avant 2994 → lueurs et textes 3000
+            if (skirt != null) { skirtMat = skirt.material; skirtMat.SetFloat(DensityId, skirtDensity); skirtMat.SetFloat(SeedId, 11f); skirtMat.renderQueue = 2993; }
+            wallMats = new Material[walls != null ? walls.Length : 0];
+            for (int i = 0; i < wallMats.Length; i++)
+            {
+                if (walls[i] == null) continue;
+                wallMats[i] = walls[i].material;
+                wallMats[i].SetFloat(SeedId, i * 3.7f);
+                wallMats[i].SetFloat(DensityId, wallDensity[Mathf.Min(i, wallDensity.Length - 1)]);
+                wallMats[i].renderQueue = i == 0 ? 2994 : 2993 - i;
+            }
             fogEnd = fogEndTarget = fogEndByStage[Stage];
             opacity = opacityTarget = wallOpacityByStage[Stage];
             ApplyReveal(instant: true);
@@ -89,6 +131,8 @@ namespace KiriNoShima.World
 
         private void OnRuneSolved(RuneSolvedEvent e)
         {
+            retreatFrom = visualMargin;
+            retreatT = 0f;
             Margin = Mathf.Min(maxMargin, Margin + pushPerRune);
             SetStage(e.SolvedCount);
         }
@@ -127,13 +171,41 @@ namespace KiriNoShima.World
             fogEnd = Mathf.MoveTowards(fogEnd, fogEndTarget, Mathf.Max(60f, Mathf.Abs(fogEndTarget - fogEnd)) * dt * 0.35f);
             opacity = Mathf.MoveTowards(opacity, opacityTarget, dt * 0.25f);
 
-            // Mur de brume : anneau elliptique à la marge courante
-            if (wall != null)
+            // Recul animé (éveil d'une rune) : le mur rejoint la nouvelle marge en se brassant
+            float swirl = 1f;
+            if (retreatT < 1f)
             {
-                wall.transform.position = new Vector3(islandCenter.x, -2f, islandCenter.y);
-                wall.transform.localScale = new Vector3(islandSemiAxes.x + Margin, wallHeight, islandSemiAxes.y + Margin);
-                wall.enabled = opacity > 0.005f;
-                if (wallMat != null) wallMat.SetFloat(OpacityId, opacity);
+                retreatT = Mathf.Min(1f, retreatT + dt / retreatDuration);
+                float k = Mathf.SmoothStep(0f, 1f, retreatT);
+                visualMargin = Mathf.Lerp(retreatFrom, Margin, k);
+                swirl = 1f + (retreatSwirl - 1f) * Mathf.Sin(retreatT * Mathf.PI);
+            }
+            else visualMargin = Margin;
+            if (wallMats.Length > 0 && wallMats[0] != null) phase += dt * wallMats[0].GetFloat(SpeedId) * (swirl - 1f);
+
+            // Banc de nuages : anneaux elliptiques derrière le front
+            for (int i = 0; i < wallMats.Length; i++)
+            {
+                var w = walls[i]; if (w == null) continue;
+                float off = wallOffsets[Mathf.Min(i, wallOffsets.Length - 1)];
+                float m = visualMargin + off;
+                // Hauteur proportionnelle à la distance : le banc garde la même hauteur apparente en reculant
+                // (sinon le relief lointain dépasserait au-dessus)
+                float grow = (islandSemiAxes.x + m) / (islandSemiAxes.x + startMargin + off);
+                w.transform.position = new Vector3(islandCenter.x, -2f, islandCenter.y);
+                w.transform.localScale = new Vector3(islandSemiAxes.x + m, wallHeights[Mathf.Min(i, wallHeights.Length - 1)] * Mathf.Max(1f, grow), islandSemiAxes.y + m);
+                w.enabled = opacity > 0.005f;
+                wallMats[i].SetFloat(OpacityId, opacity);
+                wallMats[i].SetFloat(PhaseId, phase);
+            }
+
+            if (skirt != null)
+            {
+                skirt.transform.position = new Vector3(islandCenter.x, skirtHeight, islandCenter.y);
+                skirt.transform.localScale = new Vector3(islandSemiAxes.x + visualMargin, 1f, islandSemiAxes.y + visualMargin);
+                skirt.enabled = opacity > 0.005f;
+                skirtMat.SetFloat(OpacityId, opacity);
+                skirtMat.SetFloat(PhaseId, phase);
             }
 
             UpdatePlayer(dt);
@@ -148,7 +220,7 @@ namespace KiriNoShima.World
         /// <summary>Distance elliptique normalisée au mur (1 = sur le mur).</summary>
         public float NormalizedDistance(Vector3 p)
         {
-            float a = islandSemiAxes.x + Margin, b = islandSemiAxes.y + Margin;
+            float a = islandSemiAxes.x + visualMargin, b = islandSemiAxes.y + visualMargin;
             float x = (p.x - islandCenter.x) / a, z = (p.z - islandCenter.y) / b;
             return Mathf.Sqrt(x * x + z * z);
         }
@@ -217,6 +289,6 @@ namespace KiriNoShima.World
         // ---------------------------------------------------------------- débogage
 
         /// <summary>Modifie la marge (débogage : tester l'avancée).</summary>
-        public void DebugAddMargin(float meters) => Margin = Mathf.Clamp(Margin + meters, minMargin, maxMargin);
+        public void DebugAddMargin(float meters) { Margin = Mathf.Clamp(Margin + meters, minMargin, maxMargin); visualMargin = Margin; retreatT = 1f; }
     }
 }
