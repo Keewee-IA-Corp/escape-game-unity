@@ -12,6 +12,7 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 - Menu de débogage (F1) : plus accessible en ligne par `?debug` (éditeur et builds de développement seulement).
 - Un indice demandé passe devant les autres répliques de Sora.
 - Sonde tactile plus robuste (attente du chargement).
+- `PerformanceTuner` plus prudent : mesure ignorée en pause, quand la fenêtre n'a pas le focus ou après une image de plus de 0,25 s (onglet caché, chargement) ; il faut deux mesures lentes d'affilée pour baisser la qualité.
 
 ### Phase 9 — Audio (2026-12-02)
 - **Musique générative** (`MusicDirector`) : nappe tenue et phrases de koto improvisées sur la gamme « in » (ré, mi♭, sol, la, si♭) ; plus dense à chaque rune ; passage à la gamme « yo », lumineuse, quand l'île est libérée et dans la scène de fin ; arpège à l'éveil d'une rune, deux notes frottées en cas d'erreur ; silence dans le Kiri.

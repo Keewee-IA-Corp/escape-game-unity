@@ -24,6 +24,8 @@ namespace KiriNoShima.Core
         private float timer, warmup = 6f;
         private int frames;
         private int step;
+        private int badWindows;
+        private bool hitch;
 
         public static string Status { get; private set; } = "";
 
@@ -54,12 +56,19 @@ namespace KiriNoShima.Core
         {
             if (asset == null) return;
             if (warmup > 0f) { warmup -= Time.unscaledDeltaTime; return; }   // chargement, calcul des sons
-            if (GamePause.IsPaused) return;
+            if (GamePause.IsPaused || !Application.isFocused) { frames = 0; timer = 0f; return; }
+            // Onglet caché, changement de fenêtre, chargement : le navigateur suspend le jeu.
+            // Une image très longue invalide la mesure (sinon la qualité baisserait sans raison).
+            if (Time.unscaledDeltaTime > 0.25f) hitch = true;
             frames++; timer += Time.unscaledDeltaTime;
             if (timer < window) return;
             float fps = frames / timer;
-            frames = 0; timer = 0f;
-            if (fps >= targetFps) return;
+            bool valid = !hitch;
+            frames = 0; timer = 0f; hitch = false;
+            if (!valid) return;
+            if (fps >= targetFps) { badWindows = 0; return; }
+            if (++badWindows < 2) return;   // deux mesures lentes d'affilée avant de baisser
+            badWindows = 0;
 
             if (asset.renderScale > minRenderScale + 0.01f) asset.renderScale = Mathf.Max(minRenderScale, asset.renderScale - 0.1f);
             else if (asset.shadowDistance > 20f) asset.shadowDistance = Mathf.Max(20f, asset.shadowDistance * 0.6f);

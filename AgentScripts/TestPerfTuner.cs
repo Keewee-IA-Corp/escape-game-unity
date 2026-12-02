@@ -8,5 +8,5 @@ string before = $"{a.name} échelle {a.renderScale:F2} ombres {a.shadowDistance:
 typeof(PerformanceTuner).GetField("targetFps", BindingFlags.NonPublic | BindingFlags.Instance).SetValue(t, 1000f);
 typeof(PerformanceTuner).GetField("warmup", BindingFlags.NonPublic | BindingFlags.Instance).SetValue(t, 0f);
 typeof(PerformanceTuner).GetField("window", BindingFlags.NonPublic | BindingFlags.Instance).SetValue(t, 0.5f);
-float e = Time.realtimeSinceStartup + 4.5f; while (Time.realtimeSinceStartup < e) await System.Threading.Tasks.Task.Delay(50);
+float e = Time.realtimeSinceStartup + 7f; while (Time.realtimeSinceStartup < e) await System.Threading.Tasks.Task.Delay(50);
 return $"avant : {before}\naprès : {PerformanceTuner.Status}";
