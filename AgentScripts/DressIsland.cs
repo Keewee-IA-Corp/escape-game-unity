@@ -1,7 +1,8 @@
 // Phase 4 — « Habillage » semi-réaliste de l'île (régénérable). À lancer APRÈS BuildIsland, AVANT BuildPlayer :
 //   unity command script run --file AgentScripts/DressIsland.cs --entry DressIsland.All --timeout 600
 // - Terrain Unity (hauteurs relevées sur le maillage du blockout) peint par pente / altitude ;
-// - rochers du rivage remplacés par les modèles « rock_moss_set » (Poly Haven, CC0) ;
+// - rochers du rivage, rochers semés et galets : modèles stylisés Holotna (Rock01, Rock02, Pebbles01) ;
+// - sols du terrain : textures Ground01/02/03 du package Holotna ; herbe et lupins en détails de terrain ;
 // - UV à l'échelle réelle (1 répétition = TileM mètres) sur toutes les primitives et maillages générés ;
 // - matériaux PBR (planches de cèdre, tuiles grises, pierre moussue…) ;
 // - végétation basse Holotna (buissons, herbe, fleurs) ; ciel HDRI ; soleil doré et ombres ; post-traitement ; éclairage d'ambiance.
@@ -71,6 +72,17 @@ public static class DressIsland
         var size = new Vector3(100f, 14f, 72f);
         var origin = new Vector3(-50f, -3.5f, -36f);
 
+        // Couches : herbe, sous-bois, roche, sable. Les trois premières sont les sols stylisés du package Holotna
+        // (Ground01 herbe, Ground03 terre olive, Ground02 roche grise), accordés à l'herbe et aux rochers du package.
+        var layers = new[]
+        {
+            HLayer("Ground01", 6f, new Vector4(1.45f, 1.45f, 1.15f, 1f)),   // vert plus vif (référence References/herbes.png)
+            HLayer("Ground03", 5f, new Vector4(1.15f, 1.1f, 1f, 1f)),
+            HLayer("Ground02", 7f, new Vector4(1.05f, 1.02f, 1f, 1f)),
+            Layer("coast_sand_01", 4f)
+        };
+        // (Couches créées AVANT le TerrainData : un CreateAsset ultérieur rechargeait le TerrainData depuis le disque,
+        //  vide — terrain plat de 256 × 1 × 256.)
         // L'asset est créé AVANT de peindre : les textures de mélange (splat) deviennent alors des sous-assets
         // et sont sauvegardées avec lui (sinon la peinture est perdue au rechargement de la scène).
         string tdPath = GenDir + "/Island_TerrainData.asset";
@@ -92,11 +104,6 @@ public static class DressIsland
             }
         td.SetHeights(0, 0, heights);
 
-        // Couches : herbe, sous-bois, roche moussue, sable
-        var layers = new[]
-        {
-            AcgLayer("Grass004", 2.2f), Layer("forest_ground_04", 3f), Layer("mossy_rock", 4f), Layer("coast_sand_01", 4f)
-        };
         td.terrainLayers = layers;
         td.alphamapResolution = 256;
         int ar = td.alphamapResolution;
@@ -151,6 +158,21 @@ public static class DressIsland
         return t;
     }
 
+    /// <summary>Couche de terrain à partir d'une texture de sol du package Holotna (couleur seule, sans normale).</summary>
+    static TerrainLayer HLayer(string id, float tile, Vector4 remap)
+    {
+        string path = GenDir + "/TL_H_" + id + ".terrainlayer";
+        var l = AssetDatabase.LoadAssetAtPath<TerrainLayer>(path);
+        if (l == null) { l = new TerrainLayer(); AssetDatabase.CreateAsset(l, path); }
+        l.diffuseTexture = AssetDatabase.LoadAssetAtPath<Texture2D>($"{KiriNoShima.EditorTools.HolotnaVegetation.Root}/Misc/{id}.png");
+        l.normalMapTexture = null; l.maskMapTexture = null;
+        l.tileSize = new Vector2(tile, tile);
+        l.smoothness = 0.05f; l.metallic = 0f;
+        l.diffuseRemapMin = Vector4.zero; l.diffuseRemapMax = remap;
+        EditorUtility.SetDirty(l);
+        return l;
+    }
+
     /// <summary>Couche de terrain à partir d'un matériau ambientCG (CC0).</summary>
     static TerrainLayer AcgLayer(string id, float tile)
     {
@@ -193,33 +215,25 @@ public static class DressIsland
     }
 
     // =====================================================================
-    // Rochers : modèles moussus à la place des sphères (la collision sphérique est conservée)
+    // Rochers : modèles stylisés Holotna (Rock01, Rock02) à la place des sphères (la collision sphérique est conservée)
     // =====================================================================
     static void Rocks(Transform root)
     {
+        var mats = new[] { "Rock01A", "Rock01B", "Rock01C" }
+            .Select(n => KiriNoShima.EditorTools.HolotnaVegetation.Mat("M_H_" + n, n)).ToArray();
         var pieces = new List<(Mesh mesh, Quaternion rot, Material mat)>();
-        foreach (var id in new[] { "rock_moss_set_01", "rock_moss_set_02" })
+        foreach (var id in new[] { "Rock01", "Rock02" })
         {
-            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>($"{PH}/{id}/{id}_1k.fbx");
-            var mat = AssetDatabase.LoadAssetAtPath<Material>($"{PHMat}/M_{id}.mat");
-            foreach (var mf in prefab.GetComponentsInChildren<MeshFilter>())
-                pieces.Add((mf.sharedMesh, mf.transform.rotation, mat));
-        }
-        // Rochers moussus un peu éclaircis (ils paraissaient presque noirs à contre-jour)
-        foreach (var id in new[] { "rock_moss_set_01", "rock_moss_set_02" })
-        {
-            var rm = AssetDatabase.LoadAssetAtPath<Material>($"{PHMat}/M_{id}.mat");
-            rm.SetColor("_BaseColor", new Color(1.0f, 1.18f, 1.02f)); EditorUtility.SetDirty(rm);
+            var mf = KiriNoShima.EditorTools.HolotnaVegetation.Prefab(id).GetComponentsInChildren<MeshFilter>().First(f => f.name.EndsWith("_LOD0"));
+            foreach (var m in mats) pieces.Add((mf.sharedMesh, mf.transform.rotation, m));
         }
         var rocks = root.Find("Rocks");
         foreach (Transform s in rocks.Cast<Transform>().ToList())
         {
             var mr = s.GetComponent<MeshRenderer>(); if (mr == null) continue;
             var p = pieces[rng.Next(pieces.Count)];
-            // Niveau de détail réduit : LOD2 pour l'anneau principal, LOD3 pour les rochers à moitié immergés
-            p.mesh = LodMesh(p.mesh, s.position.y < 0.6f ? 3 : 2);
-            // Taille visée = taille de la sphère du blockout, un peu plus grande (les rochers réels sont moins pleins)
-            Vector3 target = s.localScale * 1.15f;
+            // Taille visée = taille de la sphère du blockout, un peu plus grande (les rochers sont moins pleins)
+            Vector3 target = s.localScale * 0.95f;
             var go = new GameObject("RockModel");
             go.transform.SetParent(rocks, false);           // frère de la sphère : pas d'échelle non uniforme héritée
             var yaw = Quaternion.Euler(0f, (float)rng.NextDouble() * 360f, 0f);
@@ -362,77 +376,168 @@ public static class DressIsland
     }
 
     // =====================================================================
-    // Végétation basse Holotna (Asset Store) : petits buissons, touffes d'herbe, fleurs
+    // Végétation basse Holotna (Asset Store) : petits buissons, rochers et galets semés,
+    // herbe dense et lupins en « détails » de terrain (instanciés : des milliers d'exemplaires, peu d'appels de dessin).
+    // Référence visée : References/herbes.png.
     // =====================================================================
     static void Vegetation(Transform dressing, Terrain terrain)
     {
         var parent = new GameObject("Vegetation").transform;
         parent.SetParent(dressing, false);
         var bush = KiriNoShima.EditorTools.HolotnaVegetation.Mat("M_H_BushSmall", "Bush01", KiriNoShima.EditorTools.HolotnaVegetation.TuneBush);
-        var grass = new[] { "Grass01A", "Grass01B", "Grass01C" }
-            .Select(n => (n, KiriNoShima.EditorTools.HolotnaVegetation.Mat("M_H_" + n, n, KiriNoShima.EditorTools.HolotnaVegetation.TuneGrass))).ToArray();
-        var flowers = new[] { "Flower01A", "Flower01B" }
-            .Select(n => (n, KiriNoShima.EditorTools.HolotnaVegetation.Mat("M_H_" + n, n, KiriNoShima.EditorTools.HolotnaVegetation.TuneGrass))).ToArray();
 
-        var blockers = new List<Vector3>();
-        foreach (var n in new[] { "Island_Blockout/House", "Island_Blockout/Runes", "Island_Blockout/Lanterns", "Island_Blockout/Torii", "Island_Blockout/Path", "Markers" })
-            foreach (Transform t in GameObject.Find(n).GetComponentsInChildren<Transform>()) blockers.Add(t.position);
+        // Zones à garder libres (position, rayon)
+        var blockers = new List<(Vector3 p, float r)>();
+        foreach (var n in new[] { "Island_Blockout/House", "Island_Blockout/Runes", "Island_Blockout/Lanterns", "Island_Blockout/Torii", "Markers" })
+            foreach (Transform t in GameObject.Find(n).GetComponentsInChildren<Transform>()) blockers.Add((t.position, 1.1f));
+        var pathStones = GameObject.Find("Island_Blockout/Path").GetComponentsInChildren<Transform>().Skip(1).Select(t => t.position).ToList();
+        foreach (var p in pathStones) blockers.Add((p, 0.75f));
+        foreach (Transform t in GameObject.Find("Island_Blockout/Trees").GetComponentsInChildren<Transform>()) if (t.name == "Trunk") blockers.Add((t.position, 0.8f));
+        // Pontons et couloir de montée ponton ouest → île : jamais de rocher (bloquait TestRamp)
+        foreach (Transform t in GameObject.Find("Island_Blockout/Docks").GetComponentsInChildren<Transform>()) blockers.Add((t.position, 2.2f));
+        var spawn = GameObject.Find("Markers/PlayerSpawn").transform.position;
+        for (float x = spawn.x; x < -11f; x += 1f) blockers.Add((new Vector3(x, 0, spawn.z), 2.4f));
         var house = GameObject.Find("Island_Blockout/House/Walls").transform.position;
-
-        bool Spot(float clearance, float minH, out Vector3 p)
-        {
-            float x = (float)(rng.NextDouble() * 64 - 32), z = (float)(rng.NextDouble() * 44 - 22);
-            float h = terrain.SampleHeight(new Vector3(x, 0, z)) + terrain.transform.position.y;
-            p = new Vector3(x, h, z);
-            if (h < minH) return false;                                   // pas dans l'eau ni sur la grève
-            if (Mathf.Abs(x - house.x) < 7.5f && Mathf.Abs(z - house.z) < 6.5f) return false;
-            return !blockers.Any(b => (new Vector2(b.x - x, b.z - z)).sqrMagnitude < clearance * clearance);
-        }
+        bool InHouse(float x, float z, float margin) => Mathf.Abs(x - house.x) < 6.5f + margin && Mathf.Abs(z - house.z) < 5.5f + margin;
+        bool Blocked(float x, float z, float extra) => blockers.Any(b => (new Vector2(b.p.x - x, b.p.z - z)).sqrMagnitude < (b.r + extra) * (b.r + extra));
+        float Ground(float x, float z) => terrain.SampleHeight(new Vector3(x, 0, z)) + terrain.transform.position.y;
         float Yaw() => (float)rng.NextDouble() * 360f;
         float Rn(float a, float b) => a + (float)rng.NextDouble() * (b - a);
 
-        // Petits buissons (sans ombre portée : appels de dessin), espacés comme les anciens buissons et fougères
+        bool Spot(float clearance, float minH, out Vector3 p)
+        {
+            float x = Rn(-32f, 32f), z = Rn(-22f, 22f);
+            p = new Vector3(x, Ground(x, z), z);
+            if (p.y < minH || InHouse(x, z, 1f)) return false;
+            return !Blocked(x, z, clearance);
+        }
+
+        // Petits buissons (sans ombre portée : appels de dessin)
         int bushes = 0;
         for (int tries = 0; bushes < 18 && tries < 4000; tries++)
         {
-            if (!Spot(2.2f, 1.0f, out var p)) continue;
+            if (!Spot(1.2f, 1.0f, out var p)) continue;
             float s = Rn(0.45f, 0.8f);
             KiriNoShima.EditorTools.HolotnaVegetation.Place("Bush01", parent, "Shrub", p + Vector3.down * 0.08f, Yaw(),
                 new Vector3(s, s * Rn(0.8f, 1.1f), s), new Dictionary<string, Material> { { "Bush01", bush } }, castShadows: false);
-            blockers.Add(p); bushes++;
+            blockers.Add((p, 0.9f)); bushes++;
         }
-        // Touffes d'herbe en petits groupes (sans ombre, LOD raccourcis)
-        int tufts = 0;
-        for (int tries = 0; tufts < 170 && tries < 6000; tries++)
+
+        // Rochers semés sur l'île (collision convexe pour les gros) et taches de galets
+        var rockMats = new[] { "Rock01A", "Rock01B", "Rock01C" }.Select(n => KiriNoShima.EditorTools.HolotnaVegetation.Mat("M_H_" + n, n)).ToArray();
+        int rocks = 0;
+        for (int tries = 0; rocks < 24 && tries < 4000; tries++)
         {
-            if (!Spot(1.3f, 1.05f, out var c)) continue;
-            int n = rng.Next(2, 5);
-            for (int k = 0; k < n && tufts < 170; k++)
+            if (!Spot(1.6f, 1.05f, out var p)) continue;
+            string id = rng.NextDouble() < 0.5 ? "Rock01" : "Rock02";
+            var m = rockMats[rng.Next(rockMats.Length)];
+            float s = Rn(0.22f, 0.5f);                                   // Rock01 ≈ 4,6 m de large au LOD0 → 1 à 2,3 m
+            var go = KiriNoShima.EditorTools.HolotnaVegetation.Place(id, parent, "Rock", p + Vector3.down * s * 0.35f, Yaw(),
+                new Vector3(s, s * Rn(0.6f, 1.0f), s), new Dictionary<string, Material> { { "Rock01A", m }, { "Rock01B", m }, { "Rock01C", m } }, castShadows: s > 0.32f);
+            if (s > 0.32f)
             {
-                var q = c + new Vector3(Rn(-0.9f, 0.9f), 0, Rn(-0.9f, 0.9f));
-                q.y = terrain.SampleHeight(q) + terrain.transform.position.y - 0.04f;
-                var (name, mat) = grass[rng.Next(grass.Length)];
-                float s = Rn(0.8f, 1.3f);
-                var go = KiriNoShima.EditorTools.HolotnaVegetation.Place(name, parent, "Grass", q, Yaw(), new Vector3(s, s * Rn(0.8f, 1.2f), s),
-                    new Dictionary<string, Material> { { name, mat } }, castShadows: false);
-                KiriNoShima.EditorTools.HolotnaVegetation.ScaleLods(go, 3f);
-                tufts++;
+                var lod0 = go.GetComponentsInChildren<MeshFilter>().First(f => f.name.EndsWith("_LOD0"));
+                var mc = lod0.gameObject.AddComponent<MeshCollider>(); mc.sharedMesh = lod0.sharedMesh; mc.convex = true;
             }
+            blockers.Add((p, s * 2.4f)); rocks++;
         }
-        // Fleurs sauvages, par petites taches
-        int patches = 0;
-        for (int tries = 0; patches < 26 && tries < 4000; tries++)
+        int pebbles = 0;
+        for (int tries = 0; pebbles < 30 && tries < 4000; tries++)
         {
-            if (!Spot(1.6f, 1.1f, out var p)) continue;
-            var (name, mat) = flowers[rng.Next(flowers.Length)];
-            string prefab = name.Replace("Flower01", "Flowers01");
-            float s = Rn(0.9f, 1.4f);
-            var go = KiriNoShima.EditorTools.HolotnaVegetation.Place(prefab, parent, "Flowers", p + Vector3.down * 0.03f, Yaw(), Vector3.one * s,
-                new Dictionary<string, Material> { { name, mat } }, castShadows: false);
-            KiriNoShima.EditorTools.HolotnaVegetation.ScaleLods(go, 3f);
-            patches++;
+            Vector3 p;
+            // La moitié le long du chemin, le reste au hasard
+            if (pebbles % 2 == 0)
+            {
+                var c = pathStones[rng.Next(pathStones.Count)];
+                var off = Quaternion.Euler(0, Yaw(), 0) * Vector3.forward * Rn(0.9f, 1.6f);
+                p = new Vector3(c.x + off.x, 0, c.z + off.z); p.y = Ground(p.x, p.z);
+                if (Blocked(p.x, p.z, 0f) || InHouse(p.x, p.z, 0.5f)) continue;
+            }
+            else if (!Spot(0.4f, 0.95f, out p)) continue;
+            var m = rockMats[rng.Next(rockMats.Length)];
+            float s = Rn(0.5f, 0.9f);
+            KiriNoShima.EditorTools.HolotnaVegetation.Place("Pebbles01", parent, "Pebbles", p + Vector3.down * 0.03f, Yaw(), Vector3.one * s,
+                new Dictionary<string, Material> { { "Rock01A", m }, { "Rock01B", m }, { "Rock01C", m } }, castShadows: false);
+            pebbles++;
         }
-        Debug.Log($"[DressIsland] végétation Holotna : {bushes} buissons, {tufts} touffes d'herbe, {patches} taches de fleurs");
+
+        int details = GrassDetails(terrain, (x, z) => InHouse(x, z, 0.3f) || Blocked(x, z, 0f));
+        Debug.Log($"[DressIsland] végétation Holotna : {bushes} buissons, {rocks} rochers, {pebbles} galets, {details} détails d'herbe et de fleurs");
+    }
+
+    /// <summary>
+    /// Herbe et lupins en détails de terrain instanciés (maillages Holotna, Shader Graph de vent par instance).
+    /// Mode « nombre d'instances » : chaque case (≈ 0,8 × 0,6 m) reçoit 0 à quelques touffes.
+    /// </summary>
+    static int GrassDetails(Terrain terrain, System.Func<float, float, bool> excluded)
+    {
+        const string Dir = KiriNoShima.EditorTools.HolotnaVegetation.MatDir + "/Details";
+        if (!AssetDatabase.IsValidFolder(Dir)) AssetDatabase.CreateFolder(KiriNoShima.EditorTools.HolotnaVegetation.MatDir, "Details");
+        GameObject Proto(string name, string prefab, Material mat)
+        {
+            var mesh = KiriNoShima.EditorTools.HolotnaVegetation.Prefab(prefab).GetComponentsInChildren<MeshFilter>().First(f => f.name.EndsWith("_LOD0")).sharedMesh;
+            var go = new GameObject(name);
+            go.AddComponent<MeshFilter>().sharedMesh = mesh;
+            var r = go.AddComponent<MeshRenderer>(); r.sharedMaterial = mat;
+            r.shadowCastingMode = ShadowCastingMode.Off;
+            var asset = PrefabUtility.SaveAsPrefabAsset(go, $"{Dir}/{name}.prefab");
+            Object.DestroyImmediate(go);
+            return asset;
+        }
+        Material M(string n, System.Action<Material> tune) => KiriNoShima.EditorTools.HolotnaVegetation.Mat("M_H_" + n, n, tune);
+        var protos = new[]
+        {
+            (Proto("D_GrassA", "Grass01A", M("Grass01A", KiriNoShima.EditorTools.HolotnaVegetation.TuneGrass)), 0.9f, 1.35f, 0.9f, 1.6f),
+            (Proto("D_GrassB", "Grass01B", M("Grass01B", KiriNoShima.EditorTools.HolotnaVegetation.TuneGrass)), 0.9f, 1.35f, 0.9f, 1.6f),
+            (Proto("D_GrassC", "Grass01C", M("Grass01C", KiriNoShima.EditorTools.HolotnaVegetation.TuneGrass)), 0.9f, 1.35f, 0.9f, 1.6f),
+            (Proto("D_LupinBlue", "Flower01A", M("Flower01A", KiriNoShima.EditorTools.HolotnaVegetation.TuneFlower)), 1.3f, 1.8f, 1.3f, 2.1f),
+            (Proto("D_LupinPurple", "Flower01B", M("Flower01B", KiriNoShima.EditorTools.HolotnaVegetation.TuneFlower)), 1.3f, 1.8f, 1.3f, 2.1f),
+        };
+        var td = terrain.terrainData;
+        td.detailPrototypes = protos.Select(p => new DetailPrototype
+        {
+            prototype = p.Item1, usePrototypeMesh = true, useInstancing = true, renderMode = DetailRenderMode.VertexLit,
+            minWidth = p.Item2, maxWidth = p.Item3, minHeight = p.Item4, maxHeight = p.Item5,
+            noiseSpread = 0.3f, alignToGround = 0.4f, positionJitter = 1f, useDensityScaling = true,
+        }).ToArray();
+        const int res = 128;
+        td.SetDetailResolution(res, 16);
+        td.SetDetailScatterMode(DetailScatterMode.InstanceCountMode);
+
+        int ar = td.alphamapResolution;
+        var alpha = td.GetAlphamaps(0, 0, ar, ar);
+        var origin = terrain.transform.position; var size = td.size;
+        var maps = Enumerable.Range(0, protos.Length).Select(_ => new int[res, res]).ToArray();
+        int total = 0;
+        for (int j = 0; j < res; j++)
+            for (int i = 0; i < res; i++)
+            {
+                float u = (i + 0.5f) / res, v = (j + 0.5f) / res;
+                float x = origin.x + u * size.x, z = origin.z + v * size.z;
+                float h = td.GetInterpolatedHeight(u, v) + origin.y;
+                if (h < 1.05f || excluded(x, z)) continue;
+                int ai = Mathf.Min(ar - 1, (int)(u * ar)), aj = Mathf.Min(ar - 1, (int)(v * ar));
+                float g = alpha[aj, ai, 0] + 0.45f * alpha[aj, ai, 1];      // herbe, un peu moins en sous-bois, rien sur roche/sable
+                if (g < 0.25f) continue;
+                // Herbe : 1 à 3 touffes par case selon la couche et un bruit doux ; variante par bruit
+                float n = Mathf.PerlinNoise(x * 0.15f + 11f, z * 0.15f + 7f);
+                int grass = Mathf.RoundToInt(g * (1.2f + 1.8f * n) + (float)rng.NextDouble() * 0.6f - 0.3f);
+                float vn = Mathf.PerlinNoise(x * 0.35f + 40f, z * 0.35f + 3f);
+                if (grass > 0) { maps[vn < 0.4f ? 0 : vn < 0.65f ? 1 : 2][j, i] = grass; total += grass; }
+                // Lupins : grandes taches (bruit lent), bleu ou violet par une seconde tache, quelques isolés
+                float f = Mathf.PerlinNoise(x * 0.09f + 70f, z * 0.09f + 21f);
+                int lup = f > 0.58f ? Mathf.RoundToInt(Mathf.InverseLerp(0.58f, 0.75f, f) * 4f * g) : (rng.NextDouble() < 0.03 ? 1 : 0);
+                if (lup > 0)
+                {
+                    bool purple = Mathf.PerlinNoise(x * 0.2f + 5f, z * 0.2f + 90f) > 0.5f;
+                    maps[purple ? 4 : 3][j, i] = lup; total += lup;
+                }
+            }
+        for (int k = 0; k < protos.Length; k++) td.SetDetailLayer(0, 0, k, maps[k]);
+        terrain.detailObjectDistance = 60f;
+        terrain.detailObjectDensity = 1f;
+        EditorUtility.SetDirty(td);
+        return total;
     }
 
     // =====================================================================

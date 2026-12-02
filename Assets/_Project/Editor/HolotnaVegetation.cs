@@ -64,7 +64,16 @@ namespace KiriNoShima.EditorTools
         // ne doivent JAMAIS être fusionnés (sinon la flexion dépend de l'altitude : traînées de plusieurs mètres).
         public static void TuneGrass(Material m)
         {
-            if (m.HasProperty("_Color") && m.name.Contains("Grass")) m.SetColor("_Color", new Color(0.3f, 0.47f, 0.12f));
+            // Vert vif et légèrement varié (référence References/herbes.png), un peu plus sombre que la pointe
+            var c = m.name.EndsWith("A") ? new Color(0.36f, 0.66f, 0.14f) : m.name.EndsWith("B") ? new Color(0.3f, 0.6f, 0.12f) : new Color(0.42f, 0.7f, 0.17f);
+            if (m.HasProperty("_Color") && m.name.Contains("Grass")) m.SetColor("_Color", c);
+        }
+
+        /// <summary>Lupins : bleu ciel (Flower01A) ou lavande (Flower01B), tiges vertes.</summary>
+        public static void TuneFlower(Material m)
+        {
+            m.SetColor("_Primary_Color", m.name.EndsWith("A") ? new Color(0.25f, 0.66f, 0.98f) : new Color(0.62f, 0.45f, 0.98f));
+            m.SetColor("_Secondary_Color", new Color(0.26f, 0.52f, 0.1f));
         }
 
         public static void TuneBush(Material m)

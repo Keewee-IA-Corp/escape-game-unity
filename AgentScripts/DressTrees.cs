@@ -57,8 +57,11 @@ public static class DressTrees
             // Hauteur du blockout ; couronne ≈ 1,5 × « crown » de large, bornée pour garder les proportions
             float sy = height / TreeH;
             float sxz = Mathf.Clamp(crown * 1.5f / TreeW, sy * 0.9f, sy * 1.35f);
-            if (pink) Sakura(t.name, parent, basePos, height, crown);
-            if (t.name == "Sakura_Scroll") ScrollBranch(parent.Find(t.name), basePos);
+            if (pink)
+            {
+                Sakura(t.name, parent, basePos, height, crown);
+                if (t.name == "Sakura_Scroll") ScrollBranch(parent.Find(t.name), basePos);
+            }
             else HolotnaVegetation.Place("Tree01A", parent, t.name, basePos + Vector3.down * 0.1f, R(0, 360), new Vector3(sxz, sy, sxz),
                 trees % 2 == 0 ? greenA : greenB);
             // Le blockout ne garde que la collision du tronc
