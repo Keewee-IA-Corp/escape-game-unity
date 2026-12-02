@@ -302,6 +302,52 @@ namespace KiriNoShima.Audio
             return Store(key, data, LowRate);
         }
 
+        /// <summary>Ronflement de l'ours (boucle de 4 s) : inspiration râpeuse, expiration soufflée.</summary>
+        public static AudioClip Snore()
+        {
+            const string key = "snore";
+            if (Cache.TryGetValue(key, out var c) && c != null) return c;
+            const float T = 4f;
+            int n = (int)(LowRate * T);
+            var data = new float[n]; double ph = 0;
+            var rnd = new System.Random(11); float lp = 0f;
+            for (int i = 0; i < n; i++)
+            {
+                float t = i / (float)LowRate;
+                float inhale = t < 1.7f ? Mathf.Sin(Mathf.PI * t / 1.7f) : 0f;
+                float exhale = t > 2.0f && t < 3.6f ? 0.45f * Mathf.Sin(Mathf.PI * (t - 2.0f) / 1.6f) : 0f;
+                lp = Mathf.Lerp(lp, (float)(rnd.NextDouble() * 2 - 1), inhale > 0f ? 0.05f : 0.12f);
+                ph += 2 * Mathf.PI * (38f + 6f * inhale) / LowRate;
+                // Râle : le souffle est modulé par une vibration grave (le voile du palais)
+                float rattle = 0.55f + 0.45f * (float)System.Math.Sin(ph);
+                data[i] = (lp * 3.2f * rattle * inhale + lp * 1.4f * exhale) * 0.5f;
+            }
+            return Store(key, data, LowRate);
+        }
+
+        /// <summary>Grognement de l'ours (2,2 s) : grondement rauque qui enfle puis retombe.</summary>
+        public static AudioClip Growl()
+        {
+            const string key = "growl";
+            if (Cache.TryGetValue(key, out var c) && c != null) return c;
+            const float T = 2.2f;
+            int n = (int)(LowRate * T);
+            var data = new float[n]; double ph = 0, ph2 = 0;
+            var rnd = new System.Random(5); float lp = 0f;
+            for (int i = 0; i < n; i++)
+            {
+                float t = i / (float)LowRate;
+                float env = Mathf.Clamp01(t / 0.25f) * Mathf.Clamp01((T - t) / 0.8f);
+                ph += 2 * Mathf.PI * Mathf.Lerp(95f, 70f, t / T) / LowRate;
+                ph2 += 2 * Mathf.PI * 31f / LowRate;                       // roulement de gorge
+                lp = Mathf.Lerp(lp, (float)(rnd.NextDouble() * 2 - 1), 0.08f);
+                float roll = 0.5f + 0.5f * (float)System.Math.Sin(ph2);
+                float saw = (float)((ph / (2 * System.Math.PI)) % 1.0) * 2f - 1f;
+                data[i] = (saw * 0.35f + lp * 1.6f) * roll * env * 0.6f;
+            }
+            return Store(key, data, LowRate);
+        }
+
         private static AudioClip Noise(string key, float seconds, System.Func<float, float> env, System.Func<float, float> cutoff, float gain,
             float crackle = 0f, bool highpass = false)
         {

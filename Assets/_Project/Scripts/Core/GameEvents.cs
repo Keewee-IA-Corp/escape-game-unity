@@ -17,12 +17,16 @@ namespace KiriNoShima.Core
         public PauseChangedEvent(bool paused) { Paused = paused; }
     }
 
-    /// <summary>Une énigme est résolue : sa rune s'éveille.</summary>
+    /// <summary>
+    /// Une rune s'éveille : son énigme vient d'être résolue, ou (<see cref="Rekindled"/>) le joueur
+    /// la rallume après que l'ours l'a éteinte (le code était déjà connu). SolvedCount = runes actives.
+    /// </summary>
     public readonly struct RuneSolvedEvent
     {
         public readonly Element Element;
         public readonly int SolvedCount;
-        public RuneSolvedEvent(Element element, int solvedCount) { Element = element; SolvedCount = solvedCount; }
+        public readonly bool Rekindled;
+        public RuneSolvedEvent(Element element, int solvedCount, bool rekindled = false) { Element = element; SolvedCount = solvedCount; Rekindled = rekindled; }
     }
 
     /// <summary>Un fragment de code (kanji + chiffre) est obtenu (carnet, phase 8).</summary>
@@ -61,12 +65,23 @@ namespace KiriNoShima.Core
         public PuzzleProgressEvent(Element element) { Element = element; }
     }
 
-    /// <summary>Une rune est remise à zéro (débogage).</summary>
+    /// <summary>
+    /// Une rune s'éteint : remise à zéro complète (débogage), ou éteinte par l'ours (<see cref="ByBear"/> :
+    /// le joueur garde le code, l'énigme reste résolue, seule la rune est à rallumer).
+    /// </summary>
     public readonly struct RuneResetEvent
     {
         public readonly Element Element;
         public readonly int SolvedCount;
-        public RuneResetEvent(Element element, int solvedCount) { Element = element; SolvedCount = solvedCount; }
+        public readonly bool ByBear;
+        public RuneResetEvent(Element element, int solvedCount, bool byBear = false) { Element = element; SolvedCount = solvedCount; ByBear = byBear; }
+    }
+
+    /// <summary>L'ours change d'état (endormi, réveillé, en promenade…) : sons, interface, sondes.</summary>
+    public readonly struct BearStateChangedEvent
+    {
+        public readonly string State;
+        public BearStateChangedEvent(string state) { State = state; }
     }
 
     /// <summary>Le faisceau d'une rune a atteint la porte : le sceau correspondant se brise.</summary>

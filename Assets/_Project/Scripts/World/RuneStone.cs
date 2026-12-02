@@ -29,7 +29,9 @@ namespace KiriNoShima.World
         private bool awake;
 
         public Element Element => element;
-        public string Prompt => Loc.T("prompt.examine");
+        public string Prompt => CanRekindle ? Loc.T("prompt.rekindle") : Loc.T("prompt.examine");
+        /// <summary>Rune éteinte par l'ours dont l'énigme est résolue : le joueur peut la rallumer.</summary>
+        private bool CanRekindle => !awake && GameManager.Instance != null && GameManager.Instance.HasCode(element);
         public bool CanInteract => isActiveAndEnabled;
 
         private void Awake()
@@ -63,6 +65,7 @@ namespace KiriNoShima.World
 
         public void Interact(PlayerInteractor interactor)
         {
+            if (CanRekindle) { GameManager.Instance.RekindleRune(element); return; }
             string msg = awake
                 ? Loc.F("msg.rune.awake", ElementInfo.Kanji(element), Loc.T("element.of." + element))
                 : "msg.rune.dormant";
@@ -73,7 +76,7 @@ namespace KiriNoShima.World
         {
             if (e.Element != element) return;
             if (routine != null) StopCoroutine(routine);
-            routine = StartCoroutine(Awaken());
+            routine = StartCoroutine(Awaken(e.Rekindled));
         }
 
         private void OnReset(RuneResetEvent e)
@@ -81,14 +84,27 @@ namespace KiriNoShima.World
             if (e.Element != element) return;
             if (routine != null) StopCoroutine(routine);
             awake = false;
-            SetGlow(0f);
             if (beam != null) beam.enabled = false;
+            if (e.ByBear) routine = StartCoroutine(FadeOut());
+            else SetGlow(0f);
         }
 
-        private IEnumerator Awaken()
+        // Éteinte par l'ours : la lueur vacille puis s'éteint
+        private IEnumerator FadeOut()
+        {
+            for (float t = 0; t < 1f; t += Time.deltaTime / 1.6f)
+            {
+                SetGlow((1f - t) * (0.75f + 0.25f * Mathf.Sin(t * 40f)));
+                yield return null;
+            }
+            SetGlow(0f);
+            routine = null;
+        }
+
+        private IEnumerator Awaken(bool rekindled)
         {
             awake = true;
-            EventBus.Publish(new ShowMessageEvent(Loc.F("msg.rune.awakening", Loc.T("element.of." + element)), 3f));
+            EventBus.Publish(new ShowMessageEvent(Loc.F(rekindled ? "msg.rune.rekindled" : "msg.rune.awakening", Loc.T("element.of." + element)), 3f));
 
             // 1. Le kanji s'illumine
             for (float t = 0; t < 1f; t += Time.deltaTime / 1.4f) { SetGlow(Mathf.SmoothStep(0, 1, t)); yield return null; }
@@ -123,7 +139,7 @@ namespace KiriNoShima.World
             // 3. Le sceau se brise ; le fragment de code s'inscrit dans le carnet
             EventBus.Publish(new SealBrokenEvent(element));
             int digit = GameManager.Instance != null ? GameManager.Instance.Digit(element) : 0;
-            EventBus.Publish(new ShowMessageEvent(Loc.F("msg.fragment", ElementInfo.Kanji(element), digit), 5f));
+            if (!rekindled) EventBus.Publish(new ShowMessageEvent(Loc.F("msg.fragment", ElementInfo.Kanji(element), digit), 5f));
 
             // Le faisceau s'estompe
             if (beam != null)

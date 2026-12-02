@@ -41,6 +41,16 @@ namespace KiriNoShima.Core
             }
             if (State.clues == null) State.clues = new System.Collections.Generic.List<string>();
             if (State.hintLevels == null || State.hintLevels.Length < 6) State.hintLevels = new int[6];
+            // Sauvegardes d'avant l'ours : une rune active implique son code ; ordre d'activation reconstitué
+            if (State.codeFound == null || State.codeFound.Length < 4) State.codeFound = new bool[4];
+            if (State.awakeTime == null || State.awakeTime.Length < 4) State.awakeTime = new float[4];
+            if (State.awakeOrder == null) State.awakeOrder = new System.Collections.Generic.List<int>();
+            for (int i = 0; i < 4; i++)
+            {
+                if (State.solved[i]) State.codeFound[i] = true;
+                if (State.solved[i] && !State.awakeOrder.Contains(i)) State.awakeOrder.Add(i);
+            }
+            State.awakeOrder.RemoveAll(i => i < 0 || i > 3 || !State.solved[i]);
             State.challenge = State.challenge || GameSession.Mode == GameSession.StartMode.Challenge;
             EnsureCodes();
         }
@@ -64,13 +74,29 @@ namespace KiriNoShima.Core
             if (!GamePause.IsPaused && !GameSession.InMenu) State.playTime += Time.deltaTime;
         }
 
+        /// <summary>La rune de cet élément est active.</summary>
         public bool IsSolved(Element e) => State.IsSolved(e);
+        /// <summary>L'énigme de cet élément est résolue (chiffre acquis), rune active ou non.</summary>
+        public bool HasCode(Element e) => State.HasCode(e);
+
+        /// <summary>Dernière rune activée (null si aucune).</summary>
+        public Element? LastAwake => State.awakeOrder.Count > 0 ? (Element)State.awakeOrder[State.awakeOrder.Count - 1] : (Element?)null;
+        /// <summary>Depuis combien de temps de jeu la rune est active (s).</summary>
+        public float AwakeAge(Element e) => State.playTime - State.awakeTime[(int)e];
+
+        private void MarkAwake(Element e)
+        {
+            State.solved[(int)e] = true;
+            State.awakeOrder.Remove((int)e); State.awakeOrder.Add((int)e);
+            State.awakeTime[(int)e] = State.playTime;
+        }
 
         /// <summary>Une énigme est résolue : la rune s'éveille (une seule fois).</summary>
         public void SolveRune(Element e)
         {
             if (State.IsSolved(e)) return;
-            State.solved[(int)e] = true;
+            State.codeFound[(int)e] = true;
+            MarkAwake(e);
             EventBus.Publish(new RuneSolvedEvent(e, State.SolvedCount));
             EventBus.Publish(new FragmentObtainedEvent(e, Digit(e)));
         }
@@ -83,13 +109,37 @@ namespace KiriNoShima.Core
             EventBus.Publish(new ClueFoundEvent(key));
         }
 
-        /// <summary>Remet une rune à zéro (outil de débogage).</summary>
+        /// <summary>Remet une rune et son énigme à zéro (outil de débogage).</summary>
         public void ResetRune(Element e)
         {
-            if (!State.IsSolved(e)) return;
+            if (!State.IsSolved(e) && !State.HasCode(e)) return;
             State.solved[(int)e] = false;
+            State.codeFound[(int)e] = false;
+            State.awakeOrder.Remove((int)e);
             State.doorOpened = false;
             EventBus.Publish(new RuneResetEvent(e, State.SolvedCount));
+        }
+
+        /// <summary>L'ours éteint la dernière rune activée : le code reste acquis. Renvoie l'élément éteint.</summary>
+        public Element? ExtinguishLastRune()
+        {
+            var last = LastAwake;
+            if (last == null) return null;
+            var e = last.Value;
+            State.solved[(int)e] = false;
+            State.awakeOrder.Remove((int)e);
+            State.doorOpened = false;
+            EventBus.Publish(new RuneResetEvent(e, State.SolvedCount, byBear: true));
+            return e;
+        }
+
+        /// <summary>Le joueur rallume une rune éteinte par l'ours (son énigme est déjà résolue).</summary>
+        public bool RekindleRune(Element e)
+        {
+            if (State.IsSolved(e) || !State.HasCode(e)) return false;
+            MarkAwake(e);
+            EventBus.Publish(new RuneSolvedEvent(e, State.SolvedCount, rekindled: true));
+            return true;
         }
     }
 }

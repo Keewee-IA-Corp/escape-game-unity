@@ -64,6 +64,12 @@ namespace KiriNoShima.Core
             if (altar != null && !altar.IsSolved && GUILayout.Button("Ouvrir le coffret de l'autel")) altar.DebugSolve();
             var boat = FindAnyObjectByType<BoatSummoner>();
             if (boat != null && GUILayout.Button("Faire sonner la clochette (barque)")) boat.DebugSummon();
+            var bear = FindAnyObjectByType<BearController>();
+            if (bear != null && gm != null)
+            {
+                GUILayout.Label($"Ours : {bear.Current}, {gm.State.bearTimer:F0}/{bear.Interval:F0} s, averti={gm.State.bearWarned}");
+                if (GUILayout.Button("Réveiller l'ours")) bear.DebugWakeNow();
+            }
             if (fog != null)
             {
                 GUILayout.Label($"Brouillard : palier {fog.Stage}, marge {fog.Margin:F1} m");

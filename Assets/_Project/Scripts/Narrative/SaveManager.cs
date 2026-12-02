@@ -24,6 +24,7 @@ namespace KiriNoShima.Narrative
         private void OnEnable()
         {
             EventBus.Subscribe<RuneSolvedEvent>(OnRune);
+            EventBus.Subscribe<RuneResetEvent>(OnRuneReset);
             EventBus.Subscribe<DoorOpenedEvent>(OnDoor);
             EventBus.Subscribe<FinalPuzzleSolvedEvent>(OnFinal);
             EventBus.Subscribe<PauseChangedEvent>(OnPause);
@@ -33,6 +34,7 @@ namespace KiriNoShima.Narrative
         private void OnDisable()
         {
             EventBus.Unsubscribe<RuneSolvedEvent>(OnRune);
+            EventBus.Unsubscribe<RuneResetEvent>(OnRuneReset);
             EventBus.Unsubscribe<DoorOpenedEvent>(OnDoor);
             EventBus.Unsubscribe<FinalPuzzleSolvedEvent>(OnFinal);
             EventBus.Unsubscribe<PauseChangedEvent>(OnPause);
@@ -48,7 +50,8 @@ namespace KiriNoShima.Narrative
             if (player != null && st.hasSafePoint) player.Teleport(st.safePoint + Vector3.up * 0.1f, st.safeYaw, 0f);
         }
 
-        private void OnRune(RuneSolvedEvent e) => Save(announce: true);
+        private void OnRune(RuneSolvedEvent e) => Save(announce: !e.Rekindled);
+        private void OnRuneReset(RuneResetEvent e) { if (e.ByBear) Save(announce: false); }
         private void OnDoor(DoorOpenedEvent e) => Save(announce: false);
         private void OnFinal(FinalPuzzleSolvedEvent e) => Save(announce: false);
         private void OnPause(PauseChangedEvent e) { if (e.Paused) Save(announce: false); }

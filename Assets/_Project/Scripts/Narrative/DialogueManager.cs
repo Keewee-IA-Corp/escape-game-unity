@@ -56,7 +56,12 @@ namespace KiriNoShima.Narrative
         }
 
         // L'histoire de Sora se dévoile dans l'ordre, quelle que soit la rune résolue
-        private void OnRune(RuneSolvedEvent e) => Play("rune." + Mathf.Clamp(e.SolvedCount, 1, 4));
+        private void OnRune(RuneSolvedEvent e)
+        {
+            // Rune rallumée après l'ours : Sora ne reparle que quand les quatre brillent de nouveau
+            if (e.Rekindled && e.SolvedCount < 4) return;
+            Play("rune." + Mathf.Clamp(e.SolvedCount, 1, 4));
+        }
         private void OnDoor(DoorOpenedEvent e) => Play("door");
         private void OnFinal(FinalPuzzleSolvedEvent e) => Play("final");
         private void OnBell(BellRungEvent e) => Play("boat");

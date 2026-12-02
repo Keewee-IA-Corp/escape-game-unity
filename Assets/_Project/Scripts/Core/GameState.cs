@@ -11,7 +11,18 @@ namespace KiriNoShima.Core
     [Serializable]
     public class GameState
     {
+        /// <summary>Runes actives (éveillées). La porte, les sceaux et le brouillard en dépendent.</summary>
         public bool[] solved = new bool[4];
+        /// <summary>Énigmes résolues : le chiffre du code est acquis, même si l'ours éteint la rune.</summary>
+        public bool[] codeFound = new bool[4];
+        /// <summary>Runes actives dans l'ordre d'activation (indices d'éléments) : l'ours éteint la dernière.</summary>
+        public System.Collections.Generic.List<int> awakeOrder = new System.Collections.Generic.List<int>();
+        /// <summary>Temps de jeu (playTime) auquel chaque rune a été activée.</summary>
+        public float[] awakeTime = new float[4];
+        /// <summary>Ours : temps de jeu actif écoulé depuis son dernier réveil (s).</summary>
+        public float bearTimer;
+        /// <summary>Ours : l'avertissement du premier réveil a été donné.</summary>
+        public bool bearWarned;
         public float playTime;
         public int hintsUsed;
         /// <summary>Marge du brouillard au-delà du rivage (m) ; négatif = valeur de départ.</summary>
@@ -33,5 +44,6 @@ namespace KiriNoShima.Core
 
         public int SolvedCount => solved.Count(s => s);
         public bool IsSolved(Element e) => solved[(int)e];
+        public bool HasCode(Element e) => codeFound != null && codeFound[(int)e];
     }
 }

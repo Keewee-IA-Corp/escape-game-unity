@@ -69,6 +69,15 @@ namespace KiriNoShima.Narrative
         public void Give(bool requested)
         {
             var gm = GameManager.Instance; var st = gm.State;
+            // Une rune éteinte par l'ours : le plus utile est de la rallumer
+            if (!bellRung && !st.doorOpened)
+                foreach (var el in ElementInfo.All)
+                    if (gm.HasCode(el) && !gm.IsSolved(el))
+                    {
+                        if (requested) st.hintsUsed++;
+                        DialogueManager.Instance?.Say(Loc.T("hint.prefix") + Loc.F("hint.rekindle", Loc.T("element.of." + el)), 8f, urgent: requested);
+                        return;
+                    }
             Zone zone;
             if (bellRung) zone = Zone.Boat;
             else if (st.SolvedCount >= 4) zone = altar != null && altar.IsSolved ? Zone.Boat : Zone.Final;

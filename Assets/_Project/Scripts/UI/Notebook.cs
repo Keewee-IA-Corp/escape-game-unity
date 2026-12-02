@@ -122,7 +122,7 @@ namespace KiriNoShima.UI
             foreach (var e in ElementInfo.All)
             {
                 int i = (int)e;
-                bool got = gm.IsSolved(e);
+                bool got = gm.HasCode(e);   // le code reste acquis même si l'ours a éteint la rune
                 fragmentDigits[i].text = got ? gm.Digit(e).ToString() : "?";
                 fragmentDigits[i].color = got ? InkC : new Color(InkC.r, InkC.g, InkC.b, 0.3f);
                 fragmentBoxes[i].color = got ? new Color(Seal.r, Seal.g, Seal.b, 0.12f) : new Color(0, 0, 0, 0.04f);

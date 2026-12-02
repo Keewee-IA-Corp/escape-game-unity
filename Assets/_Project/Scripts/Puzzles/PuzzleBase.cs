@@ -40,7 +40,7 @@ namespace KiriNoShima.Puzzles
         protected virtual void Start()
         {
             Setup();
-            if (GameManager.Instance != null && GameManager.Instance.IsSolved(element))
+            if (GameManager.Instance != null && GameManager.Instance.HasCode(element))
             {
                 IsSolved = true;
                 ShowSolved(instant: true);
@@ -86,7 +86,7 @@ namespace KiriNoShima.Puzzles
 
         private void OnRuneReset(RuneResetEvent e)
         {
-            if (e.Element != element) return;
+            if (e.Element != element || e.ByBear) return;   // l'ours éteint la rune, pas l'énigme
             IsSolved = false;
             ResetPuzzle();
         }

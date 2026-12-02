@@ -515,11 +515,25 @@ public static class DressIsland
         float Yaw() => (float)rng.NextDouble() * 360f;
         float Rn(float a, float b) => a + (float)rng.NextDouble() * (b - a);
 
+        // Repos et petit tour de l'ours (mêmes points que AgentScripts/BuildBear.cs) : pas de rocher ni de buisson
+        var bearLoop = new[] { new Vector2(-3.6f, -2.2f), new Vector2(-7f, -4.5f), new Vector2(-6.2f, -9f), new Vector2(-1.6f, -8.8f), new Vector2(-1.4f, -4.6f), new Vector2(-3.6f, -2.2f) };
+        bool OnBearRoute(float x, float z, float margin)
+        {
+            var q = new Vector2(x, z);
+            for (int i = 0; i < bearLoop.Length - 1; i++)
+            {
+                var a = bearLoop[i]; var ab = bearLoop[i + 1] - a;
+                float t = Mathf.Clamp01(Vector2.Dot(q - a, ab) / ab.sqrMagnitude);
+                if ((a + ab * t - q).magnitude < margin) return true;
+            }
+            return false;
+        }
+
         bool Spot(float clearance, float minH, out Vector3 p)
         {
             float x = Rn(-32f, 32f), z = Rn(-22f, 22f);
             p = new Vector3(x, Ground(x, z), z);
-            if (p.y < minH || InHouse(x, z, 1f)) return false;
+            if (p.y < minH || InHouse(x, z, 1f) || OnBearRoute(x, z, 1.8f + clearance)) return false;
             return !Blocked(x, z, clearance);
         }
 

@@ -142,7 +142,20 @@ end.time	Temps de jeu : {0}	Time played: {0}
 end.hints	Indices utilisés : {0}	Hints used: {0}
 end.thanks	Merci d'avoir joué.	Thank you for playing.
 end.quote	« Je suis cette île, et cette île se souvient de toi désormais. »	“I am this island, and this island remembers you now.”
-end.credits	Conception : Keewee IA Corp — Développement : Claude Code (Anthropic)\nTextures, modèles et ciel : Poly Haven et ambientCG (CC0) — Végétation : Holotna (Asset Store) — Polices : Noto Serif JP, Liberation Sans (OFL)\nMoteur : Unity 6 — Liste complète dans CREDITS.md	Design: Keewee IA Corp — Development: Claude Code (Anthropic)\nTextures, models and sky: Poly Haven and ambientCG (CC0) — Vegetation: Holotna (Asset Store) — Fonts: Noto Serif JP, Liberation Sans (OFL)\nEngine: Unity 6 — Full list in CREDITS.md
+end.credits	Conception : Keewee IA Corp — Développement : Claude Code (Anthropic)\nTextures, modèles et ciel : Poly Haven et ambientCG (CC0) — Végétation : Holotna (Asset Store) — Ours : Blink (Asset Store) — Polices : Noto Serif JP, Liberation Sans (OFL)\nMoteur : Unity 6 — Liste complète dans CREDITS.md	Design: Keewee IA Corp — Development: Claude Code (Anthropic)\nTextures, models and sky: Poly Haven and ambientCG (CC0) — Vegetation: Holotna (Asset Store) — Bear: Blink (Asset Store) — Fonts: Noto Serif JP, Liberation Sans (OFL)\nEngine: Unity 6 — Full list in CREDITS.md
 end.replay	Rejouer	Play again
 end.menu	Menu principal	Main menu
 end.challenge	Mode Défi réussi !	Challenge completed!
+prompt.rekindle	Rallumer la rune	Relight the rune
+msg.rune.rekindled	La pierre {0} se rallume…	The stone {0} glows again…
+msg.rune.extinguished	L'ours a éteint la pierre {0}. Ton code reste dans le carnet : va la rallumer.	The bear snuffed out the stone {0}. Your code stays in the notebook: go and relight it.
+hint.rekindle	l'ours a éteint la pierre {0}. Retournes-y et rallume-la : tu connais déjà son code.	the bear snuffed out the stone {0}. Go back and relight it: you already know its code.
+speaker.kuma	Kuma, l'ours	Kuma the bear
+msg.bear.sleeping	Un gros ours brun dort devant la maison. Il ronfle comme un gong.	A big brown bear sleeps in front of the house. He snores like a gong.
+msg.bear.awake	L'ours te fixe d'un œil ensommeillé.	The bear stares at you with a sleepy eye.
+msg.bear.asleep_for_good	L'ours dort profondément. Plus rien ne le réveillera.	The bear is sound asleep. Nothing will wake him now.
+bear.warn.1	« Grmmf… Qui allume ces pierres ? Leur lumière me picote les paupières. »	“Grmmf… Who is lighting those stones? Their glow tickles my eyelids.”
+bear.warn.2	« Écoute bien, petit : si tes runes me réveillent encore, je les éteindrai. Une à une. »	“Listen well, little one: if your runes wake me again, I will snuff them out. One by one.”
+bear.warn.3	« …Bon. Je me rendors. »	“…Right. Back to sleep.”
+bear.extinguish	« Trop de lumière ! Je souffle la pierre {0}. Rallume-la si tu y tiens… »	“Too much light! I am snuffing out the stone {0}. Relight it if you must…”
+bear.patrol	« Hmm… Aucune pierre ne brille. Un petit tour, et au lit. »	“Hmm… No stone is glowing. A little stroll, then back to bed.”

@@ -133,11 +133,22 @@ namespace KiriNoShima.World
         {
             retreatFrom = visualMargin;
             retreatT = 0f;
-            Margin = Mathf.Min(maxMargin, Margin + pushPerRune);
+            // Rune rallumée : demi-poussée (une rune éteinte puis rallumée ne repousse pas le brouillard sans fin)
+            Margin = Mathf.Min(maxMargin, Margin + (e.Rekindled ? pushPerRune * 0.5f : pushPerRune));
             SetStage(e.SolvedCount);
         }
 
-        private void OnRuneReset(RuneResetEvent e) => SetStage(e.SolvedCount);
+        private void OnRuneReset(RuneResetEvent e)
+        {
+            if (e.ByBear)
+            {
+                // Le brouillard regagne du terrain (même animation que le recul, en sens inverse)
+                retreatFrom = visualMargin;
+                retreatT = 0f;
+                Margin = Mathf.Max(minMargin, Margin - pushPerRune * 0.5f);
+            }
+            SetStage(e.SolvedCount);
+        }
 
         private void SetStage(int stage)
         {
