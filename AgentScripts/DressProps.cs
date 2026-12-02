@@ -48,7 +48,7 @@ public static class DressProps
         // Optimisation : fusion des petits objets statiques par matériau (moins d'appels de rendu)
         int merged = 0;
         merged += Combine(GameObject.Find("Dressing/Props/House").transform);
-        merged += Combine(GameObject.Find("Dressing/Trees/Bushes").transform);
+        // Buissons Holotna : pas de fusion (le vent du shader dépend de la position locale de chaque buisson)
         merged += Combine(GameObject.Find("Island_Blockout/Pond").transform, t => t.name.StartsWith("Pad") || t.name.StartsWith("LotusPad"));
         merged += Combine(GameObject.Find("Island_Blockout/Path").transform);
         merged += Combine(GameObject.Find("Island_Blockout/Rocks").transform);

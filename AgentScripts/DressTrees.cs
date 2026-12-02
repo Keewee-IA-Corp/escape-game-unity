@@ -1,41 +1,42 @@
-// Phase 4, étape C — Arbres et buissons procéduraux (régénérable). À lancer après DressIsland :
+// Arbres et buissons (régénérable). À lancer après DressIsland :
 //   unity command script run --file AgentScripts/DressTrees.cs --entry DressTrees.All --timeout 600
-// - Tronc et branches : tubes effilés, courbés, récursifs (écorce Poly Haven, UV en mètres).
-// - Feuillage : grappes de cartes à découpe alpha ; normales orientées depuis le centre de la couronne
-//   (ombrage doux « volumique »), quelques centaines de triangles par arbre → léger pour WebGL.
-// - Textures de grappes de feuilles et de fleurs de cerisier dessinées par code.
+// - Arbres et buissons stylisés Holotna « Mountain » (Asset Store), posés aux emplacements du blockout,
+//   via KiriNoShima.EditorTools.HolotnaVegetation (Assets/_Project/Editor).
+// - Tous verts, sauf les repères du jeu, en rose « sakura » : Sakura_West (lanterne « sous la pluie de
+//   fleurs roses »), Sakura_Scroll (porte le makimono) et le buisson des carillons (rive est).
+// - Le blockout garde la collision des troncs ; le feuillage n'a aucune collision.
+// - M_Leaves (texture de grappe dessinée par code) reste produit : DressBackdrop l'utilise.
 using System.Collections.Generic;
 using System.IO;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.Rendering;
+using KiriNoShima.EditorTools;
 using Random = System.Random;
 
 public static class DressTrees
 {
     const string GenDir = "Assets/_Project/Art/Generated";
-    const string PHMat = "Assets/_Project/Art/Materials/PolyHaven";
-    const string Bank = GenDir + "/Trees_Meshes.asset";
+    static readonly HashSet<string> Landmarks = new HashSet<string> { "Sakura_West", "Sakura_Scroll" };
+    // Dimensions du modèle Tree01 / Bush01 (bornes du LOD0)
+    const float TreeH = 7.72f, TreeW = 5.1f, BushH = 1.85f, BushW = 2.45f;
+    static readonly Color PinkA = new Color(0.96f, 0.62f, 0.72f), PinkB = new Color(0.62f, 0.36f, 0.42f);
 
     static Random rng;
-    static Mesh bank;
-    static Material leafMat, blossomMat, barkSakura, barkGreen;
+    static Dictionary<string, Material> greenA, greenB, sakura, bushGreen, bushSakura;
 
     public static string All()
     {
         rng = new Random(23);
         EditorSceneManager.OpenScene("Assets/_Project/Scenes/Island.unity", OpenSceneMode.Single);
-        AssetDatabase.DeleteAsset(Bank);
-        bank = new Mesh { name = "Trees_Meshes" };
-        AssetDatabase.CreateAsset(bank, Bank);
+        // Anciens arbres procéduraux
+        foreach (var p in new[] { GenDir + "/Trees_Meshes.asset", GenDir + "/M_Sakura.mat", GenDir + "/T_SakuraCluster.png", GenDir + "/M_BarkSakura.mat" })
+            AssetDatabase.DeleteAsset(p);
 
-        var leafTex = ClusterTexture("T_LeafCluster", false);
-        var blossomTex = ClusterTexture("T_SakuraCluster", true);
-        leafMat = FoliageMaterial("M_Leaves", leafTex, new Color(0.62f, 0.85f, 0.45f));
-        blossomMat = FoliageMaterial("M_Sakura", blossomTex, Color.white);
-        barkSakura = AssetDatabase.LoadAssetAtPath<Material>($"{PHMat}/M_sakura_bark.mat");
-        barkGreen = AssetDatabase.LoadAssetAtPath<Material>($"{PHMat}/M_japanese_zelkova_bark.mat");
+        // Cartes de feuillage du décor lointain — utilisées par DressBackdrop
+        FoliageMaterial("M_Leaves", ClusterTexture("T_LeafCluster", false), new Color(0.62f, 0.85f, 0.45f));
+        Materials();
 
         var old = GameObject.Find("Dressing/Trees"); if (old) Object.DestroyImmediate(old);
         var parent = new GameObject("Trees").transform;
@@ -52,200 +53,56 @@ public static class DressTrees
             foreach (Transform c in t) if (c.name == "Crown") { crown += c.localScale.x / 1.2f; nc++; }
             crown /= Mathf.Max(1, nc);
             var basePos = trunk.position - Vector3.up * trunk.localScale.y;
-            bool sakura = t.name.StartsWith("Sakura");
-            MakeTree(t.name, parent, basePos, height, crown, sakura);
+            bool pink = Landmarks.Contains(t.name);
+            // Hauteur du blockout ; couronne ≈ 1,5 × « crown » de large, bornée pour garder les proportions
+            float sy = height / TreeH;
+            float sxz = Mathf.Clamp(crown * 1.5f / TreeW, sy * 0.9f, sy * 1.35f);
+            var remap = pink ? sakura : (trees % 2 == 0 ? greenA : greenB);
+            HolotnaVegetation.Place("Tree01A", parent, t.name, basePos + Vector3.down * 0.1f, R(0, 360), new Vector3(sxz, sy, sxz), remap);
             // Le blockout ne garde que la collision du tronc
             foreach (Transform c in t) { var r = c.GetComponent<MeshRenderer>(); if (r) Object.DestroyImmediate(r); }
             trees++;
         }
 
-        // Buisson rose de la rive est (les carillons y sont suspendus)
+        // Buisson rose de la rive est (les carillons y sont suspendus) : un grand et deux petits
         var bush = blockTrees.Find("Sakura_Bush_East");
-        MakeBush("SakuraBush_East", parent, bush.position + Vector3.down * 1.6f, 4.4f, 3.2f, blossomMat, 26, 1.5f);
+        var ground = bush.position + Vector3.down * 1.6f;
+        var g = new GameObject("SakuraBush_East").transform; g.SetParent(parent, false);
+        float yaw0 = R(0, 360);
+        HolotnaVegetation.Place("Bush01", g, "Bush_Main", ground + Vector3.down * 0.1f, yaw0,
+            new Vector3(4.2f / BushW, 3.4f / BushH, 3.6f / BushW), bushSakura);
+        for (int i = 0; i < 2; i++)
+        {
+            var off = Quaternion.Euler(0, yaw0 + 90f + i * 180f, 0) * Vector3.forward * 1.9f;
+            float s = R(1.0f, 1.3f);
+            HolotnaVegetation.Place("Bush01", g, "Bush_Side" + i, ground + off + Vector3.down * 0.15f, R(0, 360),
+                new Vector3(s, s * R(0.9f, 1.1f), s), bushSakura);
+        }
         Object.DestroyImmediate(bush.GetComponent<MeshRenderer>());
 
-        // Buissons denses sur le pourtour de l'île (comme dans la référence)
+        // Buissons denses sur le pourtour de l'île
         int bushes = BorderBushes(parent);
 
-        EditorSceneManager.SaveScene(EditorSceneManager.GetActiveScene());
         AssetDatabase.SaveAssets();
+        EditorSceneManager.SaveScene(EditorSceneManager.GetActiveScene());
         return $"{trees} arbres, {bushes} buissons";
     }
 
-    // =====================================================================
-    // Arbres
-    // =====================================================================
-    class Builder
+    static void Materials()
     {
-        public readonly List<Vector3> v = new List<Vector3>(), n = new List<Vector3>();
-        public readonly List<Vector2> uv = new List<Vector2>();
-        public readonly List<int> bark = new List<int>(), leaves = new List<int>();
-    }
-
-    static void MakeTree(string name, Transform parent, Vector3 basePos, float height, float crown, bool sakura)
-    {
-        var b = new Builder();
-        var tips = new List<(Vector3 p, float r)>();
-        float r0 = sakura ? 0.22f + height * 0.012f : 0.28f + height * 0.015f;
-        float trunkLen = height * (sakura ? 0.32f : 0.42f);
-        var lean = new Vector3(R(-0.12f, 0.12f), 1f, R(-0.12f, 0.12f)).normalized;
-        var trunkEnd = Branch(b, Vector3.zero, lean, trunkLen, r0, r0 * 0.7f, 0, tips, sakura, height);
-
-        int main = sakura ? 5 : 4;
-        for (int i = 0; i < main; i++)
-        {
-            float az = i * 360f / main + R(-25f, 25f);
-            float tilt = sakura ? R(48f, 68f) : R(28f, 45f);    // les cerisiers s'étalent davantage
-            var dir = Quaternion.Euler(0, az, 0) * Quaternion.Euler(tilt, 0, 0) * Vector3.up;
-            float len = height * (sakura ? R(0.36f, 0.46f) : R(0.3f, 0.4f));
-            var start = trunkEnd - lean * R(0f, trunkLen * 0.2f);
-            Branch(b, start, dir, len, r0 * 0.55f, r0 * 0.18f, 1, tips, sakura, height);
-        }
-
-        // Grappes de feuillage aux extrémités
-        var center = Vector3.zero; foreach (var t in tips) center += t.p; center /= Mathf.Max(1, tips.Count);
-        center.y -= crown * 0.15f;
-        foreach (var t in tips)
-        {
-            int cards = sakura ? 22 : 15;
-            for (int k = 0; k < cards; k++)
-            {
-                var off = Random3() * t.r;
-                // Cartes plus petites pour les cerisiers : moins visibles de près
-                float size = (sakura ? R(0.9f, 1.5f) : R(1.3f, 2.1f)) * (crown / 4.5f + 0.4f);
-                Card(b, t.p + off, size, center);
-            }
-        }
-        var mesh = Finish(b, name);
-
-        var go = new GameObject(name);
-        go.transform.SetParent(parent, false);
-        go.transform.position = basePos;
-        go.transform.rotation = Quaternion.Euler(0, R(0, 360), 0);
-        go.AddComponent<MeshFilter>().sharedMesh = mesh;
-        var mr = go.AddComponent<MeshRenderer>();
-        mr.sharedMaterials = new[] { sakura ? barkSakura : barkGreen, sakura ? blossomMat : leafMat };
-        mr.shadowCastingMode = ShadowCastingMode.On;
-        go.isStatic = true;
-    }
-
-    /// <summary>Branche courbée (tube effilé) avec sous-branches ; renvoie le point final.</summary>
-    static Vector3 Branch(Builder b, Vector3 start, Vector3 dir, float len, float rStart, float rEnd, int level,
-        List<(Vector3, float)> tips, bool sakura, float height)
-    {
-        const int segs = 4;
-        var pts = new List<Vector3> { start };
-        var d = dir.normalized; var p = start;
-        for (int i = 0; i < segs; i++)
-        {
-            // Courbure : bruit + tendance vers le haut (moins forte pour les cerisiers)
-            d = (d + Random3() * 0.35f + Vector3.up * (sakura ? 0.05f : 0.18f)).normalized;
-            p += d * (len / segs);
-            pts.Add(p);
-        }
-        Tube(b, pts, rStart, rEnd);
-
-        if (level >= 2)
-        {
-            tips.Add((p, sakura ? 1.25f : 1.15f));
-            return p;
-        }
-        // Sous-branches
-        int subs = level == 0 ? 0 : (sakura ? 3 : 3);
-        for (int i = 0; i < subs; i++)
-        {
-            int at = 2 + i % (segs - 1);
-            var basePt = pts[Mathf.Min(at, pts.Count - 1)];
-            var sd = (d + Random3() * 0.9f + Vector3.up * (sakura ? 0.1f : 0.35f)).normalized;
-            Branch(b, basePt, sd, len * R(0.45f, 0.65f), rEnd * 1.2f, rEnd * 0.35f, level + 1, tips, sakura, height);
-        }
-        tips.Add((p, sakura ? 1.3f : 1.25f));
-        return p;
-    }
-
-    static void Tube(Builder b, List<Vector3> pts, float r0, float r1)
-    {
-        const int sides = 7;
-        int baseIndex = b.v.Count;
-        float vAcc = 0f;
-        for (int i = 0; i < pts.Count; i++)
-        {
-            var fwd = (i < pts.Count - 1 ? pts[i + 1] - pts[i] : pts[i] - pts[i - 1]).normalized;
-            var side = Vector3.Cross(fwd, Mathf.Abs(fwd.y) > 0.9f ? Vector3.right : Vector3.up).normalized;
-            var up = Vector3.Cross(side, fwd);
-            float r = Mathf.Lerp(r0, r1, i / (float)(pts.Count - 1));
-            if (i > 0) vAcc += Vector3.Distance(pts[i], pts[i - 1]);
-            for (int s = 0; s <= sides; s++)
-            {
-                float a = s / (float)sides * Mathf.PI * 2f;
-                var nrm = side * Mathf.Cos(a) + up * Mathf.Sin(a);
-                b.v.Add(pts[i] + nrm * r);
-                b.n.Add(nrm);
-                b.uv.Add(new Vector2(s / (float)sides * Mathf.Max(0.5f, r * 6.28f) / 1.5f, vAcc / 1.5f));
-            }
-        }
-        for (int i = 0; i < pts.Count - 1; i++)
-            for (int s = 0; s < sides; s++)
-            {
-                int a = baseIndex + i * (sides + 1) + s, c = a + sides + 1;
-                b.bark.AddRange(new[] { a, c, a + 1, a + 1, c, c + 1 });
-            }
-    }
-
-    /// <summary>Carte de feuillage orientée au hasard ; normales « sphériques » depuis le centre de la couronne.</summary>
-    static void Card(Builder b, Vector3 c, float size, Vector3 crownCenter)
-    {
-        var nCard = Random3().normalized;
-        if (nCard.sqrMagnitude < 0.01f) nCard = Vector3.up;
-        var t1 = Vector3.Cross(nCard, Vector3.up); if (t1.sqrMagnitude < 0.01f) t1 = Vector3.right; t1.Normalize();
-        var t2 = Vector3.Cross(nCard, t1);
-        float rot = R(0f, 6.28f);
-        var ax = (t1 * Mathf.Cos(rot) + t2 * Mathf.Sin(rot)) * size * 0.5f;
-        var ay = (-t1 * Mathf.Sin(rot) + t2 * Mathf.Cos(rot)) * size * 0.5f;
-        var nOut = (c - crownCenter).normalized;
-        var nrm = (nOut * 0.8f + Vector3.up * 0.2f).normalized;
-        int i0 = b.v.Count;
-        b.v.Add(c - ax - ay); b.v.Add(c + ax - ay); b.v.Add(c + ax + ay); b.v.Add(c - ax + ay);
-        for (int k = 0; k < 4; k++) b.n.Add(nrm);
-        b.uv.Add(new Vector2(0, 0)); b.uv.Add(new Vector2(1, 0)); b.uv.Add(new Vector2(1, 1)); b.uv.Add(new Vector2(0, 1));
-        b.leaves.AddRange(new[] { i0, i0 + 2, i0 + 1, i0, i0 + 3, i0 + 2 });
-    }
-
-    static Mesh Finish(Builder b, string name)
-    {
-        var m = new Mesh { name = name, indexFormat = b.v.Count > 65000 ? IndexFormat.UInt32 : IndexFormat.UInt16 };
-        m.SetVertices(b.v); m.SetNormals(b.n); m.SetUVs(0, b.uv);
-        m.subMeshCount = 2;
-        m.SetTriangles(b.bark, 0); m.SetTriangles(b.leaves, 1);
-        m.RecalculateBounds(); m.RecalculateTangents();
-        AssetDatabase.AddObjectToAsset(m, bank);
-        return m;
-    }
-
-    // =====================================================================
-    // Buissons (cartes seules)
-    // =====================================================================
-    static void MakeBush(string name, Transform parent, Vector3 pos, float width, float height, Material mat, int cards, float cardSize)
-    {
-        var b = new Builder();
-        var center = new Vector3(0, height * 0.35f, 0);
-        for (int i = 0; i < cards; i++)
-        {
-            var p = new Vector3(R(-0.45f, 0.45f) * width, R(0.3f, 0.95f) * height, R(-0.45f, 0.45f) * width * 0.85f);
-            // Dôme : on rapproche du centre les points trop hauts sur les bords
-            float e = new Vector2(p.x / (width * 0.5f), p.z / (width * 0.45f)).magnitude;
-            p.y *= Mathf.Clamp01(1.15f - e * 0.5f);
-            Card(b, p, cardSize * R(0.8f, 1.25f), center);
-        }
-        var mesh = Finish(b, name);
-        mesh.subMeshCount = 2;
-        var go = new GameObject(name);
-        go.transform.SetParent(parent, false);
-        go.transform.SetPositionAndRotation(pos, Quaternion.Euler(0, R(0, 360), 0));
-        go.AddComponent<MeshFilter>().sharedMesh = mesh;
-        var mr = go.AddComponent<MeshRenderer>();
-        mr.sharedMaterials = new[] { mat, mat };
-        go.isStatic = true;
+        var trunk = HolotnaVegetation.Mat("M_H_Trunk", "Trunk01A");
+        var leafA = HolotnaVegetation.Mat("M_H_LeafA", "Leaf01A");
+        var leafB = HolotnaVegetation.Mat("M_H_LeafB", "Leaf01B");
+        var leafPink = HolotnaVegetation.Mat("M_H_LeafSakura", "Leaf01A", m =>
+        { m.SetColor("_Primary_Color", PinkA); m.SetColor("_Secondary_Color", PinkB); });
+        var bush = HolotnaVegetation.Mat("M_H_Bush", "Bush01");
+        var bushPink = HolotnaVegetation.Mat("M_H_BushSakura", "Bush01", m =>
+        { m.SetColor("_Primary_Color", PinkA); m.SetColor("_Secondary_Color", PinkB); });
+        greenA = new Dictionary<string, Material> { { "Leaf01A", leafA }, { "Trunk01A", trunk } };
+        greenB = new Dictionary<string, Material> { { "Leaf01A", leafB }, { "Trunk01A", trunk } };
+        sakura = new Dictionary<string, Material> { { "Leaf01A", leafPink }, { "Trunk01A", trunk } };
+        bushGreen = new Dictionary<string, Material> { { "Bush01", bush } };
+        bushSakura = new Dictionary<string, Material> { { "Bush01", bushPink } };
     }
 
     static int BorderBushes(Transform parent)
@@ -262,12 +119,12 @@ public static class DressTrees
             var p = new Vector3(Mathf.Cos(a) * 28f * k, 0f, Mathf.Sin(a) * 18.5f * k);
             float h = terrain.SampleHeight(p) + terrain.transform.position.y;
             if (h < 1.2f) continue;
-            p.y = h - 0.1f;
+            p.y = h - 0.15f;
             bool blocked = false;
             foreach (var bl in blockers) if (new Vector2(bl.x - p.x, bl.z - p.z).sqrMagnitude < 2.6f * 2.6f) { blocked = true; break; }
             if (blocked) continue;
-            float w = R(1.4f, 2.6f);
-            MakeBush("Bush_" + count, g, p, w, w * R(0.6f, 0.9f), leafMat, 30, 0.75f);
+            float s = R(1.4f, 2.6f) / BushW;
+            HolotnaVegetation.Place("Bush01", g, "Bush_" + count, p, R(0, 360), new Vector3(s, s * R(0.75f, 1.05f), s), bushGreen);
             blockers.Add(p);
             count++;
         }
@@ -376,5 +233,4 @@ public static class DressTrees
     }
 
     static float R(float a, float b) => a + (float)rng.NextDouble() * (b - a);
-    static Vector3 Random3() => new Vector3(R(-1f, 1f), R(-1f, 1f), R(-1f, 1f));
 }

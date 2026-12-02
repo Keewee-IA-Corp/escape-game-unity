@@ -4,7 +4,7 @@
 // - rochers du rivage remplacés par les modèles « rock_moss_set » (Poly Haven, CC0) ;
 // - UV à l'échelle réelle (1 répétition = TileM mètres) sur toutes les primitives et maillages générés ;
 // - matériaux PBR (planches de cèdre, tuiles grises, pierre moussue…) ;
-// - buissons et fougères ; ciel HDRI ; soleil doré et ombres ; post-traitement ; éclairage d'ambiance.
+// - végétation basse Holotna (buissons, herbe, fleurs) ; ciel HDRI ; soleil doré et ombres ; post-traitement ; éclairage d'ambiance.
 using System.Collections.Generic;
 using System.Linq;
 using UnityEditor;
@@ -362,48 +362,77 @@ public static class DressIsland
     }
 
     // =====================================================================
-    // Végétation basse : buissons et fougères (Poly Haven), posés sur le terrain
+    // Végétation basse Holotna (Asset Store) : petits buissons, touffes d'herbe, fleurs
     // =====================================================================
     static void Vegetation(Transform dressing, Terrain terrain)
     {
         var parent = new GameObject("Vegetation").transform;
         parent.SetParent(dressing, false);
-        var shrubs = Pieces("shrub_02"); var ferns = Pieces("fern_02");
+        var bush = KiriNoShima.EditorTools.HolotnaVegetation.Mat("M_H_BushSmall", "Bush01");
+        var grass = new[] { "Grass01A", "Grass01B", "Grass01C" }
+            .Select(n => (n, KiriNoShima.EditorTools.HolotnaVegetation.Mat("M_H_" + n, n))).ToArray();
+        var flowers = new[] { "Flower01A", "Flower01B" }
+            .Select(n => (n, KiriNoShima.EditorTools.HolotnaVegetation.Mat("M_H_" + n, n))).ToArray();
+
         var blockers = new List<Vector3>();
         foreach (var n in new[] { "Island_Blockout/House", "Island_Blockout/Runes", "Island_Blockout/Lanterns", "Island_Blockout/Torii", "Island_Blockout/Path", "Markers" })
             foreach (Transform t in GameObject.Find(n).GetComponentsInChildren<Transform>()) blockers.Add(t.position);
         var house = GameObject.Find("Island_Blockout/House/Walls").transform.position;
 
-        int placed = 0, tries = 0;
-        while (placed < 34 && tries++ < 4000)
+        bool Spot(float clearance, float minH, out Vector3 p)
         {
             float x = (float)(rng.NextDouble() * 64 - 32), z = (float)(rng.NextDouble() * 44 - 22);
             float h = terrain.SampleHeight(new Vector3(x, 0, z)) + terrain.transform.position.y;
-            if (h < 1.0f) continue;                                   // pas dans l'eau ni sur la grève
-            var p = new Vector3(x, h, z);
-            if (Mathf.Abs(x - house.x) < 7.5f && Mathf.Abs(z - house.z) < 6.5f) continue;
-            if (blockers.Any(b => (new Vector2(b.x - x, b.z - z)).sqrMagnitude < 2.2f * 2.2f)) continue;
-            bool fern = rng.NextDouble() < 0.7;
-            var (mesh, rot, mat, baseScale) = fern ? ferns[rng.Next(ferns.Count)] : shrubs[rng.Next(shrubs.Count)];
-            var go = new GameObject(fern ? "Fern" : "Shrub");
-            go.transform.SetParent(parent, false);
-            go.transform.SetPositionAndRotation(p + Vector3.down * 0.05f, Quaternion.Euler(0, (float)rng.NextDouble() * 360f, 0) * rot);
-            float s = fern ? 1.2f + (float)rng.NextDouble() * 0.6f : 0.9f + (float)rng.NextDouble() * 0.7f;
-            go.transform.localScale = baseScale * s;
-            go.AddComponent<MeshFilter>().sharedMesh = LodMesh(mesh, fern ? 1 : 2);
-            var r = go.AddComponent<MeshRenderer>(); r.sharedMaterial = mat;
-            r.shadowCastingMode = fern ? ShadowCastingMode.Off : ShadowCastingMode.On;
-            go.isStatic = true;
-            blockers.Add(p);
-            placed++;
+            p = new Vector3(x, h, z);
+            if (h < minH) return false;                                   // pas dans l'eau ni sur la grève
+            if (Mathf.Abs(x - house.x) < 7.5f && Mathf.Abs(z - house.z) < 6.5f) return false;
+            return !blockers.Any(b => (new Vector2(b.x - x, b.z - z)).sqrMagnitude < clearance * clearance);
         }
-    }
+        float Yaw() => (float)rng.NextDouble() * 360f;
+        float Rn(float a, float b) => a + (float)rng.NextDouble() * (b - a);
 
-    static List<(Mesh, Quaternion, Material, Vector3)> Pieces(string id)
-    {
-        var prefab = AssetDatabase.LoadAssetAtPath<GameObject>($"{PH}/{id}/{id}_1k.fbx");
-        var mat = PHM(id);
-        return prefab.GetComponentsInChildren<MeshFilter>().Select(mf => (mf.sharedMesh, mf.transform.rotation, mat, mf.transform.lossyScale)).ToList();
+        // Petits buissons (ombres portées), espacés comme les anciens buissons et fougères
+        int bushes = 0;
+        for (int tries = 0; bushes < 18 && tries < 4000; tries++)
+        {
+            if (!Spot(2.2f, 1.0f, out var p)) continue;
+            float s = Rn(0.45f, 0.8f);
+            KiriNoShima.EditorTools.HolotnaVegetation.Place("Bush01", parent, "Shrub", p + Vector3.down * 0.08f, Yaw(),
+                new Vector3(s, s * Rn(0.8f, 1.1f), s), new Dictionary<string, Material> { { "Bush01", bush } });
+            blockers.Add(p); bushes++;
+        }
+        // Touffes d'herbe en petits groupes (sans ombre, LOD raccourcis)
+        int tufts = 0;
+        for (int tries = 0; tufts < 170 && tries < 6000; tries++)
+        {
+            if (!Spot(1.3f, 1.05f, out var c)) continue;
+            int n = rng.Next(2, 5);
+            for (int k = 0; k < n && tufts < 170; k++)
+            {
+                var q = c + new Vector3(Rn(-0.9f, 0.9f), 0, Rn(-0.9f, 0.9f));
+                q.y = terrain.SampleHeight(q) + terrain.transform.position.y - 0.04f;
+                var (name, mat) = grass[rng.Next(grass.Length)];
+                float s = Rn(0.8f, 1.3f);
+                var go = KiriNoShima.EditorTools.HolotnaVegetation.Place(name, parent, "Grass", q, Yaw(), new Vector3(s, s * Rn(0.8f, 1.2f), s),
+                    new Dictionary<string, Material> { { name, mat } }, castShadows: false);
+                KiriNoShima.EditorTools.HolotnaVegetation.ScaleLods(go, 2f);
+                tufts++;
+            }
+        }
+        // Fleurs sauvages, par petites taches
+        int patches = 0;
+        for (int tries = 0; patches < 26 && tries < 4000; tries++)
+        {
+            if (!Spot(1.6f, 1.1f, out var p)) continue;
+            var (name, mat) = flowers[rng.Next(flowers.Length)];
+            string prefab = name.Replace("Flower01", "Flowers01");
+            float s = Rn(0.9f, 1.4f);
+            var go = KiriNoShima.EditorTools.HolotnaVegetation.Place(prefab, parent, "Flowers", p + Vector3.down * 0.03f, Yaw(), Vector3.one * s,
+                new Dictionary<string, Material> { { name, mat } }, castShadows: false);
+            KiriNoShima.EditorTools.HolotnaVegetation.ScaleLods(go, 2f);
+            patches++;
+        }
+        Debug.Log($"[DressIsland] végétation Holotna : {bushes} buissons, {tufts} touffes d'herbe, {patches} taches de fleurs");
     }
 
     // =====================================================================
