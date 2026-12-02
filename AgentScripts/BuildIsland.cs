@@ -406,8 +406,13 @@ public static class BuildIsland
             var side = Vector3.Cross(Vector3.up, tangent.normalized) * (flip ? 0.22f : -0.22f);
             var q = p + side;
             float s = R(0.62f, 0.85f);
-            Prim(PrimitiveType.Cylinder, "Stone_" + n++, parent, Ground(q.x, q.z, 0.03f), new Vector3(0, R(0, 360), 0),
-                new Vector3(s, 0.05f, s * R(0.75f, 0.95f)), stone).isStatic = true;
+            var go = Prim(PrimitiveType.Cylinder, "Stone_" + n++, parent, Ground(q.x, q.z, 0.03f), new Vector3(0, R(0, 360), 0),
+                new Vector3(s, 0.05f, s * R(0.75f, 0.95f)), stone);
+            go.isStatic = true;
+            // La CapsuleCollider d'un cylindre aplati devient une sphère de ~0,4 m de rayon : une bosse qui bloquait
+            // le joueur. Boîte plate à la place (8 cm au-dessus du sol, gardée pour le bruit de pas « pierre »).
+            UnityEngine.Object.DestroyImmediate(go.GetComponent<Collider>());
+            go.AddComponent<BoxCollider>().size = new Vector3(0.85f, 2f, 0.85f);
         }
     }
 
