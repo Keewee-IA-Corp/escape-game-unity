@@ -24,25 +24,10 @@
         <div class="logo">
           <div class="kanji">霧の島</div>
           <div class="title">Kiri no Shima</div>
-          <div class="subtitle">L'Île du Brouillard</div>
+          <div class="subtitle" id="subtitle">L'Île du Brouillard</div>
         </div>
         <div class="bar"><div class="bar-fill" id="bar-fill"></div></div>
-        <div class="bar-label" id="bar-label">Le brouillard se lève… 0 %</div>
-      </div>
-
-      <!-- Invitation à cliquer (capture de la souris) -->
-      <div id="click-to-play" class="hidden">
-        <div class="logo small">
-          <div class="kanji">霧の島</div>
-          <div class="title">Kiri no Shima</div>
-        </div>
-        <div class="cta">Cliquez pour jouer</div>
-        <div class="controls">
-          <div><b>ZQSD / WASD / flèches</b> se déplacer</div>
-          <div><b>Souris</b> regarder · <b>E</b> interagir</div>
-          <div><b>Tab / J</b> carnet · <b>H</b> indice · <b>Échap</b> pause</div>
-          <div class="mobile-only">Sur mobile : joystick à gauche, glisser à droite pour regarder</div>
-        </div>
+        <div class="bar-label" id="bar-label"></div>
       </div>
 
       <div id="warning"></div>
@@ -52,6 +37,11 @@
     <script>
       var canvas = document.querySelector("#unity-canvas");
       var isMobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
+      // Écran de chargement en français ou en anglais selon le navigateur (le jeu suit ensuite la langue choisie)
+      var fr = (navigator.language || "fr").toLowerCase().indexOf("fr") === 0;
+      if (!fr) { document.documentElement.lang = "en"; document.querySelector("#subtitle").textContent = "The Island of Mist"; }
+      var loadingText = fr ? "Le brouillard se lève… " : "The mist is lifting… ";
+      document.querySelector("#bar-label").textContent = loadingText + "0 %";
       if (isMobile) document.body.classList.add("is-mobile");
 
       // Messages non bloquants (et erreurs permanentes) au-dessus du jeu.
@@ -94,7 +84,6 @@
       var loading = document.querySelector("#loading");
       var barFill = document.querySelector("#bar-fill");
       var barLabel = document.querySelector("#bar-label");
-      var clickToPlay = document.querySelector("#click-to-play");
 
       var script = document.createElement("script");
       script.src = loaderUrl;
@@ -102,20 +91,14 @@
         createUnityInstance(canvas, config, function (progress) {
           var pct = Math.round(progress * 100);
           barFill.style.width = pct + "%";
-          barLabel.textContent = "Le brouillard se lève… " + pct + " %";
+          barLabel.textContent = loadingText + pct + " %";
         }).then(function (unityInstance) {
-          loading.classList.add("hidden");
-          clickToPlay.classList.remove("hidden");
-
-          // Le clic donne le focus au canvas ; le jeu demande alors le Pointer Lock.
-          clickToPlay.addEventListener("click", function () {
-            clickToPlay.classList.add("hidden");
-            canvas.focus();
-          });
-          clickToPlay.addEventListener("touchend", function () {
-            clickToPlay.classList.add("hidden");
-            canvas.focus();
-          });
+          // Le menu principal du jeu prend le relais (il s'affiche dans un fondu depuis le noir).
+          loading.classList.add("fade-out");
+          setTimeout(function () { loading.classList.add("hidden"); }, 1200);
+          canvas.focus();
+          // Tout clic ou toucher redonne le focus clavier au jeu (le son démarre aussi au premier geste).
+          canvas.addEventListener("pointerdown", function () { canvas.focus(); });
 
           document.querySelector("#fullscreen").onclick = function () {
             unityInstance.SetFullscreen(1);

@@ -12,6 +12,7 @@ using Object = UnityEngine.Object;
 /// - bibliothèque AudioLibrary ;
 /// - Island : Systems/Audio (AudioManager, ambiance, musique, effets) + bruits de pas sur le joueur ;
 /// - Ending : AudioManager + musique en mode « fin ».
+/// (Ajoute aussi le PerformanceTuner sur Systems, phase 10.)
 /// </summary>
 public static class BuildAudio
 {
@@ -32,6 +33,8 @@ public static class BuildAudio
         audio.AddComponent<AmbienceController>();
         audio.AddComponent<MusicDirector>();
         audio.AddComponent<SfxDirector>();
+        // Phase 10 : qualité adaptée à l'appareil
+        if (systems.GetComponent<KiriNoShima.Core.PerformanceTuner>() == null) systems.AddComponent<KiriNoShima.Core.PerformanceTuner>();
         var player = GameObject.Find("Player");
         if (player.GetComponent<Footsteps>() == null) player.AddComponent<Footsteps>();
         EditorSceneManager.MarkSceneDirty(island);

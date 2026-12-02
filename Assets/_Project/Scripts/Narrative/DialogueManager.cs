@@ -19,7 +19,8 @@ namespace KiriNoShima.Narrative
 
         [SerializeField] private DialogueData data;
 
-        private readonly Queue<(string speaker, DialogueData.Line line)> queue = new Queue<(string, DialogueData.Line)>();
+        // File des répliques (LinkedList : un indice demandé passe devant)
+        private readonly LinkedList<(string speaker, DialogueData.Line line)> queue = new LinkedList<(string, DialogueData.Line)>();
         private Coroutine runner;
         private CanvasGroup group;
         private TextMeshProUGUI speakerText, lineText;
@@ -67,14 +68,15 @@ namespace KiriNoShima.Narrative
         {
             var seq = data != null ? data.Get(id) : null;
             if (seq == null) { Debug.LogWarning("[Dialogue] Séquence inconnue : " + id); return; }
-            foreach (var l in seq.lines) queue.Enqueue((seq.speakerKey, l));
+            foreach (var l in seq.lines) queue.AddLast((seq.speakerKey, l));
             if (runner == null) runner = StartCoroutine(Run());
         }
 
-        /// <summary>Affiche une réplique ponctuelle (indice).</summary>
-        public void Say(string textKeyOrText, float duration = 6f, string speakerKey = "speaker.sora")
+        /// <summary>Affiche une réplique ponctuelle (indice) ; <paramref name="urgent"/> : juste après la réplique en cours.</summary>
+        public void Say(string textKeyOrText, float duration = 6f, string speakerKey = "speaker.sora", bool urgent = false)
         {
-            queue.Enqueue((speakerKey, new DialogueData.Line { textKey = textKeyOrText, duration = duration, delay = 0f }));
+            var item = (speakerKey, new DialogueData.Line { textKey = textKeyOrText, duration = duration, delay = 0f });
+            if (urgent) queue.AddFirst(item); else queue.AddLast(item);
             if (runner == null) runner = StartCoroutine(Run());
         }
 
@@ -93,7 +95,7 @@ namespace KiriNoShima.Narrative
         {
             while (queue.Count > 0)
             {
-                var (speaker, line) = queue.Dequeue();
+                var (speaker, line) = queue.First.Value; queue.RemoveFirst();
                 skip = false;
                 for (float t = 0; t < line.delay && !skip; t += Time.deltaTime) yield return null;
                 lineText.fontSize = GameSettings.LargeSubtitles ? 42f : 32f;

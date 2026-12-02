@@ -109,3 +109,9 @@ tools/deploy-webgl.sh [--skip-build] [--no-push]
 - Contrôle sans écouter : `script run --file AgentScripts/AudioReport.cs --entry AudioReport.Synth` (durée, crête, RMS, raccord, WAV dans `Builds/AudioPreview/`). La pierre saturait (crête 1,87) → limitation automatique dans `SynthAudio.Store`.
 - Pas : le sol de la maison est le même collider que l'engawa (`Floor_Engawa`) → zone « tatami » (Bounds) dans `Footsteps`.
 - Sondes : `TestTouch` attend 2 s avant de toucher (des événements tactiles se perdaient dans les longues premières images du Play mode).
+
+## Phase 10 — Finitions et tests
+- `bash AgentScripts/RunAllTests.sh "Fire,Water,Earth,Wind;random"` : ~15 min. `TestFullRun` lit l'ordre dans `AgentScripts/fullrun.order` et doit être lancé juste après `editor.playmode start` (il part du menu principal).
+- **WebGL n'a qu'un niveau de qualité, « Mobile »** (le niveau « PC » exclut WebGL) : `Application.isMobilePlatform` décide des réglages, appliqués à une copie de l'asset URP (`QualitySettings.renderPipeline = Instantiate(...)`), donc rien n'est modifié dans le projet, même dans l'éditeur.
+- Statistiques (éditeur, `AgentScripts/PerfStats.cs`) : 1,0 à 1,1 M triangles, 300 à 600 appels de dessin (≈ 60 SetPass), 2,6 ms par image sur le PC de développement. Les FPS réels du navigateur ne se mesurent pas par l'automatisation Chrome (onglet bridé à 1 image/s).
+- Les heredocs Bash transforment `\\n` en vrai retour à la ligne quand le texte contient aussi des apostrophes : deux fichiers C# cassés ainsi (TestFullRun, HUD). Écrire les scripts dans des fichiers, ou vérifier la compilation juste après.

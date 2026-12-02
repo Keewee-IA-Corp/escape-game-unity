@@ -56,3 +56,6 @@
 | 52 | 2026-12-02 | Musique et ambiances **synthétisées à l'exécution**, Kenney CC0 seulement pour les pas, le carnet, le tissu, le bois et la pierre | Poids quasi nul dans le build, ambiance qui suit le brouillard et les runes ; les enregistrements réels là où la synthèse sonne faux. |
 | 53 | 2026-12-02 | Gamme « in » (miyako-bushi) puis « yo » une fois l'île libérée | Couleur japonaise immédiate ; le passage du mystérieux au lumineux raconte la libération de l'île. |
 | 54 | 2026-12-02 | Pas d'AudioMixer ni de filtres audio Unity : volumes par catégorie gérés dans `AudioManager` | Mixer et filtres (passe-bas…) non pris en charge en WebGL. |
+| 55 | 2026-12-02 | Un seul niveau de qualité en WebGL, ajusté à l'exécution par `PerformanceTuner` (copie de l'asset URP) | Unity ne distingue pas ordinateur et téléphone en WebGL ; une copie évite de modifier les fichiers du projet, et la baisse par paliers protège les machines modestes. |
+| 56 | 2026-12-02 | Suppression de l'écran « Cliquez pour jouer » | Le menu principal du jeu demande déjà un clic, qui débloque aussi le son du navigateur. |
+| 57 | 2026-12-02 | Menu de débogage retiré du build publié | Il permettait de sauter les énigmes ; il reste disponible dans l'éditeur et les builds de développement. |

@@ -1,0 +1,184 @@
+// Sonde Play mode (phase 10) : partie complète jouée comme un joueur, du menu principal à l'écran de fin.
+// Ordre des runes et codes aléatoires lus dans AgentScripts/fullrun.order (ex. « Earth,Wind,Water,Fire;random »).
+// Au milieu : retour au menu et « Continuer » (vérifie la sauvegarde). Lancer en Play mode, juste après editor.playmode start :
+//   unity command script eval --file AgentScripts/TestFullRun.cs -- --timeout 600
+using System.Collections.Generic;
+using System.Linq;
+using KiriNoShima.Core;
+using KiriNoShima.Player;
+using KiriNoShima.Puzzles;
+using KiriNoShima.UI;
+using KiriNoShima.World;
+using TMPro;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.LowLevel;
+using UnityEngine.SceneManagement;
+
+var log = new List<string>();
+var spec = System.IO.File.Exists("AgentScripts/fullrun.order") ? System.IO.File.ReadAllText("AgentScripts/fullrun.order").Trim() : "Earth,Wind,Water,Fire";
+var parts = spec.Split(';');
+var order = parts[0].Split(',').Select(s => (Element)System.Enum.Parse(typeof(Element), s.Trim())).ToArray();
+bool random = parts.Length > 1 && parts[1].Trim() == "random";
+bool oldRandom = GameSettings.RandomCodes;
+GameSettings.RandomCodes = random;
+log.Add($"ordre : {string.Join(" → ", order)} ; codes aléatoires : {random}");
+
+var st = InputSystem.settings; var oldB = st.editorInputBehaviorInPlayMode;
+st.editorInputBehaviorInPlayMode = InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
+float tStart = Time.realtimeSinceStartup;
+
+async System.Threading.Tasks.Task Pause(float s) { float e = Time.realtimeSinceStartup + s; while (Time.realtimeSinceStartup < e) await System.Threading.Tasks.Task.Delay(30); }
+async System.Threading.Tasks.Task Frames(int n) { int f = Time.frameCount + n; while (Time.frameCount < f) await System.Threading.Tasks.Task.Delay(5); }
+async System.Threading.Tasks.Task<bool> WaitFor(System.Func<bool> cond, float seconds) { float end = Time.realtimeSinceStartup + seconds; while (!cond() && Time.realtimeSinceStartup < end) await Pause(0.2f); return cond(); }
+async System.Threading.Tasks.Task Key1(Key k) { InputSystem.QueueStateEvent(Keyboard.current, new KeyboardState(k)); await Frames(3); InputSystem.QueueStateEvent(Keyboard.current, new KeyboardState()); await Frames(3); }
+FirstPersonController Fpc() => Object.FindAnyObjectByType<FirstPersonController>();
+PlayerInteractor Inter() => Object.FindAnyObjectByType<PlayerInteractor>();
+async System.Threading.Tasks.Task<string> AimAt(Vector3 stand, Vector3 target)
+{
+    var fpc = Fpc();
+    Physics.Raycast(stand + Vector3.up * 1.2f, Vector3.down, out var g, 12f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+    var feet = g.point + Vector3.up * 0.03f; var d = target - (feet + Vector3.up * 1.62f);
+    fpc.Teleport(feet, Mathf.Atan2(d.x, d.z) * Mathf.Rad2Deg, Mathf.Atan2(-d.y, new Vector2(d.x, d.z).magnitude) * Mathf.Rad2Deg);
+    await Frames(4);
+    return Inter().PromptText;
+}
+async System.Threading.Tasks.Task Use(Vector3 stand, Vector3 target) { await AimAt(stand, target); await Key1(Key.E); }
+bool Click(string label)
+{
+    var b = Object.FindObjectsByType<UnityEngine.UI.Button>().FirstOrDefault(x => x.isActiveAndEnabled && x.interactable && x.GetComponentInChildren<TextMeshProUGUI>()?.text == label);
+    if (b == null) return false;
+    b.onClick.Invoke(); return true;
+}
+async System.Threading.Tasks.Task<bool> Reload(string button)
+{
+    var before = GameManager.Instance;
+    if (!Click(button)) { log.Add($"  ✗ bouton « {button} » introuvable"); return false; }
+    bool ok = await WaitFor(() => GameManager.Instance != null && GameManager.Instance != before && SceneManager.GetActiveScene().isLoaded, 20f);
+    await Pause(1.5f);
+    return ok;
+}
+
+// ---------------- résolution de chaque énigme (solution seule) ----------------
+async System.Threading.Tasks.Task Solve(Element e)
+{
+    var codes = GameManager.Instance.Codes;
+    switch (e)
+    {
+        case Element.Water:
+        {
+            var lotuses = Object.FindObjectsByType<Lotus>(FindObjectsInactive.Include).OrderBy(l => l.Index).ToArray();
+            var dock = GameObject.Find("Island_Blockout/Docks/Dock_West").transform.position;
+            Vector3 S(Lotus l) { float x = l.transform.position.x; x += x < dock.x ? 0.8f : -0.8f; return new Vector3(x, 0.7f, -0.9f); }
+            for (int pass = 0; pass < 3 && !GameManager.Instance.IsSolved(e); pass++)
+                for (int i = 0; i < 7; i++) if (codes.waterLotus[i] && !lotuses[i].IsOpen) { await Use(S(lotuses[i]), lotuses[i].transform.position); await Pause(0.3f); }
+            break;
+        }
+        case Element.Fire:
+        {
+            var lanterns = Object.FindObjectsByType<Lantern>(FindObjectsInactive.Include).OrderBy(l => l.Id).ToArray();
+            Vector3 S(Lantern l) { var p = l.transform.position; var c = -p; c.y = 0; return p + c.normalized * 1.6f; }
+            for (int pass = 0; pass < 3 && !GameManager.Instance.IsSolved(e); pass++)
+                foreach (var id in codes.fireOrder) { await Use(S(lanterns[id]), lanterns[id].transform.position + lanterns[id].transform.up * 1.25f); await Pause(0.3f); }
+            break;
+        }
+        case Element.Wind:
+        {
+            var chimes = Object.FindObjectsByType<WindChime>(FindObjectsInactive.Include).OrderBy(c => c.Index).ToArray();
+            var bush = GameObject.Find("Island_Blockout/Trees/Sakura_Bush_East").transform.position;
+            Vector3 S(WindChime c) { var p = c.transform.position; var a = p - bush; a.y = 0; return p + a.normalized * 1.4f; }
+            for (int pass = 0; pass < 3 && !GameManager.Instance.IsSolved(e); pass++)
+                foreach (var n in codes.windMelody) { await Use(S(chimes[n]), chimes[n].transform.position); await Pause(0.4f); }
+            break;
+        }
+        case Element.Earth:
+        {
+            var blocks = Object.FindObjectsByType<EarthBlock>(FindObjectsInactive.Include).OrderBy(b => b.Index).ToArray();
+            var vp = GameObject.Find("Markers/Torii_ViewPoint").transform.position;
+            foreach (var b in blocks)
+                for (int k = 0; k < 6 && b.Quarter != 0; k++) { await Use(vp, b.transform.position + Vector3.up * 0.1f); await Pause(0.5f); }
+            break;
+        }
+    }
+    await Pause(1f);
+    log.Add($"  {e} : résolue={GameManager.Instance.IsSolved(e)} (runes {GameManager.Instance.State.SolvedCount}/4)");
+}
+
+try
+{
+    // ---------------- menu principal → nouvelle partie ----------------
+    await WaitFor(() => GameSession.InMenu, 10f);
+    log.Add($"menu affiché={GameSession.InMenu}");
+    bool ok = await Reload(Loc.T("menu.play"));
+    log.Add($"nouvelle partie : rechargée={ok}, prologue en cours={Object.FindAnyObjectByType<KiriNoShima.Narrative.Prologue>().Running}");
+    await Key1(Key.E);   // passer le réveil
+    await WaitFor(() => !Fpc().IsBlocked, 8f);
+    log.Add($"réveil passé : joueur libre={!Fpc().IsBlocked}");
+    var codes0 = GameManager.Instance.Codes;
+    log.Add($"codes : chiffres={string.Join(",", codes0.digits)} lotus={string.Join("", codes0.waterLotus.Select(b => b ? 1 : 0))} feu={string.Join(",", codes0.fireOrder)}");
+
+    // ---------------- deux premières runes ----------------
+    await Solve(order[0]);
+    await Solve(order[1]);
+    await Pause(1f);
+    log.Add($"sauvegarde présente={SaveSystem.HasSave}");
+
+    // ---------------- retour au menu et Continuer ----------------
+    GamePause.Set(true); await Pause(0.5f);
+    ok = await Reload(Loc.T("ui.pause.mainmenu"));
+    log.Add($"retour au menu : {ok}, bouton Continuer visible={Object.FindObjectsByType<UnityEngine.UI.Button>().Any(b => b.isActiveAndEnabled && b.GetComponentInChildren<TextMeshProUGUI>()?.text == Loc.T("menu.continue"))}");
+    ok = await Reload(Loc.T("menu.continue"));
+    var gs = GameManager.Instance.State;
+    log.Add($"continuer : restauré={GameManager.Instance.Restored}, runes={gs.SolvedCount} ({string.Join(",", ElementInfo.All.Where(gs.IsSolved))}), mêmes codes={gs.codes.digits.SequenceEqual(codes0.digits)}, indices notés={gs.clues.Count}");
+
+    // ---------------- deux dernières runes ----------------
+    await Solve(order[2]);
+    await Solve(order[3]);
+    await Pause(9f);
+
+    // ---------------- maison, coffret, clochette, barque ----------------
+    var door = Object.FindAnyObjectByType<MainDoor>(); var dp = door.transform.position;
+    await Use(new Vector3(dp.x, dp.y, dp.z - 1.6f), dp); await Pause(2.2f);
+    log.Add($"porte ouverte={door.IsOpen}");
+    // Le joueur examine le paravent et la calligraphie (indices du carnet)
+    foreach (var name in new[] { "insp.screen.title", "insp.kakejiku.title" })
+    {
+        var io = Object.FindObjectsByType<KiriNoShima.Interaction.InspectableObject>().First(o => o.TitleKey == name);
+        var ip = io.transform.position;
+        var toRoom = new Vector3(0, 0, 6f) - ip; toRoom.y = 0;
+        await Use(ip + toRoom.normalized * 1.3f, ip); await Pause(0.8f); await Key1(Key.E); await Pause(0.8f);
+    }
+    var altar = Object.FindAnyObjectByType<FinalAltarPuzzle>();
+    var wheels = Object.FindObjectsByType<AltarWheel>(FindObjectsInactive.Include).OrderBy(w => w.Index).ToArray();
+    var expected = altar.Expected;
+    foreach (var w in wheels)
+    {
+        var wp = w.transform.position;
+        for (int k = 0; k < 10 && w.Value != expected[w.Index]; k++) { await Use(new Vector3(wp.x, wp.y, wp.z - 0.95f), wp); await Pause(0.35f); }
+    }
+    await WaitFor(() => altar.IsSolved, 6f); await Pause(3f);
+    log.Add($"coffret : code {string.Join("-", expected)} → ouvert={altar.IsSolved}");
+    var bell = Object.FindAnyObjectByType<SuzuBell>().transform.position;
+    await Use(new Vector3(bell.x, bell.y, bell.z - 0.9f), bell);
+    var summoner = Object.FindAnyObjectByType<BoatSummoner>();
+    bool arrived = await WaitFor(() => summoner.CanInteract, 30f);
+    var boat = GameObject.Find("Gameplay/BoatSystem/Boat").transform.position;
+    var arrival = GameObject.Find("Markers/Boat_Arrival").transform;
+    var tip = arrival.position - arrival.forward * 2.8f;
+    await Use(new Vector3(tip.x, 1f, tip.z), boat + Vector3.up * 0.3f);
+    var clues = GameManager.Instance.State.clues.ToList();
+    log.Add($"barque arrivée={arrived} ; carnet : {clues.Count} indices ({string.Join(", ", clues)}), indices demandés={GameManager.Instance.State.hintsUsed}");
+    bool end = await WaitFor(() => SceneManager.GetActiveScene().name == "Ending", 45f);
+    await Pause(2f);
+    var texts = Object.FindObjectsByType<TextMeshProUGUI>().Select(t => t.text ?? "").ToList();
+    log.Add($"écran de fin={end}, « {texts.FirstOrDefault(t => t.Contains(":"))} », Rejouer visible={texts.Contains(Loc.T("end.replay"))}, sauvegarde effacée={!SaveSystem.HasSave}");
+    log.Add($"durée de la sonde : {Time.realtimeSinceStartup - tStart:F0} s");
+}
+catch (System.Exception ex) { log.Add("✗ EXCEPTION : " + ex.Message + " " + ex.StackTrace?.Split('\n').FirstOrDefault()); }
+finally
+{
+    GameSettings.RandomCodes = oldRandom;
+    InputSystem.QueueStateEvent(Keyboard.current, new KeyboardState());
+    st.editorInputBehaviorInPlayMode = oldB;
+}
+return string.Join("\n", log);

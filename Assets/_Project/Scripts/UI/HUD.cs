@@ -90,7 +90,7 @@ namespace KiriNoShima.UI
             fpsFrames++; fpsTimer += Time.unscaledDeltaTime;
             if (fpsTimer >= 0.5f)
             {
-                fpsText.text = showFps ? $"{fpsFrames / fpsTimer:F0} FPS  ({fpsTimer * 1000f / fpsFrames:F1} ms)" : "";
+                fpsText.text = showFps ? $"{fpsFrames / fpsTimer:F0} FPS  ({fpsTimer * 1000f / fpsFrames:F1} ms)\n<size=70%>{PerformanceTuner.Status}</size>" : "";
                 fpsFrames = 0; fpsTimer = 0f;
             }
         }

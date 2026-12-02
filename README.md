@@ -6,7 +6,7 @@
 
 Escape game 3D à la première personne, dans un Japon traditionnel onirique. Vous vous réveillez sur une petite île cernée par un brouillard surnaturel : réveillez les quatre pierres runiques des éléments, ouvrez la maison de Sora, l'esprit gardien, et invoquez la barque qui vous ramènera.
 
-> État : **phase 9 (audio)** — le jeu est complet : musique générative, ambiances, bruitages, menus, dialogues, sauvegarde, FR / EN. Finitions et tests en phase 10, publication en phase 11.
+> État : **phase 10 (finitions et tests)** — jeu complet, testé de bout en bout ; publication (v1.0.0) en phase 11.
 
 ## Contrôles
 
@@ -28,6 +28,10 @@ Escape game 3D à la première personne, dans un Japon traditionnel onirique. Vo
 ## Traduire
 
 Tous les textes du jeu sont dans `Assets/_Project/Data/Resources/Localization.txt` (colonnes séparées par des tabulations : clé, français, anglais ; s'ouvre dans un tableur). Le fichier est généré par `AgentScripts/tools/make_localization.py`.
+
+## Tester
+
+Éditeur ouvert : `bash AgentScripts/RunAllTests.sh "Earth,Wind,Water,Fire;random"` lance toutes les sondes Play mode puis une partie complète (menu → 4 runes dans l'ordre donné → sauvegarde et « Continuer » → maison → barque → écran de fin). Compteur d'images : touche F3 ou `?fps` dans l'adresse.
 
 ## Construire
 

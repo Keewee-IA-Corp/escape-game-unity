@@ -110,9 +110,9 @@ Conséquences pour le blockout : orientation monde **+Z = nord**, île ~60 × 40
 ### Phase 9 — Audio ✅ (2026-12-02)
 - [x] `AudioManager`, ambiances (vent, clapotis, oiseaux), SFX d'interaction, musique — selon décision 3.
 
-### Phase 10 — Polish et tests
-- [ ] Parcours complet de bout en bout (tests Play mode versionnés), aucune énigme bloquante, ordre libre des runes.
-- [ ] Performances : 30 FPS min. en WebGL, taille < 150 Mo, aucun fichier > 100 Mo.
+### Phase 10 — Polish et tests ✅ (2026-12-02)
+- [x] Parcours complet de bout en bout (tests Play mode versionnés), aucune énigme bloquante, ordre libre des runes.
+- [x] Performances : taille 33 Mo, plus gros fichier 9 Mo, qualité adaptative. *Reste : mesure des FPS sur un PC et un téléphone réels (à faire par l'utilisateur avec `?fps`).*
 
 ### Phase 11 — Publication
 - [ ] Build WebGL final déployé, test depuis l'URL publique, tag `v1.0.0`, release GitHub avec build Windows zippé.

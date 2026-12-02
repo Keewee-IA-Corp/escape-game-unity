@@ -83,7 +83,7 @@ namespace KiriNoShima.Narrative
 
             string key = KeyFor(gm, zone, lvl);
             var dm = DialogueManager.Instance;
-            if (dm != null) dm.Say(Loc.T("hint.prefix") + Loc.T(key), 8f);
+            if (dm != null) dm.Say(Loc.T("hint.prefix") + Loc.T(key), 8f, urgent: requested);
         }
 
         private Zone NearestUnsolved(GameManager gm)

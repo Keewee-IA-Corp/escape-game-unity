@@ -4,6 +4,15 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 
 ## [Non publié]
 
+### Phase 10 — Finitions et tests (2026-12-02)
+- **Partie complète automatisée** (`AgentScripts/TestFullRun.cs`) : menu → nouvelle partie → réveil → 4 runes dans un ordre au choix (codes fixes ou aléatoires) → retour au menu et « Continuer » → porte, paravent, calligraphie, coffret, clochette, barque → écran de fin. Réussie dans 4 ordres différents, dont 3 avec codes aléatoires.
+- `AgentScripts/RunAllTests.sh` : toutes les sondes, chacune dans une session neuve, puis la partie complète et le bilan de la console.
+- **Qualité adaptative** (`PerformanceTuner`) : pleine résolution et LOD détaillés sur ordinateur (le WebGL tournait à 80 % de résolution), ombres allégées sur mobile ; si le jeu reste sous 28 FPS, la résolution baisse par paliers jusqu'à 60 %, puis les ombres. État affiché avec le compteur (F3 / `?fps`).
+- Page web : l'écran « Cliquez pour jouer » est retiré (le menu du jeu le remplace) ; écran de chargement en français ou en anglais selon le navigateur, fondu vers le menu.
+- Menu de débogage (F1) : plus accessible en ligne par `?debug` (éditeur et builds de développement seulement).
+- Un indice demandé passe devant les autres répliques de Sora.
+- Sonde tactile plus robuste (attente du chargement).
+
 ### Phase 9 — Audio (2026-12-02)
 - **Musique générative** (`MusicDirector`) : nappe tenue et phrases de koto improvisées sur la gamme « in » (ré, mi♭, sol, la, si♭) ; plus dense à chaque rune ; passage à la gamme « yo », lumineuse, quand l'île est libérée et dans la scène de fin ; arpège à l'éveil d'une rune, deux notes frottées en cas d'erreur ; silence dans le Kiri.
 - **Ambiances** (`AmbienceController`) : vent (plus fort en hauteur et dans la brume), clapotis selon la distance au rivage, bourdon grave dans le Kiri, oiseaux (pépiements et uguisu) de plus en plus nombreux à chaque rune ; atténuées dans la maison.
