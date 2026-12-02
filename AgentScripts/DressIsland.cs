@@ -49,6 +49,7 @@ public static class DressIsland
         var terrain = MakeTerrain(root, dressing); log.Add("terrain");
         Rocks(root); log.Add("rochers");
         Materials(root); log.Add("matériaux");
+        Corner(dressing, terrain); log.Add("coin de la montagne (crête + tunnel)");
         Vegetation(dressing, terrain); log.Add("végétation");
         SkyAndLight(); log.Add("ciel et lumière");
         Water(root); log.Add("eau");
@@ -379,6 +380,116 @@ public static class DressIsland
     // herbe dense et lupins en « détails » de terrain (instanciés : des milliers d'exemplaires, peu d'appels de dessin).
     // Référence visée : References/herbes.png.
     // =====================================================================
+    // =====================================================================
+    // Coin de la montagne (nord-est) : l'épreuve de la Terre (torii, estampe, rune, blocs) est fermée
+    // par une crête de rochers Holotna qui part de l'eau au nord et rejoint l'eau à l'est.
+    // On y entre par un court tunnel de roche, côté maison (référence : References/tunnelView.png).
+    // Collisions : boîtes invisibles (passage net), les rochers sont décoratifs.
+    // =====================================================================
+    static readonly List<(Vector3 p, float r)> cornerBlockers = new List<(Vector3 p, float r)>();
+    public static readonly Vector3 TunnelCenter = new Vector3(12.3f, 0f, 8.5f);
+    const float TunnelLength = 5f, TunnelWidth = 3f, TunnelHeight = 3.6f;
+
+    static void Corner(Transform dressing, Terrain terrain)
+    {
+        cornerBlockers.Clear();
+        var parent = new GameObject("Corner").transform;
+        parent.SetParent(dressing, false);
+        var walls = new GameObject("Corner_Walls").transform; walls.SetParent(parent, false);
+        var rockMats = new[] { "Rock01A", "Rock01B", "Rock01C" }.Select(n => KiriNoShima.EditorTools.HolotnaVegetation.Mat("M_H_" + n, n)).ToArray();
+        float Ground(float x, float z) => terrain.SampleHeight(new Vector3(x, 0, z)) + terrain.transform.position.y;
+        float Rn(float a, float b) => a + (float)rng.NextDouble() * (b - a);
+        Dictionary<string, Material> Remap(Material m) => new Dictionary<string, Material> { { "Rock01A", m }, { "Rock01B", m }, { "Rock01C", m } };
+
+        GameObject Rock(string prefab, Vector3 pos, float yaw, Vector3 scale)
+        {
+            return KiriNoShima.EditorTools.HolotnaVegetation.Place(prefab, parent, "CornerRock", pos, yaw, scale, Remap(rockMats[rng.Next(rockMats.Length)]));
+        }
+        // Mur invisible le long d'un segment (nommé « RockWall » : sons de pas « pierre » si on le frôle)
+        void Wall(Vector3 a, Vector3 b, float thick, float height = 9f)
+        {
+            var mid = (a + b) * 0.5f; var d = b - a; d.y = 0;
+            var go = new GameObject("RockWall"); go.transform.SetParent(walls, false);
+            go.transform.SetPositionAndRotation(new Vector3(mid.x, Ground(mid.x, mid.z) - 2f + height * 0.5f, mid.z), Quaternion.LookRotation(d.normalized));
+            var bc = go.AddComponent<BoxCollider>(); bc.size = new Vector3(thick, height, d.magnitude + 0.6f);
+            go.isStatic = true;
+        }
+        // Chaîne de rochers le long d'une ligne brisée
+        void Ridge(Vector3[] pts, float sMin, float sMax, float thick)
+        {
+            for (int i = 0; i < pts.Length - 1; i++)
+            {
+                Wall(pts[i], pts[i + 1], thick);
+                float len = Vector3.Distance(pts[i], pts[i + 1]);
+                int n = Mathf.Max(1, Mathf.RoundToInt(len / 3.2f));
+                for (int k = 0; k < n; k++)
+                {
+                    var p = Vector3.Lerp(pts[i], pts[i + 1], (k + Rn(0.2f, 0.8f)) / n);
+                    float s = Rn(sMin, sMax);
+                    float g = Mathf.Max(Ground(p.x, p.z), -1.2f);   // dans l'eau : le rocher émerge quand même
+                    Rock("Rock01", new Vector3(p.x, g + 1.2f * s, p.z), Rn(0, 360), new Vector3(s * Rn(0.9f, 1.15f), s * Rn(0.95f, 1.25f), s * Rn(0.9f, 1.15f)));
+                    cornerBlockers.Add((p, 3.2f * s + 0.6f));
+                }
+            }
+        }
+
+        // Tunnel : axe ouest → est à travers le flanc ouest de la crête
+        var c = TunnelCenter; c.y = Ground(c.x, c.z);
+        var ax = Vector3.right; var side = Vector3.forward;
+        float hw = TunnelWidth * 0.5f, hl = TunnelLength * 0.5f;
+        // Parois : deux gros rochers de chaque côté ; toit : une dalle Rock02 posée dessus
+        foreach (float sgn in new[] { -1f, 1f })
+        {
+            for (int k = 0; k < 2; k++)
+            {
+                var p = c + side * sgn * (hw + 2.3f) + ax * (k == 0 ? -1.3f : 1.4f);
+                Rock("Rock01", new Vector3(p.x, Ground(p.x, p.z) + 1.6f, p.z), Rn(0, 360), new Vector3(Rn(0.78f, 0.88f), Rn(0.95f, 1.1f), Rn(0.85f, 0.95f)));
+            }
+            // Collision de la paroi (face intérieure alignée sur la largeur du tunnel)
+            var w0 = c + side * sgn * (hw + 1.2f) - ax * (hl + 0.8f); var w1 = c + side * sgn * (hw + 1.2f) + ax * (hl + 0.8f);
+            Wall(w0, w1, 2.4f);
+        }
+        Rock("Rock02", c + Vector3.up * TunnelHeight, Rn(0, 360), new Vector3(0.78f, 0.9f, 0.78f));
+        var roofC = new GameObject("TunnelRoof"); roofC.transform.SetParent(walls, false);
+        roofC.transform.position = c + Vector3.up * (TunnelHeight + 1.2f);
+        roofC.AddComponent<BoxCollider>().size = new Vector3(TunnelLength + 1f, 2.4f, TunnelWidth + 3f);
+        roofC.isStatic = true;
+        // Rochers de couronnement au-dessus du toit (silhouette de colline, comme la référence)
+        Rock("Rock01", c + Vector3.up * (TunnelHeight + 2.6f) + side * 1.2f, Rn(0, 360), Vector3.one * 0.75f);
+        Rock("Rock01", c + Vector3.up * (TunnelHeight + 2.2f) - side * 1.6f + ax * 0.8f, Rn(0, 360), Vector3.one * 0.6f);
+        for (float t = -hl - 2.5f; t <= hl + 2.5f; t += 1f) cornerBlockers.Add((c + ax * t, hw + 0.4f));   // sol du tunnel dégagé
+        var mk = new GameObject("Tunnel_Center"); mk.transform.SetParent(parent, false); mk.transform.position = c;
+
+        // Crête nord (du tunnel jusque dans l'eau) et crête sud-est (du tunnel jusque dans l'eau à l'est).
+        // Elle passe au large des blocs de la Terre (z >= 4,7) et du buisson des carillons (z ~ -3,6).
+        float edge = hw + 2.4f;
+        Ridge(new[] { new Vector3(12.2f, 0, c.z + edge), new Vector3(11.8f, 0, 14.5f), new Vector3(11.3f, 0, 18f), new Vector3(10.8f, 0, 21.5f), new Vector3(10.4f, 0, 24.5f) }, 0.75f, 0.95f, 3f);
+        Ridge(new[] { new Vector3(12.4f, 0, c.z - edge), new Vector3(13.2f, 0, 3.4f), new Vector3(15.6f, 0, 1.8f), new Vector3(19f, 0, 1.5f),
+                      new Vector3(23f, 0, 1.6f), new Vector3(27f, 0, 1.9f), new Vector3(31f, 0, 2.2f), new Vector3(34.5f, 0, 2.4f) }, 0.55f, 0.7f, 2.4f);
+
+        // Cerisiers en fleurs qui encadrent l'entrée du tunnel (buissons roses posés contre la roche)
+        var pinkMat = AssetDatabase.LoadAssetAtPath<Material>(KiriNoShima.EditorTools.HolotnaVegetation.MatDir + "/M_H_BushSakura.mat");
+        if (pinkMat != null)
+        {
+            var pink = new Dictionary<string, Material> { { "Bush01", pinkMat } };
+            var spots = new[] { (new Vector3(-2.8f, 0, 2.6f), 2.6f, 1.0f), (new Vector3(-2.6f, 0, -2.5f), 2.2f, 0.9f),
+                                (new Vector3(-1.6f, 0, 3.4f), 4.4f, 0.8f), (new Vector3(-1.4f, 0, -3.2f), 4.0f, 0.75f),
+                                (new Vector3(2.8f, 0, 2.7f), 2.4f, 0.85f), (new Vector3(2.6f, 0, -2.6f), 2.6f, 0.8f) };
+            foreach (var (off, h, s) in spots)
+            {
+                var p = c + off; p.y = Ground(p.x, p.z) + h;
+                KiriNoShima.EditorTools.HolotnaVegetation.Place("Bush01", parent, "TunnelBlossom", p, Rn(0, 360), new Vector3(s, s * 0.8f, s), pink, castShadows: false);
+            }
+        }
+        // Galets devant chaque entrée
+        foreach (float sgn in new[] { -1f, 1f })
+        {
+            var p = c + ax * sgn * (hl + 1.6f) + side * Rn(-0.6f, 0.6f); p.y = Ground(p.x, p.z) - 0.03f;
+            KiriNoShima.EditorTools.HolotnaVegetation.Place("Pebbles01", parent, "Pebbles", p, Rn(0, 360), Vector3.one * 0.8f, Remap(rockMats[0]), castShadows: false);
+        }
+        Debug.Log($"[DressIsland] coin de la montagne : tunnel en {c}, {parent.childCount} objets");
+    }
+
     static void Vegetation(Transform dressing, Terrain terrain)
     {
         var parent = new GameObject("Vegetation").transform;
@@ -396,6 +507,7 @@ public static class DressIsland
         foreach (Transform t in GameObject.Find("Island_Blockout/Docks").GetComponentsInChildren<Transform>()) blockers.Add((t.position, 2.2f));
         var spawn = GameObject.Find("Markers/PlayerSpawn").transform.position;
         for (float x = spawn.x; x < -11f; x += 1f) blockers.Add((new Vector3(x, 0, spawn.z), 2.4f));
+        blockers.AddRange(cornerBlockers);
         var house = GameObject.Find("Island_Blockout/House/Walls").transform.position;
         bool InHouse(float x, float z, float margin) => Mathf.Abs(x - house.x) < 6.5f + margin && Mathf.Abs(z - house.z) < 5.5f + margin;
         bool Blocked(float x, float z, float extra) => blockers.Any(b => (new Vector2(b.p.x - x, b.p.z - z)).sqrMagnitude < (b.r + extra) * (b.r + extra));

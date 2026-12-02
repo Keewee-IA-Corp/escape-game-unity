@@ -90,8 +90,8 @@ hint.Fire.3	Allume les cinq lanternes exactement dans l'ordre des vers du poème
 hint.Wind.1	Le vent finit toujours par souffler sur le grand cerisier de la rive est.	The wind always ends up blowing over the great cherry tree on the east shore.
 hint.Wind.2	Quand la rafale passe, observe quel carillon bouge et d'où tombent les pétales.	When the gust passes, watch which chime moves and where the petals fall from.
 hint.Wind.3	Frappe les carillons dans l'ordre exact où le vent les a fait sonner : cinq notes.	Strike the chimes in the exact order the wind rang them: five notes.
-hint.Earth.1	Le torii encadre quelque chose de grand, au loin.	The torii frames something large, far away.
-hint.Earth.2	Les lignes gravées sur les blocs forment un dessin… celui que l'on voit à travers le torii, ou sur l'estampe.	The lines carved on the blocks form a drawing… the one seen through the torii, or on the print.
+hint.Earth.1	Passe le tunnel de roche : derrière, le torii regarde vers quelque chose de grand, caché par la brume.	Go through the rock tunnel: beyond it, the torii faces something large, hidden by the mist.
+hint.Earth.2	Les lignes gravées sur les blocs forment un dessin… celui de l'estampe, près du torii.	The lines carved on the blocks form a drawing… the one on the print by the torii.
 hint.Earth.3	Tourne chaque bloc jusqu'à reconstituer la silhouette de la montagne enneigée, de gauche à droite.	Turn each block until they form the snow-capped mountain's outline, from left to right.
 hint.Final.1	Le paravent raconte une histoire en quatre scènes. Dans quel sens la lire ?	The folding screen tells a story in four scenes. In which direction should it be read?
 hint.Final.2	La calligraphie du tokonoma le dit : de droite à gauche. Chaque scène correspond à un élément.	The tokonoma calligraphy says it: from right to left. Each scene matches an element.
