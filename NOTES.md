@@ -181,3 +181,20 @@ tools/deploy-webgl.sh [--skip-build] [--no-push]
 - **Bug trouvé en contrôlant le build v1.2.0** : `M_LanternLit` avait perdu `_EMISSION` pendant la session et les variantes « émission » de Lit avaient disparu du build (192 au lieu de 256) : les lanternes allumées ne brillaient plus. En vérifiant, les autres matériaux émissifs (fūrin, andon, dorure, barque, segments de la Terre, shōji) n'avaient déjà plus le mot-clé dans le dépôt.
 - **Cause** : la revalidation URP des matériaux (à l'import) recalcule `_EMISSION` à partir de `globalIlluminationFlags` et de la couleur d'émission. Avec `MaterialGlobalIlluminationFlags.None` ou une émission noire, le mot-clé est retiré (vérifié : réimport + `LitGUI.SetMaterialKeywords`).
 - **Solution** (`BuildPuzzles`, `BuildHouse`, `DressProps`) : `RealtimeEmissive` (sans effet : pas de GI temps réel) et une émission minimale (0,002) pour les lueurs pilotées par script (`MaterialPropertyBlock`). Les 14 matériaux gardent `_EMISSION` après réimport.
+
+## Phase 15 — Kuma, l'ours qui dort devant la maison
+- Asset : **FREE Stylized Bear - RPG Forest Animal** (Blink, licence standard de l'Asset Store), importé par l'utilisateur. Import brut commité comme point de restauration (`a09c9c9`).
+- Nettoyage (`AgentScripts/ImportBear.cs`) : démo, icônes et animations inutiles supprimées (35 Mo → 17 Mo) ; textures 1024/512 + Crunch ; FBX compressés. Fichiers d'origine intacts : matériau URP copié (`Art/Generated/Bear/M_Bear.mat`) et contrôleur d'animation propre `AC_Bear.controller` (Sleep, Sit, Idle, Walk, Buff, pilotés par CrossFade).
+- Scène : `AgentScripts/BuildBear.cs` (dans `Rebuild.sh`, après BuildNarrative) place l'ours (échelle 0,9) sur la pelouse ouest devant la maison (-3,6 ; -2,2), capsule de collision, ronflement 3D, 4 points de promenade autour de la lanterne moussue. `DressIsland` garde ce circuit libre de rochers/buissons et l'herbe rase à l'endroit où il dort.
+- Règles (`World/BearController.cs`) :
+  - l'ours compte le **temps de jeu actif** (pas en pause, menu, inspection, prologue, ni joueur bloqué) ; réveil toutes les 120 s ;
+  - 1er réveil : avertissement (3 répliques de « Kuma, l'ours ») puis il se rendort ;
+  - ensuite : il grogne (animation Buff) et **éteint la dernière rune activée** ; une rune allumée depuis moins de 60 s est épargnée (il attend) ;
+  - sans rune active : petit tour autour de la lanterne puis retour à sa place ; il s'arrête si le joueur lui barre la route ;
+  - une fois la porte de la maison ouverte, il dort pour de bon.
+- État séparé : `GameState.solved` = rune **active**, `codeFound` = énigme résolue (chiffre gardé dans le carnet), `awakeOrder`/`awakeTime`, `bearTimer`, `bearWarned` (sauvegardés ; les anciennes sauvegardes sont migrées dans `GameManager.Awake`).
+- `GameManager.ExtinguishLastRune()` (événement `RuneResetEvent` avec `ByBear`) et `RekindleRune(e)` (`RuneSolvedEvent` avec `Rekindled`). Une rune éteinte : sceaux et porte refermés, brouillard qui **avance** (animation inverse du recul, −½ poussée), message + indice « rallume la pierre » ; à la pierre, **[E] Rallumer la rune** (pas besoin de refaire l'énigme ; demi-poussée du brouillard, pas de redite de Sora avant la 4e rune).
+- Sons procéduraux : `SynthAudio.Snore()` (boucle 4 s) et `Growl()`.
+- Débogage (F1) : état de l'ours, minuterie et bouton « Réveiller l'ours ».
+- Sonde `AgentScripts/TestBear.cs` (dans `RunAllTests.sh`) : réveil naturel + avertissement, extinction de la dernière rune (code et énigme gardés, brouillard), rallumage avec E, délai de grâce, petit tour et retour, sauvegarde, sommeil définitif après la porte.
+- Les autres sondes **figent l'ours** (`MainMenu.DismissForTests` → `BearController.FrozenForTests`) pour qu'il n'éteigne pas leurs runes ; TestBear le réactive.

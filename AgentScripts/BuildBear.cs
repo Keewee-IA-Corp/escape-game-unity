@@ -1,5 +1,5 @@
 // Kuma, l'ours qui dort devant la maison (package « FREE Stylized Bear », Blink, Asset Store).
-// Place l'ours (modèle à l'échelle 0,75 : ~2,8 m de long), son matériau URP et son contrôleur d'animation
+// Place l'ours (modèle à l'échelle 0,9 : ~3,3 m de long), son matériau URP et son contrôleur d'animation
 // (créés par AgentScripts/ImportBear.cs), sa collision, son ronflement 3D et les points de son petit tour.
 // La route du tour est gardée libre de rochers par DressIsland (BearRoute).
 // Usage : unity command script run --file AgentScripts/BuildBear.cs --entry BuildBear.All
@@ -18,7 +18,7 @@ public static class BuildBear
     const float HomeYaw = 90f;
     // Petit tour autour de la lanterne moussue (-4 ; -6,5), à l'écart du chemin et de la rune du Feu
     public static readonly Vector3[] Route = { new Vector3(-7f, 0, -4.5f), new Vector3(-6.2f, 0, -9f), new Vector3(-1.6f, 0, -8.8f), new Vector3(-1.4f, 0, -4.6f) };
-    const float Scale = 0.75f;
+    const float Scale = 0.9f;
 
     public static string All()
     {
@@ -50,7 +50,7 @@ public static class BuildBear
 
         // Collision : capsule couchée le long du corps (le joueur ne le traverse pas ; l'interacteur le vise)
         var cap = root.AddComponent<CapsuleCollider>();
-        cap.direction = 2; cap.radius = 0.62f; cap.height = 2.7f; cap.center = new Vector3(0, 0.62f, 0.05f);
+        cap.direction = 2; cap.radius = 0.72f; cap.height = 3.1f; cap.center = new Vector3(0, 0.72f, 0.05f);
         var rb = root.AddComponent<Rigidbody>(); rb.isKinematic = true; rb.useGravity = false;
 
         // Ronflement 3D

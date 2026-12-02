@@ -34,6 +34,10 @@ namespace KiriNoShima.World
         [SerializeField] private float turnSpeed = 110f;
 
         public Mode Current { get; private set; } = Mode.Asleep;
+        /// <summary>Sondes automatiques : l'ours ne compte plus le temps (remis à zéro à chaque lancement).</summary>
+        public static bool FrozenForTests;
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetStatics() => FrozenForTests = false;
         public float Interval => interval;
         public Vector3 HomePosition => homePos;
 
@@ -67,7 +71,7 @@ namespace KiriNoShima.World
 
         /// <summary>Le temps de l'ours ne s'écoule que lorsque le joueur joue vraiment.</summary>
         private bool Counting =>
-            !GamePause.IsPaused && !GameSession.InMenu && !UIState.ModalOpen
+            !FrozenForTests && !GamePause.IsPaused && !GameSession.InMenu && !UIState.ModalOpen
             && (prologue == null || !prologue.Running) && player != null && !player.IsBlocked;
 
         private void Update()
@@ -136,7 +140,7 @@ namespace KiriNoShima.World
                 SetMode(Mode.Patrolling);
                 if (patrol != null) foreach (var p in patrol) if (p != null) yield return WalkTo(p.position);
                 SetMode(Mode.Returning);
-                yield return WalkTo(homePos);
+                yield return WalkTo(homePos, giveUp: false);   // il rentre toujours chez lui, quitte à attendre
                 transform.position = homePos;
                 yield return TurnTo(homeRot);
                 Cross("Sit");
@@ -151,7 +155,7 @@ namespace KiriNoShima.World
 
         // ---------------------------------------------------------------- déplacement
 
-        private IEnumerator WalkTo(Vector3 target)
+        private IEnumerator WalkTo(Vector3 target, bool giveUp = true)
         {
             float blocked = 0f;
             while (true)
@@ -162,7 +166,7 @@ namespace KiriNoShima.World
                 transform.rotation = Quaternion.RotateTowards(transform.rotation, want, turnSpeed * Time.deltaTime);
                 float angle = Quaternion.Angle(transform.rotation, want);
 
-                // Le joueur barre la route : l'ours attend (puis renonce à ce point au bout de 6 s)
+                // Le joueur barre la route : l'ours attend (puis, en promenade, renonce à ce point au bout de 6 s)
                 bool playerAhead = false;
                 if (player != null)
                 {
@@ -173,7 +177,7 @@ namespace KiriNoShima.World
                 {
                     Cross("Idle", 0.3f);
                     blocked += Time.deltaTime;
-                    if (blocked > 6f) yield break;
+                    if (giveUp && blocked > 6f) yield break;
                     yield return null;
                     continue;
                 }

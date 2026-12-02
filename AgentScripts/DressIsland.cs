@@ -586,7 +586,8 @@ public static class DressIsland
             pebbles++;
         }
 
-        int details = GrassDetails(terrain, (x, z) => InHouse(x, z, 0.3f) || Blocked(x, z, 0f));
+        int details = GrassDetails(terrain, (x, z) => InHouse(x, z, 0.3f) || Blocked(x, z, 0f)
+            || new Vector2(x - bearLoop[0].x, z - bearLoop[0].y).magnitude < 2.6f);   // l'ours dort sur l'herbe rase
         Debug.Log($"[DressIsland] végétation Holotna : {bushes} buissons, {rocks} rochers, {pebbles} galets, {details} détails d'herbe et de fleurs");
     }
 

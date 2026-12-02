@@ -26,6 +26,7 @@ Chaque asset externe est listé ici avec sa source, son auteur et sa licence.
 | Coast Sand 01 (`coast_sand_01`) | [Poly Haven](https://polyhaven.com/a/coast_sand_01) | Rob Tuytel | CC0 | Fond du lac (terrain) |
 | Table Mountain 2 (Pure Sky) (`table_mountain_2_puresky`) | [Poly Haven](https://polyhaven.com/a/table_mountain_2_puresky) | Greg Zaal, Jarod Guest | CC0 | Ciel (HDRI) |
 | Mountain - Stylized Fantasy Environment (arbres, buissons, herbe, lupins, rochers, galets, sols, Shader Graph de vent) | [Unity Asset Store](https://assetstore.unity.com/) | Holotna | Licence standard de l'Asset Store (Standard Unity Asset Store EULA) | Arbres, buissons, cerisiers repères (tronc + touffes roses), herbe et lupins (détails du terrain), rochers du rivage et semés, galets, textures de sol du terrain |
+| FREE Stylized Bear - RPG Forest Animal (modèle, textures, animations Sleep, Sit, Idle, WalkForward, Buff) | [Unity Asset Store](https://assetstore.unity.com/) | Blink | Licence standard de l'Asset Store (Standard Unity Asset Store EULA) | Kuma, l'ours qui dort devant la maison |
 | Impact Sounds (sélection : pas sur bois, herbe, pierre, moquette ; planche ; pierre) | [Kenney](https://kenney.nl/assets/impact-sounds) | Kenney | CC0 (`Assets/_Project/Audio/Kenney/Kenney_ImpactSounds_License.txt`) | Bruits de pas, pierres de la Terre |
 | RPG Audio (sélection : livre, tissu, grincements) | [Kenney](https://kenney.nl/assets/rpg-audio) | Kenney | CC0 (`Assets/_Project/Audio/Kenney/Kenney_RPGAudio_License.txt`) | Carnet, examen des objets, porte |
 

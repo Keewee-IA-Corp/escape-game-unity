@@ -107,6 +107,8 @@ namespace KiriNoShima.UI
         /// <summary>Ferme le menu sur place, sans prologue (sondes de test automatisées).</summary>
         public static void DismissForTests()
         {
+            // Les sondes testent autre chose : l'ours ne doit pas éteindre leurs runes (TestBear le réactive)
+            KiriNoShima.World.BearController.FrozenForTests = true;
             var m = Instance;
             if (m == null || !GameSession.InMenu) return;
             GameSession.InMenu = false;
