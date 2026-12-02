@@ -149,3 +149,9 @@ tools/deploy-webgl.sh [--skip-build] [--no-push]
 - `PerformanceTuner` : sur mobile, herbe à 60 % de densité et 40 m ; dernier palier de dégradation = densité −0,2 (min 0,35).
 - Performances (éditeur) : 0,4 à 0,65 M triangles (les rochers Holotna sont bien plus légers que les Poly Haven), 720 à 870 appels de dessin, ≈ 90 SetPass.
 - Supprimés du projet (plus utilisés) : Poly Haven `rock_moss_set_01/02`, `forest_ground_04`, ambientCG `Grass004` (dossier ambientCG retiré), couches `TL_Grass004`, `TL_forest_ground_04`, `TL_mossy_rock`. Restent inutilisés : `shrub_02`, `fern_02`, `sakura_bark`, `japanese_zelkova_bark`.
+
+### Publication v1.1.0 (végétation Holotna)
+- `PlayerSettings.bundleVersion = "1.1.0"`, build par `tools/deploy-webgl.sh --no-push` (contrôle du log avant publication), puis `--skip-build` pour pousser `gh-pages`, et push de `main`.
+- Build : 30 Mo (data 19,7 Mo, wasm 10,9 Mo), contre 32 Mo en v1.0.0. Log : variantes WebGL conservées pour Lit (256), Terrain/Lit (128), Shader Graphs Vegetation (96 / 64) et DetailWorldSpace (64, rochers Holotna).
+- Vérification par `curl` : `productVersion: "1.1.0"`, 4 fichiers du build en 200 avec les tailles du build local. Pas de test manuel dans un navigateur mobile (FPS à vérifier à la main avec `?fps` ou F3).
+- `References/` (images de référence fournies par l'utilisateur) : non versionné, à la demande de l'utilisateur.
