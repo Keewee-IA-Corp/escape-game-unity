@@ -177,6 +177,28 @@ namespace KiriNoShima.Audio
             return Store(key, Seamless(data, LowRate, 1f), LowRate);
         }
 
+        /// <summary>Filet d'eau continu (petite cascade) : bruit doux et clapotis rapides. Bouclable.</summary>
+        public static AudioClip StreamLoop(float seconds = 8f)
+        {
+            const string key = "stream";
+            if (Cache.TryGetValue(key, out var c) && c != null) return c;
+            var rnd = new System.Random(71);
+            int n = (int)(LowRate * seconds);
+            var data = new float[n];
+            float lp = 0f, lp2 = 0f, bub = 0f, bubF = 0f, bubPh = 0f;
+            for (int i = 0; i < n; i++)
+            {
+                float x = (float)(rnd.NextDouble() * 2 - 1);
+                lp = Mathf.Lerp(lp, x, 0.35f);
+                lp2 = Mathf.Lerp(lp2, lp, 0.5f);
+                // Gouttes : petites bulles résonantes, fréquence qui monte
+                if (rnd.NextDouble() < 0.0016) { bub = 0.5f + (float)rnd.NextDouble() * 0.5f; bubF = 500f + (float)rnd.NextDouble() * 900f; }
+                bubF *= 1.00004f; bubPh += bubF / LowRate; bub *= 0.9985f;
+                data[i] = (x - lp2) * 0.35f + lp2 * 0.25f + Mathf.Sin(bubPh * 6.2832f) * bub * 0.12f;
+            }
+            return Store(key, Seamless(data, LowRate, 0.6f), LowRate);
+        }
+
         /// <summary>Bourdon grave et inquiétant (dans le Kiri). Bouclable.</summary>
         public static AudioClip FogDrone() => Pad("fogdrone", new[] { 55f, 58.3f, 82.4f, 110f }, 14f, 0.3f);
 

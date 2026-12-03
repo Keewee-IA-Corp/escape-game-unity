@@ -27,10 +27,11 @@ Chaque asset externe est listé ici avec sa source, son auteur et sa licence.
 | Table Mountain 2 (Pure Sky) (`table_mountain_2_puresky`) | [Poly Haven](https://polyhaven.com/a/table_mountain_2_puresky) | Greg Zaal, Jarod Guest | CC0 | Ciel (HDRI) |
 | Mountain - Stylized Fantasy Environment (arbres, buissons, herbe, lupins, rochers, galets, sols, Shader Graph de vent) | [Unity Asset Store](https://assetstore.unity.com/) | Holotna | Licence standard de l'Asset Store (Standard Unity Asset Store EULA) | Arbres, buissons, cerisiers repères (tronc + touffes roses), herbe et lupins (détails du terrain), rochers du rivage et semés, galets, textures de sol du terrain |
 | FREE Stylized Bear - RPG Forest Animal (modèle, textures, animations Sleep, Sit, Idle, WalkForward, Buff) | [Unity Asset Store](https://assetstore.unity.com/) | Blink | Licence standard de l'Asset Store (Standard Unity Asset Store EULA) | Kuma, l'ours qui dort devant la maison |
+| Freescape // Free Music Pack — « Enchantment of Strings » (seul morceau gardé) | [Unity Asset Store](https://assetstore.unity.com/packages/audio/music/freescape-free-music-pack-288097) | Daniel Carl | Licence standard de l'Asset Store (Standard Unity Asset Store EULA) | Musique du menu principal |
 | Impact Sounds (sélection : pas sur bois, herbe, pierre, moquette ; planche ; pierre) | [Kenney](https://kenney.nl/assets/impact-sounds) | Kenney | CC0 (`Assets/_Project/Audio/Kenney/Kenney_ImpactSounds_License.txt`) | Bruits de pas, pierres de la Terre |
 | RPG Audio (sélection : livre, tissu, grincements) | [Kenney](https://kenney.nl/assets/rpg-audio) | Kenney | CC0 (`Assets/_Project/Audio/Kenney/Kenney_RPGAudio_License.txt`) | Carnet, examen des objets, porte |
 
 ## Contenu généré par code
 Texture de grappe de feuilles (arbres du décor lointain), papier des shōji, normal map de l'eau, maison, torii, lanternes, montagne, falaises : générés par les scripts de `AgentScripts/` (aucune licence tierce).
 
-Musique (koto, nappes, thème du menu principal), vent, clapotis, oiseaux, clochettes, gong et la plupart des bruitages : synthétisés à l'exécution par `Assets/_Project/Scripts/Audio/SynthAudio.cs` (aucun fichier, aucune licence tierce).
+Musique du jeu (koto, nappes ; thème de secours du menu), vent, clapotis, oiseaux, clochettes, gong et la plupart des bruitages : synthétisés à l'exécution par `Assets/_Project/Scripts/Audio/SynthAudio.cs` (aucun fichier, aucune licence tierce).

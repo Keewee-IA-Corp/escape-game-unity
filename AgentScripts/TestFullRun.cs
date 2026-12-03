@@ -86,7 +86,7 @@ async System.Threading.Tasks.Task Solve(Element e)
         {
             var chimes = Object.FindObjectsByType<WindChime>(FindObjectsInactive.Include).OrderBy(c => c.Index).ToArray();
             var bush = GameObject.Find("Island_Blockout/Trees/Sakura_Bush_East").transform.position;
-            Vector3 S(WindChime c) { var p = c.transform.position; var a = p - bush; a.y = 0; return p + a.normalized * 1.4f; }
+            Vector3 S(WindChime c) { var p = c.transform.position; var a = p - bush; a.y = 0; return p + a.normalized * 2.8f; }   // depuis la berge de l étang
             for (int pass = 0; pass < 3 && !GameManager.Instance.IsSolved(e); pass++)
                 foreach (var n in codes.windMelody) { await Use(S(chimes[n]), chimes[n].transform.position); await Pause(0.4f); }
             break;

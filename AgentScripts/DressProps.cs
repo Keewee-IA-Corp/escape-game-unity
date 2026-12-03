@@ -43,6 +43,7 @@ public static class DressProps
         Lanterns();
         Runes();
         Pond();
+        GardenPond(props);
         PathStones();
 
         // Optimisation : fusion des petits objets statiques par matériau (moins d'appels de rendu)
@@ -59,7 +60,7 @@ public static class DressProps
 
         EditorSceneManager.SaveScene(EditorSceneManager.GetActiveScene());
         AssetDatabase.SaveAssets();
-        return $"maison, torii, lanternes, runes, nénuphars, lotus, pierres du chemin ; {merged} rendus fusionnés";
+        return $"maison, torii, lanternes, runes, nénuphars, lotus, étang du Vent, pierres du chemin ; {merged} rendus fusionnés";
     }
 
     // =====================================================================
@@ -479,6 +480,154 @@ public static class DressProps
                 bud.transform.localScale = new Vector3(1f / t.localScale.x, 1f / t.localScale.y, 1f / t.localScale.z);
             }
         }
+    }
+
+    // =====================================================================
+    // Étang du Vent : sous les lumières flottantes, bordé de petites pierres ; dans le coin nord, un tas de
+    // rochers d'où sort une petite cascade ; quelques nénuphars et deux boutons de lotus.
+    // Le bassin est creusé dans le relief (BuildIsland.H) ; repère « Island_Blockout/GardenPond » :
+    // position = centre au niveau de l'eau, échelle = (rayon x, profondeur, rayon z).
+    // =====================================================================
+    static void GardenPond(Transform props)
+    {
+        var gp = GameObject.Find("Island_Blockout/GardenPond").transform;
+        var terrain = UnityEngine.Object.FindAnyObjectByType<Terrain>();
+        float G(float x, float z) => terrain.SampleHeight(new Vector3(x, 0, z)) + terrain.transform.position.y;
+        float Rf(float a, float b) => a + (float)rng.NextDouble() * (b - a);
+        var c = gp.position; float rx = gp.localScale.x, rz = gp.localScale.z, level = c.y;
+        Vector3 Rim(float deg, float k) { float a = deg * Mathf.Deg2Rad; return new Vector3(c.x + Mathf.Cos(a) * rx * k, 0, c.z + Mathf.Sin(a) * rz * k); }
+        var parent = new GameObject("GardenPond").transform; parent.SetParent(props, false);
+
+        // --- Eau : disque elliptique, matériau du lac un peu plus sombre (bassin peu profond) ---
+        var src = AssetDatabase.LoadAssetAtPath<Material>(GenDir + "/M_Water.mat");
+        string wPath = GenDir + "/M_PondWater.mat";
+        var wm = AssetDatabase.LoadAssetAtPath<Material>(wPath);
+        if (wm == null) { wm = new Material(src); AssetDatabase.CreateAsset(wm, wPath); } else wm.CopyPropertiesFromMaterial(src);
+        wm.SetFloat("_DepthDistance", 0.45f);
+        wm.SetFloat("_NormalTiling", 2.5f);
+        wm.SetFloat("_NormalStrength", 0.3f);
+        wm.SetColor("_ShallowColor", new Color(0.17f, 0.3f, 0.27f, 0.72f));
+        EditorUtility.SetDirty(wm);
+        const int N = 40;
+        var v = new List<Vector3> { Vector3.zero }; var tri = new List<int>();
+        for (int i = 0; i < N; i++) { float a = i * Mathf.PI * 2f / N; v.Add(new Vector3(Mathf.Cos(a) * rx * 1.06f, 0, Mathf.Sin(a) * rz * 1.06f)); }
+        for (int i = 0; i < N; i++) tri.AddRange(new[] { 0, 1 + (i + 1) % N, 1 + i });
+        var wmesh = new Mesh { name = "GardenPond_Water" };
+        wmesh.SetVertices(v); wmesh.SetTriangles(tri, 0); wmesh.RecalculateNormals(); wmesh.RecalculateBounds();
+        AssetDatabase.AddObjectToAsset(wmesh, bank);
+        var water = Obj("Water", parent, wmesh, c, wm, Quaternion.identity);
+        var wr = water.GetComponent<MeshRenderer>();
+        wr.shadowCastingMode = ShadowCastingMode.Off; wr.reflectionProbeUsage = ReflectionProbeUsage.BlendProbes;
+
+        // --- Pierres du bord (rochers Holotna réduits, sans collision : on peut marcher dessus) ---
+        var rockMats = new[] { "Rock01A", "Rock01B", "Rock01C" }.Select(n => KiriNoShima.EditorTools.HolotnaVegetation.Mat("M_H_" + n, n)).ToArray();
+        Dictionary<string, Material> Remap() { var m = rockMats[rng.Next(rockMats.Length)]; return new Dictionary<string, Material> { { "Rock01A", m }, { "Rock01B", m }, { "Rock01C", m } }; }
+        GameObject Stone(string name, Vector3 p, float s, float sy, bool shadows)
+            => KiriNoShima.EditorTools.HolotnaVegetation.Place("Rock01", parent, name, p, Rf(0, 360), new Vector3(s * Rf(0.9f, 1.2f), s * sy, s * Rf(0.9f, 1.2f)), Remap(), castShadows: shadows);
+        const float FallDeg = 90f;   // la cascade : coin nord (côté crête)
+        int stones = 0;
+        for (float deg = 0; deg < 360f; deg += Rf(13f, 19f))
+        {
+            if (Mathf.Abs(Mathf.DeltaAngle(deg, FallDeg)) < 26f) continue;
+            var p = Rim(deg + Rf(-3f, 3f), Rf(1.04f, 1.14f));
+            float s = Rf(0.065f, 0.11f), sy = Rf(0.55f, 0.8f);
+            p.y = G(p.x, p.z) - s * sy * 2.2f;
+            Stone("EdgeStone", p, s, sy, false); stones++;
+            if (rng.NextDouble() < 0.35)   // petite pierre accolée, un peu en retrait
+            {
+                var q = Rim(deg + Rf(4f, 8f), Rf(1.16f, 1.26f)); float s2 = s * Rf(0.5f, 0.7f);
+                q.y = G(q.x, q.z) - s2 * 0.6f * 2.2f;
+                Stone("EdgeStone", q, s2, 0.6f, false); stones++;
+            }
+        }
+
+        // --- Tas de rochers et cascade (coin nord) ---
+        var pile = Rim(FallDeg, 1.42f); float gpile = G(pile.x, pile.z);
+        var inward = (new Vector3(c.x, 0, c.z) - new Vector3(pile.x, 0, pile.z)).normalized;   // vers le centre de l'étang
+        var across = Vector3.Cross(Vector3.up, inward);
+        Stone("FallRock", new Vector3(pile.x, gpile - 0.25f, pile.z) - inward * 0.15f, 0.3f, 0.75f, true);
+        Stone("FallRock", new Vector3(pile.x, gpile - 0.2f, pile.z) + across * 0.85f + inward * 0.05f, 0.21f, 0.85f, true);
+        Stone("FallRock", new Vector3(pile.x, gpile - 0.25f, pile.z) - across * 0.8f + inward * 0.1f, 0.19f, 0.8f, true);
+        Stone("FallRock", new Vector3(pile.x, gpile + 0.75f, pile.z) - inward * 0.35f + across * 0.1f, 0.17f, 0.7f, true);
+        Stone("FallRock", new Vector3(pile.x, gpile + 1.15f, pile.z) - inward * 0.55f - across * 0.25f, 0.12f, 0.6f, true);
+        // Pierre plate en surplomb : la lèvre d'où l'eau tombe
+        var lip = new Vector3(pile.x, level + 1.1f, pile.z) + inward * 0.5f;
+        Stone("FallLip", lip + Vector3.down * 0.12f - inward * 0.1f, 0.11f, 0.3f, true);
+
+        // Ruban d'eau : parabole de la lèvre jusqu'à la surface, un peu plus large en bas
+        const int Seg = 12;
+        var rv = new List<Vector3>(); var ruv = new List<Vector2>(); var rt = new List<int>();
+        float drop = lip.y - level, reach = 0.55f;
+        for (int i = 0; i <= Seg; i++)
+        {
+            float k = i / (float)Seg;
+            var p = lip + inward * (0.08f + reach * Mathf.Sqrt(k)) + Vector3.down * drop * k;
+            float w = Mathf.Lerp(0.2f, 0.3f, k);
+            rv.Add(p - across * w - c); rv.Add(p + across * w - c);
+            ruv.Add(new Vector2(0, k * drop * 1.4f)); ruv.Add(new Vector2(1, k * drop * 1.4f));
+            if (i < Seg) { int b = i * 2; rt.AddRange(new[] { b, b + 2, b + 1, b + 1, b + 2, b + 3 }); }
+        }
+        // v normalisé (0 en haut, 1 en bas) attendu par le shader pour l'écume : on remet à l'échelle
+        for (int i = 0; i < ruv.Count; i++) ruv[i] = new Vector2(ruv[i].x, ruv[i].y / (drop * 1.4f));
+        var fmesh = new Mesh { name = "GardenPond_Fall" };
+        fmesh.SetVertices(rv); fmesh.SetUVs(0, ruv); fmesh.SetTriangles(rt, 0); fmesh.RecalculateNormals(); fmesh.RecalculateBounds();
+        AssetDatabase.AddObjectToAsset(fmesh, bank);
+        string fPath = GenDir + "/M_Waterfall.mat";
+        var fm = AssetDatabase.LoadAssetAtPath<Material>(fPath);
+        if (fm == null) { fm = new Material(Shader.Find("KiriNoShima/Waterfall")); AssetDatabase.CreateAsset(fm, fPath); }
+        fm.shader = Shader.Find("KiriNoShima/Waterfall");
+        fm.SetTexture("_NoiseTex", AssetDatabase.LoadAssetAtPath<Texture2D>(GenDir + "/T_FogNoise.png"));
+        EditorUtility.SetDirty(fm);
+        var fall = Obj("Waterfall", parent, fmesh, c, fm, Quaternion.identity);
+        fall.isStatic = false;
+        fall.GetComponent<MeshRenderer>().shadowCastingMode = ShadowCastingMode.Off;
+        fall.AddComponent<KiriNoShima.World.Waterfall>();
+
+        // Écume au pied de la chute : petites gouttes claires qui rebondissent
+        var foot = lip + inward * (0.08f + reach); foot.y = level + 0.02f;
+        var fx = new GameObject("Splash"); fx.transform.SetParent(fall.transform, false);
+        fx.transform.SetPositionAndRotation(foot, Quaternion.Euler(-90f, 0, 0));
+        var ps = fx.AddComponent<ParticleSystem>();
+        var main = ps.main;
+        main.loop = true; main.playOnAwake = true; main.prewarm = true;
+        main.startLifetime = new ParticleSystem.MinMaxCurve(0.35f, 0.7f);
+        main.startSpeed = new ParticleSystem.MinMaxCurve(0.4f, 1.1f);
+        main.startSize = new ParticleSystem.MinMaxCurve(0.04f, 0.1f);
+        main.startColor = new Color(0.9f, 0.96f, 1f, 0.55f);
+        main.gravityModifier = 0.6f; main.maxParticles = 60; main.simulationSpace = ParticleSystemSimulationSpace.World;
+        var em = ps.emission; em.rateOverTime = 40f;
+        var sh = ps.shape; sh.shapeType = ParticleSystemShapeType.Cone; sh.angle = 35f; sh.radius = 0.15f;
+        var col = ps.colorOverLifetime; col.enabled = true;
+        var grad = new Gradient(); grad.SetKeys(new[] { new GradientColorKey(Color.white, 0), new GradientColorKey(Color.white, 1) },
+            new[] { new GradientAlphaKey(1, 0), new GradientAlphaKey(0, 1) });
+        col.color = grad;
+        var pr = fx.GetComponent<ParticleSystemRenderer>();
+        var dot = AssetDatabase.LoadAssetAtPath<Material>(GenDir + "/M_SoftDot.mat");
+        pr.sharedMaterial = dot != null ? dot : new Material(Shader.Find("Universal Render Pipeline/Particles/Unlit"));
+        pr.shadowCastingMode = ShadowCastingMode.Off;
+
+        // --- Nénuphars et boutons de lotus (à l'écart de la chute) ---
+        var padMesh = LilyPad();
+        var budMesh = Lathe("PondLotusBud", 10, 8, t => 0.42f * t,
+            (a, t) => 0.17f * Mathf.Sin(Mathf.PI * Mathf.Min(1f, 0.15f + t * 0.92f)) * (1f + 0.12f * Mathf.Abs(Mathf.Sin(a * 3f))), 0.3f);
+        var placed = new List<Vector3>();
+        int pads = 0;
+        for (int tries = 0; pads < 7 && tries < 400; tries++)
+        {
+            float a = Rf(0, 360), k = Mathf.Sqrt(Rf(0.05f, 0.62f));
+            var p = Rim(a, k); p.y = level + 0.012f;
+            if (Vector3.Distance(new Vector3(p.x, 0, p.z), new Vector3(foot.x, 0, foot.z)) < 0.9f) continue;
+            float s = Rf(0.45f, 0.8f);
+            if (placed.Any(q => Vector3.Distance(q, p) < s * 0.5f + 0.3f)) continue;
+            placed.Add(p);
+            var pad = Obj("PondPad", parent, padMesh, p, lily, Quaternion.Euler(0, Rf(0, 360), 0));
+            pad.transform.localScale = new Vector3(s, 1f, s);
+            pad.GetComponent<MeshRenderer>().shadowCastingMode = ShadowCastingMode.Off;
+            if (pads == 1 || pads == 4)
+                Obj("PondLotus", parent, budMesh, p + Vector3.down * 0.02f, lotus, Quaternion.Euler(0, Rf(0, 360), 0)).transform.localScale = Vector3.one * Rf(0.55f, 0.7f);
+            pads++;
+        }
+        Debug.Log($"[DressProps] étang du Vent : {stones} pierres, {pads} nénuphars, cascade de {drop:F2} m");
     }
 
     static Mesh LilyPad()

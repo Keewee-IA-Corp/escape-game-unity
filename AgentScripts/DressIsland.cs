@@ -121,6 +121,7 @@ public static class DressIsland
                 float n = Mathf.PerlinNoise(x * 0.18f + 3f, z * 0.18f + 9f);
 
                 float sand = Mathf.InverseLerp(0.55f, 0.1f, h);
+                sand = Mathf.Max(sand, Mathf.InverseLerp(1.14f, 0.96f, PondD(x, z)));   // fond et berge de l'étang du Vent
                 float rock = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(24f, 38f, steep)) * (1f - sand);
                 // Sous-bois : autour de la maison, le long du chemin, taches de bruit
                 float dHouse = Vector2.Distance(new Vector2(x, z), new Vector2(house.x, house.z));
@@ -386,9 +387,19 @@ public static class DressIsland
     // On y entre par un court tunnel de roche, côté maison (référence : References/tunnelView.png).
     // Collisions : boîtes invisibles (passage net), les rochers sont décoratifs.
     // =====================================================================
+    /// <summary>Distance normalisée au centre de l'étang du Vent (1 = bord de l'eau ; repère posé par BuildIsland).</summary>
+    static Transform pondT;
+    static float PondD(float x, float z)
+    {
+        if (pondT == null) { var mk = GameObject.Find("Island_Blockout/GardenPond"); if (mk == null) return 99f; pondT = mk.transform; }
+        var t = pondT; float u = (x - t.position.x) / t.localScale.x, v = (z - t.position.z) / t.localScale.z;
+        return Mathf.Sqrt(u * u + v * v);
+    }
+
     static readonly List<(Vector3 p, float r)> cornerBlockers = new List<(Vector3 p, float r)>();
-    public static readonly Vector3 TunnelCenter = new Vector3(12.3f, 0f, 8.5f);
-    const float TunnelLength = 5f, TunnelWidth = 3f, TunnelHeight = 3.6f;
+    // Tunnel allongé (8 m) : l'épreuve de la Terre a été décalée de 4 m vers l'est (BuildIsland.EarthShift)
+    public static readonly Vector3 TunnelCenter = new Vector3(14.8f, 0f, 8.5f);
+    const float TunnelLength = 8f, TunnelWidth = 3f, TunnelHeight = 3.6f;
 
     static void Corner(Transform dressing, Terrain terrain)
     {
@@ -401,9 +412,12 @@ public static class DressIsland
         float Rn(float a, float b) => a + (float)rng.NextDouble() * (b - a);
         Dictionary<string, Material> Remap(Material m) => new Dictionary<string, Material> { { "Rock01A", m }, { "Rock01B", m }, { "Rock01C", m } };
 
-        GameObject Rock(string prefab, Vector3 pos, float yaw, Vector3 scale)
+        var mossy = new List<GameObject>();   // rochers du tunnel : recevront des touffes d'herbe (mousse)
+        GameObject Rock(string prefab, Vector3 pos, float yaw, Vector3 scale, bool moss = false)
         {
-            return KiriNoShima.EditorTools.HolotnaVegetation.Place(prefab, parent, "CornerRock", pos, yaw, scale, Remap(rockMats[rng.Next(rockMats.Length)]));
+            var go = KiriNoShima.EditorTools.HolotnaVegetation.Place(prefab, parent, "CornerRock", pos, yaw, scale, Remap(rockMats[rng.Next(rockMats.Length)]));
+            if (moss) mossy.Add(go);
+            return go;
         }
         // Mur invisible le long d'un segment (nommé « RockWall » : sons de pas « pierre » si on le frôle)
         void Wall(Vector3 a, Vector3 b, float thick, float height = 9f)
@@ -415,13 +429,13 @@ public static class DressIsland
             go.isStatic = true;
         }
         // Chaîne de rochers le long d'une ligne brisée
-        void Ridge(Vector3[] pts, float sMin, float sMax, float thick)
+        void Ridge(Vector3[] pts, float sMin, float sMax, float thick, float spacing = 3.2f)
         {
             for (int i = 0; i < pts.Length - 1; i++)
             {
                 Wall(pts[i], pts[i + 1], thick);
                 float len = Vector3.Distance(pts[i], pts[i + 1]);
-                int n = Mathf.Max(1, Mathf.RoundToInt(len / 3.2f));
+                int n = Mathf.Max(1, Mathf.RoundToInt(len / spacing));
                 for (int k = 0; k < n; k++)
                 {
                     var p = Vector3.Lerp(pts[i], pts[i + 1], (k + Rn(0.2f, 0.8f)) / n);
@@ -437,13 +451,20 @@ public static class DressIsland
         var c = TunnelCenter; c.y = Ground(c.x, c.z);
         var ax = Vector3.right; var side = Vector3.forward;
         float hw = TunnelWidth * 0.5f, hl = TunnelLength * 0.5f;
-        // Parois : deux gros rochers de chaque côté ; toit : deux rochers aplatis imbriqués
+        // Parois : quatre gros rochers de chaque côté ; toit : trois rochers aplatis imbriqués
         foreach (float sgn in new[] { -1f, 1f })
         {
-            for (int k = 0; k < 2; k++)
+            foreach (float along in new[] { -3.1f, -1.05f, 1.05f, 3.1f })
             {
-                var p = c + side * sgn * (hw + 2.3f) + ax * (k == 0 ? -1.3f : 1.4f);
-                Rock("Rock01", new Vector3(p.x, Ground(p.x, p.z) + 1.6f, p.z), Rn(0, 360), new Vector3(Rn(0.78f, 0.88f), Rn(0.95f, 1.1f), Rn(0.85f, 0.95f)));
+                var p = c + side * sgn * (hw + 2.3f + Rn(-0.15f, 0.25f)) + ax * (along + Rn(-0.25f, 0.25f));
+                Rock("Rock01", new Vector3(p.x, Ground(p.x, p.z) + 1.6f, p.z), Rn(0, 360), new Vector3(Rn(0.78f, 0.88f), Rn(0.95f, 1.1f), Rn(0.85f, 0.95f)), moss: true);
+            }
+            // Rochers d'angle aux deux bouches : l'entrée se lit comme une ouverture dans la roche
+            foreach (float end in new[] { -1f, 1f })
+            {
+                var q = c + ax * end * (hl + 0.5f) + side * sgn * (hw + 1.15f);
+                float s = Rn(0.4f, 0.5f);
+                Rock("Rock01", new Vector3(q.x, Ground(q.x, q.z) + 1.1f * s, q.z), Rn(0, 360), new Vector3(s, s * Rn(1.1f, 1.3f), s), moss: true);
             }
             // Collision de la paroi (face intérieure alignée sur la largeur du tunnel)
             var w0 = c + side * sgn * (hw + 1.2f) - ax * (hl + 0.8f); var w1 = c + side * sgn * (hw + 1.2f) + ax * (hl + 0.8f);
@@ -452,33 +473,36 @@ public static class DressIsland
         // Toit : deux Rock01 aplatis qui s'imbriquent (maillage fermé : Rock02 a une base ouverte, on voyait
         // l'intérieur du rocher en passant dessous). Leur point le plus bas est calé sur la hauteur du tunnel.
         const float Rock01Bottom = 2.86f;   // Rock01 : y local de -2,86 à 2,62
-        foreach (var (along, yaw, sxz, sy) in new[] { (-1.1f, Rn(0, 360), 0.78f, 0.5f), (1.2f, Rn(0, 360), 0.74f, 0.56f) })
-            Rock("Rock01", c + ax * along + Vector3.up * (TunnelHeight + Rock01Bottom * sy), yaw, new Vector3(sxz, sy, sxz * 0.95f));
+        foreach (var (along, yaw, sxz, sy) in new[] { (-2.75f, Rn(0, 360), 0.78f, 0.5f), (0.05f, Rn(0, 360), 0.74f, 0.56f), (2.8f, Rn(0, 360), 0.77f, 0.52f) })
+            Rock("Rock01", c + ax * along + Vector3.up * (TunnelHeight + Rock01Bottom * sy), yaw, new Vector3(sxz * 1.3f, sy, sxz * 1.3f), moss: true);   // large : couvre jusqu'aux parois
         var roofC = new GameObject("TunnelRoof"); roofC.transform.SetParent(walls, false);
         roofC.transform.position = c + Vector3.up * (TunnelHeight + 1.2f);
         roofC.AddComponent<BoxCollider>().size = new Vector3(TunnelLength + 1f, 2.4f, TunnelWidth + 3f);
         roofC.isStatic = true;
         // Rochers de couronnement au-dessus du toit (silhouette de colline, comme la référence)
-        Rock("Rock01", c + Vector3.up * (TunnelHeight + 2.6f) + side * 1.2f, Rn(0, 360), Vector3.one * 0.75f);
-        Rock("Rock01", c + Vector3.up * (TunnelHeight + 2.2f) - side * 1.6f + ax * 0.8f, Rn(0, 360), Vector3.one * 0.6f);
+        Rock("Rock01", c + Vector3.up * (TunnelHeight + 2.6f) + side * 1.2f - ax * 1.4f, Rn(0, 360), Vector3.one * 0.75f, moss: true);
+        Rock("Rock01", c + Vector3.up * (TunnelHeight + 2.2f) - side * 1.6f + ax * 0.8f, Rn(0, 360), Vector3.one * 0.6f, moss: true);
+        Rock("Rock01", c + Vector3.up * (TunnelHeight + 2.4f) + side * 0.6f + ax * 2.6f, Rn(0, 360), Vector3.one * 0.62f, moss: true);
         for (float t = -hl - 2.5f; t <= hl + 2.5f; t += 1f) cornerBlockers.Add((c + ax * t, hw + 0.4f));   // sol du tunnel dégagé
         var mk = new GameObject("Tunnel_Center"); mk.transform.SetParent(parent, false); mk.transform.position = c;
 
         // Crête nord (du tunnel jusque dans l'eau) et crête sud-est (du tunnel jusque dans l'eau à l'est).
         // Elle passe au large des blocs de la Terre (z >= 4,7) et du buisson des carillons (z ~ -3,6).
         float edge = hw + 2.4f;
-        Ridge(new[] { new Vector3(12.2f, 0, c.z + edge), new Vector3(11.8f, 0, 14.5f), new Vector3(11.3f, 0, 18f), new Vector3(10.8f, 0, 21.5f), new Vector3(10.4f, 0, 24.5f) }, 0.75f, 0.95f, 3f);
-        Ridge(new[] { new Vector3(12.4f, 0, c.z - edge), new Vector3(13.2f, 0, 3.4f), new Vector3(15.6f, 0, 1.8f), new Vector3(19f, 0, 1.5f),
-                      new Vector3(23f, 0, 1.6f), new Vector3(27f, 0, 1.9f), new Vector3(31f, 0, 2.2f), new Vector3(34.5f, 0, 2.4f) }, 0.55f, 0.7f, 2.4f);
+        Ridge(new[] { new Vector3(c.x - 0.6f, 0, c.z + edge), new Vector3(12.8f, 0, 14.5f), new Vector3(11.5f, 0, 18f), new Vector3(10.8f, 0, 21.5f), new Vector3(10.4f, 0, 24.5f) }, 0.75f, 0.95f, 3f);
+        // Crête sud-est, plus haute et plus serrée : depuis les lumières du Vent et l'étang, on ne voit pas l'épreuve de la Terre
+        Ridge(new[] { new Vector3(c.x + 0.1f, 0, c.z - edge), new Vector3(15.6f, 0, 3.4f), new Vector3(17.2f, 0, 1.8f), new Vector3(20f, 0, 1.5f),
+                      new Vector3(23f, 0, 1.7f), new Vector3(27f, 0, 1.9f), new Vector3(31f, 0, 2.2f), new Vector3(34.5f, 0, 2.4f) }, 0.66f, 0.84f, 2.4f, spacing: 2.4f);
 
         // Cerisiers en fleurs qui encadrent l'entrée du tunnel (buissons roses posés contre la roche)
         var pinkMat = AssetDatabase.LoadAssetAtPath<Material>(KiriNoShima.EditorTools.HolotnaVegetation.MatDir + "/M_H_BushSakura.mat");
         if (pinkMat != null)
         {
             var pink = new Dictionary<string, Material> { { "Bush01", pinkMat } };
-            var spots = new[] { (new Vector3(-2.8f, 0, 2.6f), 2.6f, 1.0f), (new Vector3(-2.6f, 0, -2.5f), 2.2f, 0.9f),
-                                (new Vector3(-1.6f, 0, 3.4f), 4.4f, 0.8f), (new Vector3(-1.4f, 0, -3.2f), 4.0f, 0.75f),
-                                (new Vector3(2.8f, 0, 2.7f), 2.4f, 0.85f), (new Vector3(2.6f, 0, -2.6f), 2.6f, 0.8f) };
+            float e = hl + 0.3f;
+            var spots = new[] { (new Vector3(-e - 0.3f, 0, 2.9f), 2.6f, 1.0f), (new Vector3(-e - 0.1f, 0, -2.8f), 2.2f, 0.9f),
+                                (new Vector3(-e + 1.2f, 0, 3.6f), 4.4f, 0.8f), (new Vector3(-e + 1.4f, 0, -3.4f), 4.0f, 0.75f),
+                                (new Vector3(e + 0.3f, 0, 3.0f), 2.4f, 0.85f), (new Vector3(e + 0.1f, 0, -2.9f), 2.6f, 0.8f) };
             foreach (var (off, h, s) in spots)
             {
                 var p = c + off; p.y = Ground(p.x, p.z) + h;
@@ -491,7 +515,54 @@ public static class DressIsland
             var p = c + ax * sgn * (hl + 1.6f) + side * Rn(-0.6f, 0.6f); p.y = Ground(p.x, p.z) - 0.03f;
             KiriNoShima.EditorTools.HolotnaVegetation.Place("Pebbles01", parent, "Pebbles", p, Rn(0, 360), Vector3.one * 0.8f, Remap(rockMats[0]), castShadows: false);
         }
-        Debug.Log($"[DressIsland] coin de la montagne : tunnel en {c}, {parent.childCount} objets");
+        int tufts = MossTufts(parent, mossy);
+        Debug.Log($"[DressIsland] coin de la montagne : tunnel en {c}, {parent.childCount} objets, {tufts} touffes de mousse");
+    }
+
+    /// <summary>
+    /// Brins d'herbe sur le dessus des rochers du tunnel (font office de mousse) : on vise le maillage du rocher
+    /// par des rayons verticaux (collision temporaire) et on garde les points assez plats.
+    /// Objets séparés, jamais fusionnés (le vent du shader se calcule dans l'espace de chaque touffe).
+    /// </summary>
+    static int MossTufts(Transform parent, List<GameObject> rocks)
+    {
+        var g = new GameObject("Moss").transform; g.SetParent(parent, false);
+        var moss = new[] { "Grass01A", "Grass01B", "Grass01C" }.Select(n => (n, m: KiriNoShima.EditorTools.HolotnaVegetation.Mat("M_H_Moss" + n.Substring(7), n, mm =>
+        {
+            if (mm.HasProperty("_Color")) mm.SetColor("_Color", n.EndsWith("B") ? new Color(0.27f, 0.42f, 0.12f) : new Color(0.33f, 0.5f, 0.14f));
+        }))).ToArray();
+        int count = 0;
+        foreach (var rock in rocks)
+        {
+            var lod0 = rock.GetComponentsInChildren<MeshFilter>().FirstOrDefault(f => f.name.EndsWith("_LOD0"));
+            if (lod0 == null) continue;
+            var mc = lod0.gameObject.AddComponent<MeshCollider>(); mc.sharedMesh = lod0.sharedMesh;
+            Physics.SyncTransforms();
+            var b = lod0.GetComponent<MeshRenderer>().bounds;
+            int want = Mathf.Clamp(Mathf.RoundToInt(b.size.x * b.size.z * 0.2f), 2, 5), got = 0;
+            for (int tries = 0; got < want && tries < want * 12; tries++)
+            {
+                float x = Mathf.Lerp(b.min.x, b.max.x, (float)rng.NextDouble()), z = Mathf.Lerp(b.min.z, b.max.z, (float)rng.NextDouble());
+                if (!mc.Raycast(new Ray(new Vector3(x, b.max.y + 1f, z), Vector3.down), out var hit, b.size.y + 2f)) continue;
+                if (hit.normal.y < 0.62f) continue;
+                // Par touffes de 2 à 4 brins serrés (une plaque de mousse plutôt que des brins isolés)
+                int n = rng.Next(2, 4);
+                var (src, mat) = moss[rng.Next(moss.Length)];
+                for (int k = 0; k < n; k++)
+                {
+                    var off = Quaternion.Euler(0, (float)rng.NextDouble() * 360f, 0) * Vector3.forward * (float)rng.NextDouble() * 0.28f;
+                    var p = hit.point + off;
+                    if (!mc.Raycast(new Ray(p + Vector3.up * 1f, Vector3.down), out var h2, 2f) || h2.normal.y < 0.5f) continue;
+                    float s = 0.3f + (float)rng.NextDouble() * 0.28f;
+                    KiriNoShima.EditorTools.HolotnaVegetation.Place(src, g, "MossTuft", h2.point + Vector3.down * 0.04f, (float)rng.NextDouble() * 360f,
+                        new Vector3(s, s * (0.6f + (float)rng.NextDouble() * 0.4f), s), new Dictionary<string, Material> { { src, mat } }, castShadows: false);
+                    count++;
+                }
+                got++;
+            }
+            Object.DestroyImmediate(mc);
+        }
+        return count;
     }
 
     static void Vegetation(Transform dressing, Terrain terrain)
@@ -514,7 +585,7 @@ public static class DressIsland
         blockers.AddRange(cornerBlockers);
         var house = GameObject.Find("Island_Blockout/House/Walls").transform.position;
         bool InHouse(float x, float z, float margin) => Mathf.Abs(x - house.x) < 6.5f + margin && Mathf.Abs(z - house.z) < 5.5f + margin;
-        bool Blocked(float x, float z, float extra) => blockers.Any(b => (new Vector2(b.p.x - x, b.p.z - z)).sqrMagnitude < (b.r + extra) * (b.r + extra));
+        bool Blocked(float x, float z, float extra) => PondD(x, z) < 1.22f + extra * 0.6f || blockers.Any(b => (new Vector2(b.p.x - x, b.p.z - z)).sqrMagnitude < (b.r + extra) * (b.r + extra));
         float Ground(float x, float z) => terrain.SampleHeight(new Vector3(x, 0, z)) + terrain.transform.position.y;
         float Yaw() => (float)rng.NextDouble() * 360f;
         float Rn(float a, float b) => a + (float)rng.NextDouble() * (b - a);

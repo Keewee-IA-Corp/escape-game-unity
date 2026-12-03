@@ -26,6 +26,16 @@ public static class BuildIsland
 
     // --- Décor lointain (positions choisies d'après la référence, vue depuis le sud-ouest) ---
     public static readonly Vector3 MountainPos = new Vector3(290f, 0f, 640f);
+
+    // --- Étang sous les lumières du Vent (ellipse) et décalage de l'épreuve de la Terre ---
+    public static readonly Vector3 PondC = new Vector3(23.5f, 0f, -3.7f);
+    public const float PondRx = 1.7f, PondRz = 2.5f, PondDepth = 0.7f;
+    /// <summary>Niveau du rivage de l'étang (terrain aplani autour) ; l'eau est 0,12 m plus bas.</summary>
+    public static float PondLevel => BaseH(PondC.x, PondC.z);
+    /// <summary>Distance normalisée au centre de l'étang (1 = bord de l'eau).</summary>
+    public static float PondD(float x, float z) { float u = (x - PondC.x) / PondRx, v = (z - PondC.z) / PondRz; return Mathf.Sqrt(u * u + v * v); }
+    // L'épreuve de la Terre est décalée vers l'est : le tunnel qui y mène est plus long
+    static readonly Vector3 EarthShift = new Vector3(4f, 0f, 0f);
     static readonly Vector3 RefCamPos = new Vector3(-13f, 15f, -50f);
     static readonly Vector3 RefCamTarget = new Vector3(1.5f, 3.2f, 5f);
 
@@ -61,6 +71,11 @@ public static class BuildIsland
         Lanterns(); log.Add("Lanternes");
         Runes(); log.Add("Runes");
         Pond(); log.Add("Nénuphars / lotus");
+        // Étang du Vent : repère lu par l'habillage (position = centre au niveau de l'eau ; échelle = rayons x, profondeur, rayon z)
+        var gp = new GameObject("GardenPond"); gp.transform.SetParent(root, false);
+        gp.transform.position = new Vector3(PondC.x, PondLevel - 0.12f, PondC.z);
+        gp.transform.localScale = new Vector3(PondRx, PondDepth, PondRz);
+        log.Add("Étang du Vent");
         Backdrop(); log.Add("Décor lointain");
         LightAndCamera(); log.Add("Lumière / caméra");
 
@@ -86,6 +101,20 @@ public static class BuildIsland
 
     /// <summary>Hauteur du sol en (x, z).</summary>
     public static float H(float x, float z)
+    {
+        float h = BaseH(x, z);
+        // Étang : terrain aplani autour, cuvette au centre
+        float pd = PondD(x, z);
+        if (pd < 1.45f)
+        {
+            float level = PondLevel;
+            h = Mathf.Lerp(level, h, Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(1.05f, 1.45f, pd)));
+            if (pd < 1f) h -= PondDepth * Mathf.Pow(1f - pd * pd, 0.6f);
+        }
+        return h;
+    }
+
+    static float BaseH(float x, float z)
     {
         float d = D(x, z);
         float top = 2.9f + 0.7f * (Mathf.PerlinNoise(x * 0.07f + 10f, z * 0.07f + 3f) - 0.5f)
@@ -434,7 +463,7 @@ public static class BuildIsland
         var parent = Group("Torii", root);
         var red = Mat("ToriiRed", new Color(0.72f, 0.12f, 0.08f), 0.3f);
         var black = Mat("ToriiBlack", new Color(0.08f, 0.07f, 0.07f), 0.3f);
-        ToriiPos = ShorePoint(38f, 0.8f);
+        ToriiPos = ShorePoint(38f, 0.8f) + EarthShift; ToriiPos.y = H(ToriiPos.x, ToriiPos.z);
         ToriiFwd = MountainPos - ToriiPos; ToriiFwd.y = 0; ToriiFwd.Normalize();
         float yaw = Mathf.Atan2(ToriiFwd.x, ToriiFwd.z) * Mathf.Rad2Deg;
         var rot = Quaternion.Euler(0, yaw, 0);

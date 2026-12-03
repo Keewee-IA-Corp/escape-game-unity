@@ -35,16 +35,16 @@ bool allOk = true;
 void Check(string what, bool ok, Vector3 p) { allOk &= ok; r += $"{(ok ? "OK " : "ÉCHEC ")} {what} → arrivé en ({p.x:F1}, {p.y:F1}, {p.z:F1})\n"; }
 
 // 1. Traversée aller et retour
-var p1 = await Walk(G(c.x - 5f, c.z), G(c.x + 5f, c.z), 10f);
-Check("traversée ouest → est (sortie du tunnel à +2,5 m)", p1.x > c.x + 3.5f, p1);
-var p2 = await Walk(G(c.x + 5f, c.z), G(c.x - 5f, c.z), 8f);
-Check("traversée est → ouest", p2.x < c.x - 3.5f, p2);
+var p1 = await Walk(G(c.x - 6.5f, c.z), G(c.x + 6.5f, c.z), 12f);
+Check("traversée ouest → est (sortie du tunnel à +4 m)", p1.x > c.x + 5f, p1);
+var p2 = await Walk(G(c.x + 6.5f, c.z), G(c.x - 6.5f, c.z), 10f);
+Check("traversée est → ouest", p2.x < c.x - 5f, p2);
 // 2. Depuis l'intérieur du coin, la crête bloque (sud, ouest, nord-ouest)
-var p3 = await Walk(G(18f, 7f), G(18f, -4f), 5f);
+var p3 = await Walk(G(21f, 6.5f), G(21f, -4f), 5f);
 Check("crête sud infranchissable", p3.z > 0.5f, p3);
 var p4 = await Walk(G(17f, 11.5f), G(6f, 12.5f), 6f);
 Check("crête ouest (au nord du tunnel) infranchissable", p4.x > 10f, p4);
-var p5 = await Walk(G(15f, 5f), G(8f, 2f), 5f);
+var p5 = await Walk(G(18f, 3.8f), G(8f, 2f), 5f);
 Check("crête ouest (au sud du tunnel) infranchissable", p5.x > 11f, p5);
 // 3. Pas de contournement par l'eau (bout est, bout nord)
 var p6 = await Walk(G(27f, -2f), G(28f, 9f), 6f);
@@ -53,12 +53,12 @@ var p7 = await Walk(G(7f, 18f), G(17f, 19f), 6f);
 Check("contournement par le nord impossible", p7.x < 11.5f, p7);
 // 4. L'épreuve est jouable à l'intérieur : du tunnel jusqu'au point de visée du torii
 var vp = GameObject.Find("Markers/Torii_ViewPoint").transform.position;
-var p8 = await Walk(G(c.x + 3f, c.z), G(vp.x, vp.z), 8f);
+var p8 = await Walk(G(c.x + 4.5f, c.z), G(vp.x, vp.z), 8f);
 Check("du tunnel au point de visée du torii", new Vector2(p8.x - vp.x, p8.z - vp.z).magnitude < 0.8f, p8);
 
 var rune = GameObject.Find("Markers/Rune_Earth").transform;
 var rp = rune.position + rune.forward * 1.4f;
-var p9 = await Walk(G(c.x + 3f, c.z), G(rp.x, rp.z), 10f);
+var p9 = await Walk(G(c.x + 4.5f, c.z), G(rp.x, rp.z), 12f);
 Check("du tunnel jusque devant la rune de la Terre", new Vector2(p9.x - rp.x, p9.z - rp.z).magnitude < 0.8f, p9);
 
 st.editorInputBehaviorInPlayMode = old;

@@ -94,7 +94,7 @@ try
     var wind = Object.FindAnyObjectByType<WindPuzzle>();
     var chimes = Object.FindObjectsByType<WindChime>(FindObjectsInactive.Include).OrderBy(c => c.Index).ToArray();
     var bush = GameObject.Find("Island_Blockout/Trees/Sakura_Bush_East").transform.position;
-    Vector3 CStand(WindChime c) { var p = c.transform.position; var away = p - bush; away.y = 0; return p + away.normalized * 1.4f; }
+    Vector3 CStand(WindChime c) { var p = c.transform.position; var away = p - bush; away.y = 0; return p + away.normalized * 2.8f; }   // depuis la berge de l étang
     Vector3 CTarget(WindChime c) => c.transform.position;
     f0 = fails;
     int wrongNote = Enumerable.Range(0, 3).First(n => n != codes.windMelody[0]);
