@@ -15,7 +15,7 @@ run() {  # $1 = sonde, $2 = délai max (s)
   unity command editor.playmode stop $C >/dev/null 2>&1
 }
 
-for t in TestPlayer TestRamp TestPath TestTunnel TestDocks TestLoop TestPuzzles TestGust TestTouch TestBear TestEnding TestAudio; do run "$t" 300; done
+for t in TestPlayer TestRamp TestPath TestTunnel TestDocks TestLoop TestPuzzles TestGust TestTouch TestBear TestFox TestEnding TestAudio; do run "$t" 300; done
 
 # Partie complète (ordre des runes et codes aléatoires en paramètre)
 saved=$(cat AgentScripts/fullrun.order 2>/dev/null)
