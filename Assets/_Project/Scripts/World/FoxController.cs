@@ -128,8 +128,19 @@ namespace KiriNoShima.World
             Vector3 away = transform.position - (player != null ? player.position : transform.position - transform.forward);
             away.y = 0f;
             if (away.sqrMagnitude < 0.01f) away = transform.forward;
-            if (TryPickTarget(away.normalized, 75f, 6f, 11f, out var t))
-                yield return GoTo(t, runSpeed * fleeBoost, "Run", fleeBoost);
+            // Plusieurs essais : on garde la cible la plus éloignée du joueur (dans un coin étroit,
+            // le premier point trouvé peut être court ou à côté de lui)
+            Vector3 best = transform.position; float bestD = -1f;
+            var from = player != null ? player.position : transform.position;
+            for (int k = 0; k < 6; k++)
+                if (TryPickTarget(away.normalized, 75f, 6f, 11f, out var c))
+                {
+                    var dd = c - from; dd.y = 0f;
+                    if (dd.magnitude > bestD) { bestD = dd.magnitude; best = c; }
+                    if (bestD > 7f) break;
+                }
+            if (bestD > 0f)
+                yield return GoTo(best, runSpeed * fleeBoost, "Run", fleeBoost);
             // Il se retourne pour regarder le joueur à distance, puis reprend sa vie
             yield return StandAround(Random.Range(2f, 4f), keepMode: true);
             calmUntil = Time.time + 1.5f;
@@ -355,7 +366,21 @@ namespace KiriNoShima.World
             if (routine != null) StopCoroutine(routine);
             SetMode(Mode.Idle);
             Snap(p);
+            // pas de traînée « téléportée » (renards-esprits)
+            foreach (var t in GetComponentsInChildren<TrailRenderer>()) t.Clear();
+            foreach (var ps in GetComponentsInChildren<ParticleSystem>()) ps.Clear();
             routine = StartCoroutine(strollNow ? StrollThenLive() : Life());
+        }
+
+        /// <summary>Sondes et captures : le renard reste debout sur place (le joueur proche le fait fuir quand même).</summary>
+        public void DebugHold(float facingYaw)
+        {
+            if (routine != null) StopCoroutine(routine);
+            routine = null;
+            SetMode(Mode.Idle);
+            yaw = facingYaw;
+            Snap(transform.position);
+            Cross("Idle", 0.2f);
         }
 
         private IEnumerator StrollThenLive()

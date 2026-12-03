@@ -16,7 +16,7 @@ int fails = 0;
 void Check(bool ok, string what) { log.Add((ok ? "  OK  " : "ÉCHEC ") + what); if (!ok) fails++; }
 async System.Threading.Tasks.Task Pause(float s) { float e = Time.realtimeSinceStartup + s; await Wait.Until(() => Time.realtimeSinceStartup >= e); }
 
-var fox = Object.FindAnyObjectByType<FoxController>();
+var fox = GameObject.Find("Fox")?.GetComponent<FoxController>();   // le renard ordinaire (les renards-esprits ont leur sonde)
 var fpc = Object.FindAnyObjectByType<FirstPersonController>();
 var terrain = Terrain.activeTerrain;
 if (fox == null) return "ÉCHEC : pas de renard dans la scène";
