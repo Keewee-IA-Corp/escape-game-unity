@@ -670,6 +670,8 @@ public static class DressIsland
     /// Herbe et lupins en détails de terrain instanciés (maillages Holotna, Shader Graph de vent par instance).
     /// Mode « nombre d'instances » : chaque case (≈ 0,8 × 0,6 m) reçoit 0 à quelques touffes.
     /// </summary>
+    static float Hash01(int x, int y) { unchecked { uint h = (uint)(x * 73856093) ^ (uint)(y * 19349663) ^ 0x9E3779B9u; h ^= h >> 13; h *= 0x5bd1e995; h ^= h >> 15; return (h & 0xffffff) / 16777216f; } }
+
     static int GrassDetails(Terrain terrain, System.Func<float, float, bool> excluded)
     {
         const string Dir = KiriNoShima.EditorTools.HolotnaVegetation.MatDir + "/Details";
@@ -688,9 +690,9 @@ public static class DressIsland
         Material M(string n, System.Action<Material> tune) => KiriNoShima.EditorTools.HolotnaVegetation.Mat("M_H_" + n, n, tune);
         var protos = new[]
         {
-            (Proto("D_GrassA", "Grass01A", M("Grass01A", KiriNoShima.EditorTools.HolotnaVegetation.TuneGrass)), 0.9f, 1.35f, 0.9f, 1.6f),
-            (Proto("D_GrassB", "Grass01B", M("Grass01B", KiriNoShima.EditorTools.HolotnaVegetation.TuneGrass)), 0.9f, 1.35f, 0.9f, 1.6f),
-            (Proto("D_GrassC", "Grass01C", M("Grass01C", KiriNoShima.EditorTools.HolotnaVegetation.TuneGrass)), 0.9f, 1.35f, 0.9f, 1.6f),
+            (Proto("D_GrassA", "Grass01A", M("Grass01A", KiriNoShima.EditorTools.HolotnaVegetation.TuneGrass)), 0.8f, 1.2f, 0.7f, 1.2f),
+            (Proto("D_GrassB", "Grass01B", M("Grass01B", KiriNoShima.EditorTools.HolotnaVegetation.TuneGrass)), 0.8f, 1.2f, 0.7f, 1.2f),
+            (Proto("D_GrassC", "Grass01C", M("Grass01C", KiriNoShima.EditorTools.HolotnaVegetation.TuneGrass)), 0.8f, 1.2f, 0.7f, 1.2f),
             (Proto("D_LupinBlue", "Flower01A", M("Flower01A", KiriNoShima.EditorTools.HolotnaVegetation.TuneFlower)), 1.3f, 1.8f, 1.3f, 2.1f),
             (Proto("D_LupinPurple", "Flower01B", M("Flower01B", KiriNoShima.EditorTools.HolotnaVegetation.TuneFlower)), 1.3f, 1.8f, 1.3f, 2.1f),
         };
@@ -728,6 +730,8 @@ public static class DressIsland
                 // Lupins : grandes taches (bruit lent), bleu ou violet par une seconde tache, quelques isolés
                 float f = Mathf.PerlinNoise(x * 0.09f + 70f, z * 0.09f + 21f);
                 int lup = f > 0.58f ? Mathf.RoundToInt(Mathf.InverseLerp(0.58f, 0.75f, f) * 4f * g) : (rng.NextDouble() < 0.03 ? 1 : 0);
+                // 40 % des lupins retirés (tirage fixe par case, sans toucher au reste du hasard)
+                if (lup > 0 && Hash01(i, j) < 0.4f) lup = 0;
                 if (lup > 0)
                 {
                     bool purple = Mathf.PerlinNoise(x * 0.2f + 5f, z * 0.2f + 90f) > 0.5f;

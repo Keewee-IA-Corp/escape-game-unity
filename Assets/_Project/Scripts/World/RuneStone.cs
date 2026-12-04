@@ -10,7 +10,8 @@ namespace KiriNoShima.World
     /// <summary>
     /// Pierre runique d'un élément. Quand son énigme est résolue (<see cref="RuneSolvedEvent"/>) :
     /// 1. le kanji s'illumine à la couleur de l'élément ;
-    /// 2. un faisceau de lumière file jusqu'au sceau correspondant de la porte ;
+    /// 2. une comète enflammée (traînée de flammes et d'étincelles, comme les lumières des carillons) part de la pierre
+    ///    et file en arc jusqu'au sceau correspondant de la porte ;
     /// 3. à l'arrivée, <see cref="SealBrokenEvent"/> est publié (le sceau se brise).
     /// Examinable par le joueur (message selon l'état).
     /// </summary>
@@ -19,8 +20,15 @@ namespace KiriNoShima.World
         [SerializeField] private Element element;
         [SerializeField] private TextMeshPro kanji;
         [SerializeField] private Light glowLight;
-        [SerializeField] private LineRenderer beam;
+        [Header("Comète vers la porte")]
+        [SerializeField] private Transform comet;
+        [SerializeField] private TrailRenderer cometTrail;
+        [SerializeField] private ParticleSystem cometFlames;
+        [SerializeField] private ParticleSystem cometCore;
+        [SerializeField] private Light cometLight;
         [SerializeField] private Transform beamTarget;
+        [Tooltip("Durée du vol de la comète (s).")]
+        [SerializeField] private float cometSeconds = 2.4f;
         [SerializeField] private float glowIntensity = 4f;
 
         private static readonly Color Dormant = new Color(0.1f, 0.1f, 0.09f);
@@ -41,8 +49,19 @@ namespace KiriNoShima.World
                 kanji.text = ElementInfo.Kanji(element);
                 kanjiMat = kanji.fontMaterial;   // instance propre à cette rune
             }
-            if (beam != null) beam.enabled = false;
+            HideComet();
             SetGlow(0f);
+        }
+
+        /// <summary>Vrai pendant le vol de la comète (sondes).</summary>
+        public bool CometFlying { get; private set; }
+        /// <summary>Position actuelle de la comète (sondes).</summary>
+        public Vector3 CometPosition => comet != null ? comet.position : Vector3.zero;
+
+        private void HideComet()
+        {
+            CometFlying = false;
+            if (comet != null) comet.gameObject.SetActive(false);
         }
 
         private void Start()
@@ -84,7 +103,7 @@ namespace KiriNoShima.World
             if (e.Element != element) return;
             if (routine != null) StopCoroutine(routine);
             awake = false;
-            if (beam != null) beam.enabled = false;
+            HideComet();
             if (e.ByBear) routine = StartCoroutine(FadeOut());
             else SetGlow(0f);
         }
@@ -110,30 +129,56 @@ namespace KiriNoShima.World
             for (float t = 0; t < 1f; t += Time.deltaTime / 1.4f) { SetGlow(Mathf.SmoothStep(0, 1, t)); yield return null; }
             SetGlow(1f);
 
-            // 2. Le faisceau file vers la porte
-            if (beam != null && beamTarget != null)
+            // 2. La comète file vers la porte, en arc au-dessus de l'île
+            if (comet != null && beamTarget != null)
             {
                 Vector3 a = kanji != null ? kanji.transform.position : transform.position + Vector3.up * 1.4f;
                 Vector3 b = beamTarget.position;
-                // Courbe en arc au-dessus de l'île
-                const int N = 24;
-                var pts = new Vector3[N];
-                for (int i = 0; i < N; i++)
+                float d = Vector3.Distance(a, b);
+                float arc = Mathf.Min(6f, d * 0.25f);
+                var side = Vector3.Cross(Vector3.up, (b - a).normalized);
+                var c = ElementInfo.Color(element);
+                comet.position = a;
+                comet.gameObject.SetActive(true);
+                CometFlying = true;
+                if (cometTrail != null)
                 {
-                    float f = i / (N - 1f);
-                    pts[i] = Vector3.Lerp(a, b, f) + Vector3.up * Mathf.Sin(f * Mathf.PI) * Mathf.Min(6f, Vector3.Distance(a, b) * 0.25f);
+                    cometTrail.Clear();
+                    var sc = Saturated(c);
+                    cometTrail.startColor = new Color(Mathf.Lerp(sc.r, 1f, 0.35f), Mathf.Lerp(sc.g, 1f, 0.35f), Mathf.Lerp(sc.b, 1f, 0.35f), 1f);
+                    cometTrail.endColor = new Color(sc.r, sc.g, sc.b, 0f);
+                    cometTrail.emitting = true;
                 }
-                beam.enabled = true;
-                beam.startColor = beam.endColor = ElementInfo.Color(element);   // intensité HDR portée par le matériau
-                for (float t = 0; t < 1f; t += Time.deltaTime / 1.5f)
+                if (cometFlames != null)
                 {
-                    int count = Mathf.Max(2, Mathf.CeilToInt(t * N));
-                    beam.positionCount = count;
-                    for (int i = 0; i < count; i++) beam.SetPosition(i, pts[i]);
-                    beam.widthMultiplier = 0.22f + 0.05f * Mathf.Sin(Time.time * 20f);
+                    var m = cometFlames.main;
+                    // flammes saturées (couleur de l'élément), quelques-unes plus claires
+                    m.startColor = new ParticleSystem.MinMaxGradient(Saturated(c) * 1.5f, Color.Lerp(c, Color.white, 0.3f) * 1.2f);
+                    cometFlames.Clear(); cometFlames.Play();
+                }
+                if (cometCore != null)
+                {
+                    var m = cometCore.main; m.startColor = Color.Lerp(c, Color.white, 0.5f);
+                    cometCore.Clear(); cometCore.Play();
+                }
+                if (cometLight != null) { cometLight.color = c; cometLight.enabled = true; }
+
+                // départ en douceur, accélère, se pose sur le sceau ; légère spirale autour de la trajectoire
+                for (float t = 0; t < 1f; t += Time.deltaTime / cometSeconds)
+                {
+                    float f = t * t * (3f - 2f * t);
+                    float lift = Mathf.Sin(f * Mathf.PI);
+                    float sw = t * Mathf.PI * 7f;
+                    comet.position = Vector3.Lerp(a, b, f) + Vector3.up * lift * arc
+                                   + (side * Mathf.Sin(sw) + Vector3.up * Mathf.Cos(sw)) * 0.22f * lift;
+                    if (cometLight != null) cometLight.intensity = 2.6f + 0.8f * Mathf.Sin(Time.time * 31f) * Mathf.Sin(Time.time * 13f);
                     yield return null;
                 }
-                beam.positionCount = N; beam.SetPositions(pts);
+                comet.position = b;
+                CometFlying = false;
+                if (cometTrail != null) cometTrail.emitting = false;
+                if (cometFlames != null) cometFlames.Stop(true, ParticleSystemStopBehavior.StopEmitting);
+                if (cometCore != null) cometCore.Stop(true, ParticleSystemStopBehavior.StopEmitting);
             }
 
             // 3. Le sceau se brise ; le fragment de code s'inscrit dans le carnet
@@ -141,18 +186,24 @@ namespace KiriNoShima.World
             int digit = GameManager.Instance != null ? GameManager.Instance.Digit(element) : 0;
             if (!rekindled) EventBus.Publish(new ShowMessageEvent(Loc.F("msg.fragment", ElementInfo.Kanji(element), digit), 5f));
 
-            // Le faisceau s'estompe
-            if (beam != null)
+            // La comète s'éteint : la lumière baisse, la traînée et les flammes finissent de se dissiper
+            if (comet != null && comet.gameObject.activeSelf)
             {
-                var c = beam.startColor;
-                for (float t = 0; t < 1f; t += Time.deltaTime / 1.2f)
+                float l0 = cometLight != null ? cometLight.intensity : 0f;
+                for (float t = 0; t < 1f; t += Time.deltaTime / 1.6f)
                 {
-                    beam.widthMultiplier = Mathf.Lerp(0.25f, 0f, t);
+                    if (cometLight != null) cometLight.intensity = l0 * (1f - t);
                     yield return null;
                 }
-                beam.enabled = false;
+                HideComet();
             }
             routine = null;
+        }
+
+        private static Color Saturated(Color c)
+        {
+            Color.RGBToHSV(c, out float h, out _, out _);
+            return Color.HSVToRGB(h, 1f, 1f);
         }
 
         private void SetGlow(float k)

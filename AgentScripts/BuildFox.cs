@@ -1,7 +1,8 @@
 // Les renards de l'île (package « Toon Fox », Pxltiger, Asset Store) :
 // - Kitsune, le renard ordinaire, animal d'ambiance ;
 // - les renards-esprits des runes (kitsune à trois queues, pelage et yeux de la couleur de l'élément, lueur liée à la rune).
-//   Premier essai : le renard de l'Eau.
+//   Un par rune : Eau bleu, Vent vert émeraude, Feu rouge vif, Terre sable doré. Invisibles au départ, ils apparaissent
+//   près de leur pierre runique quand la rune s'éveille (World/SpiritFoxSpawner).
 // Chaque renard : modèle mis à l'échelle (~1,4 m du museau au bout de la queue), matériau URP, contrôleur d'animation
 // (créés par AgentScripts/ImportFox.cs), promenade au hasard (World/FoxController). Pas de collision.
 // Renard-esprit en plus (World/SpiritFox) : maillage à trois queues généré, textures recolorées (couleur + émission),
@@ -33,19 +34,47 @@ public static class BuildFox
     /// <summary>Seuil doux (smoothstep GLSL) ; Mathf.SmoothStep est une interpolation, pas un seuil.</summary>
     static float Smooth(float e0, float e1, float x) { float t = Mathf.Clamp01((x - e0) / (e1 - e0)); return t * t * (3f - 2f * t); }
 
+    /// <summary>Couleur de chaque renard-esprit, saturation et luminosité du pelage recoloré.</summary>
+    static (Color color, float sat, float val) Palette(Element e) => e switch
+    {
+        Element.Water => (new Color(0.3f, 0.65f, 1f), 1f, 0f),
+        Element.Wind => (new Color(0.04f, 0.78f, 0.38f), 1.15f, -0.05f),  // vert émeraude (profond : la lueur l'éclaircit)
+        Element.Fire => (new Color(1f, 0.1f, 0.06f), 1.1f, 0.04f),        // rouge vif
+        _ => (new Color(0.92f, 0.68f, 0.3f), 0.78f, 0.03f),                // Terre : sable doré, un peu moins saturé
+    };
+
     public static string All()
     {
         var scene = EditorSceneManager.OpenScene("Assets/_Project/Scenes/Island.unity", OpenSceneMode.Single);
-        foreach (var n in new[] { "Fox", "Fox_Water" }) { var old = GameObject.Find(n); if (old) Object.DestroyImmediate(old); }
+        foreach (var n in new[] { "Fox", "Fox_Water", "SpiritFoxes" }) { var old = GameObject.Find(n); if (old) Object.DestroyImmediate(old); }
         var log = new List<string>();
 
         // Renard ordinaire : prairie sud-ouest, entre la lanterne moussue et le ponton ouest
         var fox = CreateFox("Fox", new Vector3(-12f, 0f, -6f), 60f, AssetDatabase.LoadAssetAtPath<Material>(Gen + "/M_Fox.mat"), out float scale);
         log.Add($"renard en {fox.transform.position}, échelle {scale:F3}");
 
-        // Renard de l'Eau : près de la rune de l'Eau (-24 ; 4), côté ponton ouest
-        var water = CreateSpiritFox(Element.Water, new Vector3(-19f, 0f, 6f), 200f);
-        log.Add($"renard de l'Eau en {water.transform.position}");
+        // Renards-esprits : un par rune, posés près de la pierre runique, désactivés jusqu'à l'éveil de la rune
+        var holder = new GameObject("SpiritFoxes");
+        var spawner = holder.AddComponent<SpiritFoxSpawner>();
+        var terrain = Object.FindAnyObjectByType<Terrain>();
+        var list = new List<SpiritFox>();
+        foreach (var e in new[] { Element.Water, Element.Fire, Element.Wind, Element.Earth })
+        {
+            var rune = GameObject.Find("Island_Blockout/Runes/Rune_" + e).transform.position;
+            var p = SpawnNear(terrain, rune);
+            // tourné vers l'intérieur de l'île, dos à la pierre
+            var d = p - rune; d.y = 0f;
+            float yaw = Mathf.Atan2(d.x, d.z) * Mathf.Rad2Deg;
+            var go = CreateSpiritFox(e, p, yaw);
+            go.transform.SetParent(holder.transform, true);
+            go.SetActive(false);
+            list.Add(go.GetComponent<SpiritFox>());
+            log.Add($"renard {e} en {go.transform.position} ({Vector3.Distance(go.transform.position, rune):F1} m de la rune)");
+        }
+        var sso = new SerializedObject(spawner);
+        var fp = sso.FindProperty("foxes"); fp.arraySize = list.Count;
+        for (int i = 0; i < list.Count; i++) fp.GetArrayElementAtIndex(i).objectReferenceValue = list[i];
+        sso.ApplyModifiedPropertiesWithoutUndo();
 
         EditorSceneManager.MarkSceneDirty(scene);
         EditorSceneManager.SaveScene(scene);
@@ -125,6 +154,73 @@ public static class BuildFox
         return spawn;
     }
 
+    /// <summary>
+    /// Point d'apparition près d'une pierre runique : au moins 2 m de la pierre, dans la zone de promenade, au sec,
+    /// sur un sol peu pentu, hors lupins, maison et étang, sans obstacle. Le plus proche de la pierre.
+    /// </summary>
+    static Vector3 SpawnNear(Terrain terrain, Vector3 rune)
+    {
+        var td = terrain.terrainData; var tp = terrain.transform.position;
+        var lupins = Enumerable.Range(0, td.detailPrototypes.Length)
+            .Where(i => td.detailPrototypes[i].prototype != null && td.detailPrototypes[i].prototype.name.Contains("Lupin"))
+            .Select(i => td.GetDetailLayer(0, 0, td.detailWidth, td.detailHeight, i)).ToArray();
+        var forbidden = new[] { new Bounds(new Vector3(0f, 0f, 6f), new Vector3(11.4f, 20f, 9.4f)), new Bounds(new Vector3(23.5f, 0f, -3.7f), new Vector3(4.6f, 20f, 6.2f)) };
+        bool Ok(Vector3 p)
+        {
+            if ((p.x * p.x) / (25f * 25f) + (p.z * p.z) / (16f * 16f) > 1f) return false;
+            foreach (var f in forbidden) if (p.x > f.min.x - 1f && p.x < f.max.x + 1f && p.z > f.min.z - 1f && p.z < f.max.z + 1f) return false;
+            var g = G(terrain, p);
+            if (g.y < 0.5f) return false;
+            var n = td.GetInterpolatedNormal((p.x - tp.x) / td.size.x, (p.z - tp.z) / td.size.z);
+            if (Vector3.Angle(n, Vector3.up) > 22f) return false;
+            int cx = Mathf.FloorToInt((p.x - tp.x) / td.size.x * td.detailWidth), cz = Mathf.FloorToInt((p.z - tp.z) / td.size.z * td.detailHeight);
+            for (int z = cz - 2; z <= cz + 2; z++) for (int x = cx - 2; x <= cx + 2; x++)
+                if (lupins.Any(l => l[z, x] > 0)) return false;
+            // place libre pour le corps (rayon 0,6 m)
+            return !Physics.CheckCapsule(g + Vector3.up * 0.7f, g + Vector3.up * 1.2f, 0.6f, ~0, QueryTriggerInteraction.Ignore);
+        }
+        // De la place autour : le renard doit pouvoir partir en promenade (pas un recoin entre rochers).
+        // Nombre de directions (sur 12) libres sur 3 m : sol praticable tout du long et aucun obstacle.
+        int Open(Vector3 p, float reach)
+        {
+            int open = 0;
+            var g0 = G(terrain, p);
+            for (int a = 0; a < 360; a += 30)
+            {
+                var d = Quaternion.Euler(0, a, 0) * Vector3.forward;
+                bool ok = true;
+                for (float t = 0.5f; t <= reach && ok; t += 0.5f)
+                {
+                    var q = p + d * t;
+                    if ((q.x * q.x) / (26f * 26f) + (q.z * q.z) / (16.5f * 16.5f) > 1f) ok = false;
+                    else if (G(terrain, q).y < 0.3f) ok = false;
+                    else if (Vector3.Angle(td.GetInterpolatedNormal((q.x - tp.x) / td.size.x, (q.z - tp.z) / td.size.z), Vector3.up) > 30f) ok = false;
+                }
+                if (ok && Physics.CapsuleCast(g0 + Vector3.up * 0.35f, g0 + Vector3.up * 0.6f, 0.22f, d, reach, ~0, QueryTriggerInteraction.Ignore)) ok = false;
+                if (ok) open++;
+            }
+            return open;
+        }
+
+        // de préférence côté intérieur de l'île
+        var inward = -rune; inward.y = 0f; inward.Normalize();
+        for (float r = 2f; r < 14f; r += 0.5f)
+        {
+            Vector3 best = Vector3.zero; float bestDot = -2f;
+            for (int a = 0; a < 360; a += 15)
+            {
+                var dir = Quaternion.Euler(0, a, 0) * Vector3.forward;
+                var c = new Vector3(rune.x, 0f, rune.z) + dir * r;
+                if (!Ok(c) || Open(c, 3f) < 4) continue;
+                float dot = Vector3.Dot(dir, inward);
+                if (dot > bestDot) { bestDot = dot; best = c; }
+            }
+            if (bestDot > -2f) return best;
+        }
+        Debug.LogWarning("[BuildFox] pas de point d'apparition libre près de " + rune);
+        return rune * 0.9f;
+    }
+
     // ================================================================= renard-esprit
 
     static GameObject CreateSpiritFox(Element e, Vector3 spawn, float yaw)
@@ -132,7 +228,7 @@ public static class BuildFox
         var mat = SpiritMaterial(e);
         var root = CreateFox("Fox_" + e, spawn, yaw, mat, out _);
         var smr = root.GetComponentInChildren<SkinnedMeshRenderer>();
-        var color = ElementInfo.Color(e);
+        var color = Palette(e).color;
 
         // --- trois queues : nouveau maillage + chaînes d'os copiées
         var tail = Enumerable.Range(1, 6).Select(i => smr.bones.First(b => b.name == "Fox_Tail" + i)).ToArray();
@@ -180,6 +276,7 @@ public static class BuildFox
         var sf = root.AddComponent<SpiritFox>();
         var so = new SerializedObject(sf);
         so.FindProperty("element").enumValueIndex = (int)e;
+        so.FindProperty("color").colorValue = color;
         so.FindProperty("body").objectReferenceValue = smr;
         var tp = so.FindProperty("tail"); tp.arraySize = tail.Length;
         for (int i = 0; i < tail.Length; i++) tp.GetArrayElementAtIndex(i).objectReferenceValue = tail[i];
@@ -300,7 +397,7 @@ public static class BuildFox
         var src = new Texture2D(2, 2); src.LoadImage(File.ReadAllBytes(SrcAlbedo));
         int S = src.width, R = 1024, f = S / R;
         var sp = src.GetPixels();
-        var col = ElementInfo.Color(e);
+        var (col, satK, valK) = Palette(e);
         Color.RGBToHSV(col, out float th, out float ts, out _);
         var ice = Color.Lerp(Color.white, col, 0.35f);
 
@@ -317,7 +414,7 @@ public static class BuildFox
                 {
                     // roux / brun → teinte de l'élément (on garde un peu de la variation d'origine)
                     float hh = Mathf.Repeat(th + (Mathf.Repeat(h + 0.5f, 1f) - 0.56f) * 0.35f, 1f);
-                    o = Color.HSVToRGB(hh, Mathf.Clamp01(s * 0.95f + 0.05f), Mathf.Clamp01(v * 1.12f + 0.04f));
+                    o = Color.HSVToRGB(hh, Mathf.Clamp01((s * 0.95f + 0.05f) * satK), Mathf.Clamp01(v * 1.12f + 0.04f + valK));
                 }
                 else if (v > 0.55f) o = c * ice;                         // blanc → reflet de la couleur
                 else o = Color.Lerp(c, c * col, 0.4f);                   // sombres neutres

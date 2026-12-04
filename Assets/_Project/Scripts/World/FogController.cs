@@ -8,11 +8,14 @@ namespace KiriNoShima.World
 {
     /// <summary>
     /// Le Kiri, brouillard de l'oubli.
+    /// - Une brume au sol (shader GroundFog) recouvre l'île au début : dense, le joueur avance dedans.
+    ///   1re rune : moitié moins dense ; 2e rune : elle disparaît de l'île.
     /// - Un mur de brume en anneau elliptique entoure l'île, à <see cref="Margin"/> mètres au-delà du rivage.
     /// - Banc de nuages gris : plusieurs anneaux concentriques (avant translucide, arrière opaque) ;
     ///   tant que l'île n'est pas libérée, on ne voit rien du décor au-delà.
-    /// - Il avance lentement (la marge diminue), et chaque rune éveillée le repousse : le mur recule
-    ///   en quelques secondes en se brassant (animation de recul).
+    /// - Il avance lentement (la marge diminue). Jusqu'à la 2e rune il reste tout proche de l'île (chaque éveil le ramène
+    ///   à sa distance de départ) ; à la 3e il recule de deux « niveaux » ; à la 4e il se dissipe.
+    ///   Le mur se déplace en quelques secondes en se brassant (animation de recul).
     /// - Paliers (nombre de runes) : le paysage lointain est activé derrière le banc
     ///   (falaises → forêt → montagne) et apparaît quand le brouillard se dissipe.
     /// - Si le joueur y pénètre : vision troublée, puis retour en douceur au dernier point sûr. Pas de game over.
@@ -29,6 +32,8 @@ namespace KiriNoShima.World
         [Tooltip("Mètres gagnés par minute (pression d'ambiance, pas un chronomètre).")]
         [SerializeField] private float creepPerMinute = 1.2f;
         [SerializeField] private float pushPerRune = 22f;
+        [Tooltip("Marge minimale imposée à l'éveil de chaque palier (m au-delà de la marge de départ) : 0 = le mur revient à sa distance de départ.")]
+        [SerializeField] private float[] marginBonusByStage = { 0f, 0f, 0f, 44f, 44f };
         [SerializeField] private float maxMargin = 120f;
 
         [Header("Mur de brume")]
@@ -45,6 +50,15 @@ namespace KiriNoShima.World
         [SerializeField] private Renderer skirt;
         [SerializeField] private float skirtHeight = 0.35f;
         [SerializeField] private float skirtDensity = 0.72f;
+
+        [Header("Brume au sol de l'île")]
+        [SerializeField] private Renderer groundFog;
+        [Tooltip("Densité au sol (par mètre) au début du jeu.")]
+        [SerializeField] private float groundDensity = 0.09f;
+        [Tooltip("Facteur de densité par palier (nombre de runes éveillées).")]
+        [SerializeField] private float[] groundByStage = { 1f, 0.5f, 0f, 0f, 0f };
+        [Tooltip("Durée de la transition de densité entre deux paliers (s).")]
+        [SerializeField] private float groundFade = 5f;
 
         [Header("Recul à l'éveil d'une rune")]
         [SerializeField] private float retreatDuration = 5f;
@@ -68,13 +82,17 @@ namespace KiriNoShima.World
         /// <summary>0 = hors du brouillard, 1 = perdu dans le Kiri (sert aussi au son).</summary>
         public float Immersion => immersion;
         public int Stage { get; private set; }
+        /// <summary>Densité actuelle de la brume au sol (facteur 0..1 de la densité de départ).</summary>
+        public float GroundLevel => ground;
 
         private FirstPersonController player;
         private float fogEnd, fogEndTarget, opacity, opacityTarget;
         private float immersion, inFogTime, safeTimer;
         private bool rescuing;
         private Material[] wallMats;
-        private Material skirtMat;
+        private Material skirtMat, groundMat;
+        private float ground, groundTarget;
+        private static readonly int GroundDensityId = Shader.PropertyToID("_Density");
         private float visualMargin, retreatFrom, retreatT = 1f;
         private static readonly int OpacityId = Shader.PropertyToID("_Opacity");
         private static readonly int PhaseId = Shader.PropertyToID("_Phase");
@@ -107,6 +125,8 @@ namespace KiriNoShima.World
                 wallMats[i].SetFloat(DensityId, wallDensity[Mathf.Min(i, wallDensity.Length - 1)]);
                 wallMats[i].renderQueue = i == 0 ? 2994 : 2993 - i;
             }
+            if (groundFog != null) groundMat = groundFog.material;
+            ground = groundTarget = groundByStage[Stage];
             fogEnd = fogEndTarget = fogEndByStage[Stage];
             opacity = opacityTarget = wallOpacityByStage[Stage];
             ApplyReveal(instant: true);
@@ -133,8 +153,10 @@ namespace KiriNoShima.World
         {
             retreatFrom = visualMargin;
             retreatT = 0f;
-            // Rune rallumée : demi-poussée (une rune éteinte puis rallumée ne repousse pas le brouillard sans fin)
-            Margin = Mathf.Min(maxMargin, Margin + (e.Rekindled ? pushPerRune * 0.5f : pushPerRune));
+            // Le mur revient au moins à la distance du palier (départ, puis +2 niveaux à la 3e rune).
+            // Un plancher et non une poussée : une rune éteinte puis rallumée ne repousse pas le brouillard sans fin.
+            int st = Mathf.Clamp(e.SolvedCount, 0, 4);
+            Margin = Mathf.Min(maxMargin, Mathf.Max(Margin, startMargin + marginBonusByStage[Mathf.Min(st, marginBonusByStage.Length - 1)]));
             SetStage(e.SolvedCount);
         }
 
@@ -155,6 +177,7 @@ namespace KiriNoShima.World
             Stage = Mathf.Clamp(stage, 0, 4);
             fogEndTarget = fogEndByStage[Stage];
             opacityTarget = wallOpacityByStage[Stage];
+            groundTarget = groundByStage[Mathf.Min(Stage, groundByStage.Length - 1)];
             ApplyReveal(instant: false);
             EventBus.Publish(new FogStageChangedEvent(Stage));
         }
@@ -181,6 +204,12 @@ namespace KiriNoShima.World
             // Transitions douces des paliers
             fogEnd = Mathf.MoveTowards(fogEnd, fogEndTarget, Mathf.Max(60f, Mathf.Abs(fogEndTarget - fogEnd)) * dt * 0.35f);
             opacity = Mathf.MoveTowards(opacity, opacityTarget, dt * 0.25f);
+            ground = Mathf.MoveTowards(ground, groundTarget, dt / Mathf.Max(0.1f, groundFade));
+            if (groundFog != null)
+            {
+                groundFog.enabled = ground > 0.002f;
+                if (groundMat != null) groundMat.SetFloat(GroundDensityId, groundDensity * ground);
+            }
 
             // Recul animé (éveil d'une rune) : le mur rejoint la nouvelle marge en se brassant
             float swirl = 1f;
@@ -293,6 +322,7 @@ namespace KiriNoShima.World
         {
             Stage = 4;
             opacityTarget = 0f;
+            groundTarget = 0f;
             fogEndTarget = 3200f;
             ApplyReveal(instant: true);
         }
@@ -301,5 +331,8 @@ namespace KiriNoShima.World
 
         /// <summary>Modifie la marge (débogage : tester l'avancée).</summary>
         public void DebugAddMargin(float meters) { Margin = Mathf.Clamp(Margin + meters, minMargin, maxMargin); visualMargin = Margin; retreatT = 1f; }
+
+        /// <summary>Débogage, captures : brume au sol au niveau voulu, sans transition.</summary>
+        public void DebugSetGround(float level) { ground = groundTarget = level; }
     }
 }

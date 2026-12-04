@@ -88,6 +88,19 @@ public static class DressTrees
         // Buissons denses sur le pourtour de l'île
         int bushes = BorderBushes(parent);
 
+        // Cerisier devant la maison, à gauche en lui faisant face (comble le vide entre le perron et la rive ouest).
+        // Ajouté en dernier : le tirage aléatoire des arbres et buissons précédents reste le même.
+        {
+            var terrain = Object.FindAnyObjectByType<Terrain>();
+            var xz = new Vector3(-8f, 0f, 0.5f);
+            var basePos = new Vector3(xz.x, terrain.SampleHeight(xz) + terrain.transform.position.y, xz.z);
+            Sakura("Sakura_House", parent, basePos, 6.2f, 4.2f);
+            // collision du tronc (le joueur, l'ours et les renards le contournent)
+            var col = parent.Find("Sakura_House").gameObject.AddComponent<CapsuleCollider>();
+            col.center = new Vector3(0f, 1.5f, 0f); col.radius = 0.32f; col.height = 3f;
+            trees++;
+        }
+
         AssetDatabase.SaveAssets();
         EditorSceneManager.SaveScene(EditorSceneManager.GetActiveScene());
         return $"{trees} arbres, {bushes} buissons";

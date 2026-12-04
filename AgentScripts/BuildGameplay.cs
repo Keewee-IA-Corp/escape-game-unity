@@ -189,7 +189,7 @@ public static class BuildGameplay
             var g = runes.Find("Rune_" + e);
             foreach (var it in g.GetComponents<MonoBehaviour>()) Object.DestroyImmediate(it);
             // Générateur rejouable : on retire ce qu'une exécution précédente a ajouté
-            foreach (var n in new[] { "Kanji", "Glow", "Beam" })
+            foreach (var n in new[] { "Kanji", "Glow", "Beam", "Comet" })
                 for (var c = g.Find(n); c != null; c = g.Find(n)) Object.DestroyImmediate(c.gameObject);
             // Collision sur le groupe pour la visée (le monolithe du blockout garde la sienne)
             var plate = g.Find("KanjiPlate");
@@ -201,22 +201,119 @@ public static class BuildGameplay
             var light = lgo.AddComponent<Light>();
             light.type = LightType.Point; light.range = 5f; light.intensity = 0f; light.shadows = LightShadows.None; light.enabled = false;
 
-            var bgo = new GameObject("Beam");
-            bgo.transform.SetParent(g, false);
-            var lr = bgo.AddComponent<LineRenderer>();
-            lr.useWorldSpace = true; lr.sharedMaterial = beamMat; lr.widthMultiplier = 0.1f;
-            lr.numCapVertices = 4; lr.numCornerVertices = 2; lr.alignment = LineAlignment.View;
-            lr.shadowCastingMode = ShadowCastingMode.Off; lr.receiveShadows = false; lr.enabled = false;
+            var comet = Comet(g, out var cTrail, out var cFlames, out var cCore, out var cLight);
 
             var rs = g.gameObject.AddComponent<RuneStone>();
             var so = new SerializedObject(rs);
             so.FindProperty("element").enumValueIndex = (int)e;
             so.FindProperty("kanji").objectReferenceValue = k;
             so.FindProperty("glowLight").objectReferenceValue = light;
-            so.FindProperty("beam").objectReferenceValue = lr;
+            so.FindProperty("comet").objectReferenceValue = comet;
+            so.FindProperty("cometTrail").objectReferenceValue = cTrail;
+            so.FindProperty("cometFlames").objectReferenceValue = cFlames;
+            so.FindProperty("cometCore").objectReferenceValue = cCore;
+            so.FindProperty("cometLight").objectReferenceValue = cLight;
             so.FindProperty("beamTarget").objectReferenceValue = seals[e].transform;
             so.ApplyModifiedPropertiesWithoutUndo();
         }
+    }
+
+    /// <summary>
+    /// Comète enflammée de la rune vers la porte (pilotée par RuneStone) : traînée de lumière effilée,
+    /// flammes et étincelles laissées dans le sillage (comme les lumières des carillons), cœur scintillant, lumière mobile.
+    /// </summary>
+    static Transform Comet(Transform rune, out TrailRenderer trail, out ParticleSystem flames, out ParticleSystem core, out Light light)
+    {
+        var dot = CometDotMaterial();
+        var go = new GameObject("Comet");
+        go.transform.SetParent(rune, false);
+        go.transform.localPosition = new Vector3(0f, 1.4f, 0f);
+
+        trail = go.AddComponent<TrailRenderer>();
+        // traînée : moins intense que les étincelles (le bloom la blanchirait), longue et effilée
+        var trailMat = AdditiveMaterial("M_CometTrail");
+        trailMat.SetColor("_BaseColor", new Color(1.5f, 1.5f, 1.5f, 1f)); EditorUtility.SetDirty(trailMat);
+        trail.sharedMaterial = trailMat; trail.time = 1.7f; trail.minVertexDistance = 0.06f;
+        trail.widthMultiplier = 0.42f;
+        trail.widthCurve = new AnimationCurve(new Keyframe(0f, 1f), new Keyframe(0.2f, 0.55f), new Keyframe(1f, 0f));
+        trail.numCapVertices = 4; trail.alignment = LineAlignment.View;
+        trail.shadowCastingMode = ShadowCastingMode.Off; trail.receiveShadows = false; trail.emitting = false;
+
+        // Flammes : semées par mètre parcouru, montent un peu et se dissipent en rétrécissant
+        var fgo = new GameObject("Flames"); fgo.transform.SetParent(go.transform, false);
+        flames = fgo.AddComponent<ParticleSystem>();
+        flames.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+        var m = flames.main;
+        m.playOnAwake = false; m.loop = true; m.duration = 1f;
+        m.startLifetime = new ParticleSystem.MinMaxCurve(0.8f, 1.8f);
+        m.startSpeed = new ParticleSystem.MinMaxCurve(0.05f, 0.45f);
+        m.startSize = new ParticleSystem.MinMaxCurve(0.1f, 0.32f);
+        m.startRotation = new ParticleSystem.MinMaxCurve(0f, 6.28f);
+        m.gravityModifier = -0.12f;
+        m.simulationSpace = ParticleSystemSimulationSpace.World;
+        m.maxParticles = 600;
+        var em = flames.emission; em.rateOverTime = 12f; em.rateOverDistance = 30f;
+        var sh = flames.shape; sh.shapeType = ParticleSystemShapeType.Sphere; sh.radius = 0.09f;
+        var no = flames.noise; no.enabled = true; no.strength = 0.5f; no.frequency = 1.1f; no.scrollSpeed = 0.6f;
+        var sz = flames.sizeOverLifetime; sz.enabled = true; sz.size = new ParticleSystem.MinMaxCurve(1f, new AnimationCurve(new Keyframe(0f, 0.7f), new Keyframe(0.15f, 1f), new Keyframe(1f, 0f)));
+        var col = flames.colorOverLifetime; col.enabled = true;
+        var grad = new Gradient();
+        grad.SetKeys(new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(new Color(1f, 0.8f, 0.6f), 0.5f), new GradientColorKey(new Color(0.8f, 0.5f, 0.4f), 1f) },
+                     new[] { new GradientAlphaKey(0f, 0f), new GradientAlphaKey(1f, 0.08f), new GradientAlphaKey(0.7f, 0.5f), new GradientAlphaKey(0f, 1f) });
+        col.color = grad;
+        var fr = fgo.GetComponent<ParticleSystemRenderer>(); fr.sharedMaterial = dot; fr.shadowCastingMode = ShadowCastingMode.Off; fr.receiveShadows = false;
+
+        // Cœur : quelques grosses lueurs très brèves, qui suivent la comète (scintillement)
+        var cgo = new GameObject("Core"); cgo.transform.SetParent(go.transform, false);
+        core = cgo.AddComponent<ParticleSystem>();
+        core.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+        var cm = core.main;
+        cm.playOnAwake = false; cm.loop = true; cm.duration = 1f;
+        cm.startLifetime = new ParticleSystem.MinMaxCurve(0.12f, 0.22f);
+        cm.startSpeed = 0f;
+        cm.startSize = new ParticleSystem.MinMaxCurve(0.45f, 0.75f);
+        cm.simulationSpace = ParticleSystemSimulationSpace.Local;
+        cm.maxParticles = 30;
+        var cem = core.emission; cem.rateOverTime = 45f;
+        var csh = core.shape; csh.enabled = false;
+        var ccol = core.colorOverLifetime; ccol.enabled = true;
+        var cg = new Gradient();
+        cg.SetKeys(new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(Color.white, 1f) },
+                   new[] { new GradientAlphaKey(0.9f, 0f), new GradientAlphaKey(0f, 1f) });
+        ccol.color = cg;
+        var cr = cgo.GetComponent<ParticleSystemRenderer>(); cr.sharedMaterial = dot; cr.shadowCastingMode = ShadowCastingMode.Off; cr.receiveShadows = false;
+
+        var lgo = new GameObject("Light"); lgo.transform.SetParent(go.transform, false);
+        light = lgo.AddComponent<Light>();
+        light.type = LightType.Point; light.range = 5f; light.intensity = 2.6f; light.shadows = LightShadows.None; light.enabled = false;
+
+        go.SetActive(false);
+        return go.transform;
+    }
+
+    static Material CometDotMaterial()
+    {
+        string tPath = Gen + "/T_SoftDot.png";
+        if (!System.IO.File.Exists(tPath))
+        {
+            const int N = 64;
+            var px = new Color32[N * N];
+            for (int y = 0; y < N; y++)
+                for (int x = 0; x < N; x++)
+                {
+                    float d = Vector2.Distance(new Vector2(x + 0.5f, y + 0.5f), new Vector2(N / 2f, N / 2f)) / (N / 2f);
+                    px[y * N + x] = new Color32(255, 255, 255, (byte)(Mathf.Clamp01(1f - d * d) * 255));
+                }
+            var tex = new Texture2D(N, N, TextureFormat.RGBA32, true); tex.SetPixels32(px); tex.Apply();
+            System.IO.File.WriteAllBytes(tPath, tex.EncodeToPNG()); Object.DestroyImmediate(tex);
+            AssetDatabase.ImportAsset(tPath);
+            var ti = (TextureImporter)AssetImporter.GetAtPath(tPath); ti.alphaIsTransparency = true; ti.wrapMode = TextureWrapMode.Clamp; ti.SaveAndReimport();
+        }
+        var m = AdditiveMaterial("M_CometFlame");
+        m.SetTexture("_BaseMap", AssetDatabase.LoadAssetAtPath<Texture2D>(tPath));
+        m.SetColor("_BaseColor", new Color(1.3f, 1.3f, 1.3f, 1f));
+        EditorUtility.SetDirty(m);
+        return m;
     }
 
     // ---------------------------------------------------------------- brouillard
@@ -280,6 +377,19 @@ public static class BuildGameplay
         sr.sharedMaterial = fogMat;
         sr.shadowCastingMode = ShadowCastingMode.Off; sr.receiveShadows = false;
 
+        // Brume au sol de l'île : boîte englobante (faces arrière), shader à marche de rayon (densité pilotée par FogController)
+        var gfMat = GroundFogMaterial();
+        var gf = GameObject.CreatePrimitive(PrimitiveType.Cube);
+        Object.DestroyImmediate(gf.GetComponent<Collider>());
+        gf.name = "GroundFog"; gf.layer = 8;   // exclue de la sonde de réflexion
+        gf.transform.SetParent(fogGo.transform, false);
+        gf.transform.position = new Vector3(0f, 6f, 0f);
+        gf.transform.localScale = new Vector3(80f, 26f, 58f);
+        var gfr = gf.GetComponent<MeshRenderer>();
+        gfr.sharedMaterial = gfMat;
+        gfr.shadowCastingMode = ShadowCastingMode.Off; gfr.receiveShadows = false;
+        gfr.lightProbeUsage = LightProbeUsage.Off; gfr.reflectionProbeUsage = ReflectionProbeUsage.Off;
+
         // Volume « vision troublée » : poids piloté par FogController
         string vp = Gen + "/Fog_Volume.asset";
         AssetDatabase.DeleteAsset(vp);
@@ -298,6 +408,7 @@ public static class BuildGameplay
         var wp = so.FindProperty("walls"); wp.arraySize = wrs.Length;
         for (int i = 0; i < wrs.Length; i++) wp.GetArrayElementAtIndex(i).objectReferenceValue = wrs[i];
         so.FindProperty("skirt").objectReferenceValue = sr;
+        so.FindProperty("groundFog").objectReferenceValue = gfr;
         so.FindProperty("fogVolume").objectReferenceValue = vol;
         void SetArr(string prop, params string[] paths)
         {
@@ -309,6 +420,20 @@ public static class BuildGameplay
         SetArr("revealAtStage3", "Backdrop/Mountain");
         so.ApplyModifiedPropertiesWithoutUndo();
         return "mur + volume";
+    }
+
+    static Material GroundFogMaterial()
+    {
+        FogMaterial();   // crée la texture de bruit si besoin
+        string mPath = Gen + "/M_GroundFog.mat";
+        var m = AssetDatabase.LoadAssetAtPath<Material>(mPath);
+        if (m == null) { m = new Material(Shader.Find("KiriNoShima/GroundFog")); AssetDatabase.CreateAsset(m, mPath); }
+        m.shader = Shader.Find("KiriNoShima/GroundFog");
+        m.SetTexture("_NoiseTex", AssetDatabase.LoadAssetAtPath<Texture2D>(Gen + "/T_FogNoise.png"));
+        m.SetColor("_Color", new Color(0.8f, 0.83f, 0.86f));
+        m.renderQueue = 2995;   // après l'eau (2990) et le banc de nuages (2991-2994), avant lueurs et textes (3000)
+        EditorUtility.SetDirty(m);
+        return m;
     }
 
     static Material FogMaterial()

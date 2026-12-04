@@ -45,6 +45,8 @@ namespace KiriNoShima.World
         /// <summary>Point de départ placé par le générateur (sondes).</summary>
         public Vector3 StartPosition { get; private set; }
         public Vector3 Target { get; private set; }
+        /// <summary>Vrai une fois Start passé (renard déjà activé au moins une fois).</summary>
+        public bool Started { get; private set; }
 
         private Transform player;
         private Terrain terrain;
@@ -66,7 +68,16 @@ namespace KiriNoShima.World
             BuildTallMap();
             Snap(transform.position);
             routine = StartCoroutine(Life());
+            Started = true;
         }
+
+        // Réactivé (renard-esprit qui réapparaît) : les coroutines ont été arrêtées avec l'objet
+        private void OnEnable()
+        {
+            if (Started && routine == null) routine = StartCoroutine(Life());
+        }
+
+        private void OnDisable() { routine = null; }
 
         private void BuildTallMap()
         {

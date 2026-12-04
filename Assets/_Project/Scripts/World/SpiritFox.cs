@@ -11,6 +11,8 @@ namespace KiriNoShima.World
     /// - Lueur liée à la rune de son élément : pelage, bout des queues et yeux émissifs, petite lumière,
     ///   traînée spectrale et étincelles dans son sillage. Elle s'allume quand la rune s'éveille,
     ///   s'éteint si la rune est éteinte (par l'ours) ou réinitialisée.
+    /// - Invisible au début du jeu : <see cref="SpiritFoxSpawner"/> le fait apparaître près de sa pierre runique
+    ///   quand la rune s'éveille (<see cref="Appear"/> : il grandit dans une gerbe d'étincelles, lueur pleine).
     /// </summary>
     public class SpiritFox : MonoBehaviour
     {
@@ -24,6 +26,8 @@ namespace KiriNoShima.World
         }
 
         [SerializeField] private Element element = Element.Water;
+        [Tooltip("Couleur de l'esprit (lumière, traînées) ; le pelage est recoloré dans la texture.")]
+        [SerializeField] private Color color = new Color(0.3f, 0.65f, 1f);
         [SerializeField] private SkinnedMeshRenderer body;
         [SerializeField] private Transform[] tail;             // chaîne d'origine Tail1..Tail6
         [SerializeField] private ExtraTail[] extraTails = new ExtraTail[0];
@@ -42,6 +46,7 @@ namespace KiriNoShima.World
         [SerializeField] private ParticleSystem sparks;
 
         public Element Element => element;
+        public Color Color => color;
         /// <summary>Niveau de la lueur (0 éteinte, 1 pleine).</summary>
         public float Level => level;
 
@@ -49,6 +54,8 @@ namespace KiriNoShima.World
         private Vector3 lastPos;
         private float speed;
         private bool forced;
+        private bool appearing;
+        private float appearT = 1f;
         private MaterialPropertyBlock mpb;
         private static readonly int EmissionColor = Shader.PropertyToID("_EmissionColor");
 
@@ -68,10 +75,27 @@ namespace KiriNoShima.World
 
         private void Start()
         {
-            target = level = RuneActive() ? 1f : 0f;
             lastPos = transform.position;
+            if (appearing) return;   // apparition en cours (Appear appelé juste après l'activation)
+            target = level = RuneActive() ? 1f : 0f;
             ApplyGlow(true);
         }
+
+        /// <summary>Apparition : le renard grandit en quelques instants dans une gerbe d'étincelles, sa lueur s'allume.</summary>
+        public void Appear()
+        {
+            appearing = true;
+            appearT = 0f;
+            level = 0f;
+            target = forced ? target : (RuneActive() ? 1f : 0f);
+            transform.localScale = Vector3.one * 0.05f;
+            lastPos = transform.position;
+            ApplyGlow(true);
+            if (sparks != null) sparks.Emit(60);
+        }
+
+        /// <summary>Vrai pendant l'animation d'apparition.</summary>
+        public bool Appearing => appearT < 1f;
 
         private bool RuneActive() => GameManager.Instance != null && GameManager.Instance.IsSolved(element);
         private void OnSolved(RuneSolvedEvent e) { if (e.Element == element && !forced) target = 1f; }
@@ -79,6 +103,16 @@ namespace KiriNoShima.World
 
         private void LateUpdate()
         {
+            if (appearT < 1f)
+            {
+                appearT = Mathf.Min(1f, appearT + Time.deltaTime / 1.4f);
+                // léger dépassement puis retour à la taille normale
+                float k = 1f - Mathf.Pow(1f - appearT, 3f);
+                transform.localScale = Vector3.one * Mathf.Max(0.05f, k * (1f + 0.12f * Mathf.Sin(appearT * Mathf.PI)));
+                if (sparks != null && Random.value < 0.5f) sparks.Emit(2);
+                if (appearT >= 1f) { appearing = false; transform.localScale = Vector3.one; }
+                ApplyGlow(false);
+            }
             DriveTails();
             // vitesse lissée : les traînées ne naissent que lorsqu'il se déplace (pas en pivotant sur place)
             if (Time.deltaTime > 0f)
@@ -131,7 +165,8 @@ namespace KiriNoShima.World
 
         private void ApplyGlow(bool immediate)
         {
-            float e = Mathf.Lerp(dormantEmission, emission, level);
+            // éclat supplémentaire pendant l'apparition
+            float e = Mathf.Lerp(dormantEmission, emission, level) * (1f + 1.5f * (1f - appearT));
             if (body != null)
             {
                 body.GetPropertyBlock(mpb);
@@ -150,7 +185,7 @@ namespace KiriNoShima.World
                 if (!on) tr.emitting = false;
                 if (!on && immediate) tr.Clear();
                 // un peu plus saturé que la couleur de l'élément : sur l'herbe verte, la traînée garde sa teinte
-                var c = Color.Lerp(ElementInfo.Color(element), SaturatedOf(ElementInfo.Color(element)), 0.5f);
+                var c = Color.Lerp(color, SaturatedOf(color), 0.5f);
                 tr.startColor = new Color(c.r, c.g, c.b, 0.7f * level);
                 tr.endColor = new Color(c.r, c.g, c.b, 0f);
             }
