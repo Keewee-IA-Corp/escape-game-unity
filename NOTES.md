@@ -307,3 +307,15 @@ Restructuration de l'est de l'île (demande : l'ancien étang du Vent et le coin
 - **Sonde `TestHill`** (remplace `TestTunnel` dans `RunAllTests.sh`) : montée des escaliers jusqu'au plateau, palier devant la lanterne du Vent, descente, trois flancs infranchissables, chemin de derrière la maison jusqu'à la plage, plage → lanterne de la Terre → point de visée du torii → retour, paroi de la salle. Pièges rencontrés : des rochers de l'anneau du rivage tombaient au sommet de la colline (bloquaient le joueur) ; le départ du chemin était collé à l'arrière de la maison.
 - Captures : `Screenshots/hill_overview.png`, `hill_beach2.png`, `stairs_low.png`, `landing.png`, `plateau.png`, `cave_mouth3.png`, `cave_inside2.png`.
 - Point de restauration : tag `avant-colline`.
+
+## Phase 24 — Pontons et pont du Bridges Pack, grotte agrandie, sable clair
+
+- **Bridges Pack (MaxiBrut)** : `AssetDatabase.ImportPackage` lancé par script ne fait rien → le `.unitypackage` (tar.gz : un dossier par GUID avec `asset`, `asset.meta`, `pathname`) est extrait avec `python -I` et seuls les deux modèles gardés sont copiés avec leurs `.meta` ; puis `ImportBridges.Clean` (copies des matériaux dans `_Project/Art/Generated`, textures 1024 px).
+- **Pontons** (`DressProps.Pontoons`) : le modèle BridgePontoon est posé en segments le long de chaque planche du blockout (ouest, plate-forme sud sur deux rangées, passerelle SE) ; les planches du blockout restent pour la collision, sans rendu. Abri (poteaux + toit) du ponton de départ supprimé.
+- **Pont cassé** (BridgeRockBroken, échelle 0,55) au pied ouest du chemin de la colline, tourné de 50° (dans l'axe du chemin, il traversait le cerisier du rouleau).
+- **Chemin de la colline** : bande de terre peinte dans le terrain + rangées de 2–3 pavés gris irréguliers par marche (parfois un manquant), pavés épars sur le palier (référence BaseCheminColline.png).
+- **Lanterne moussue (Feu n° 1)** : même pierre que les autres (M_ToroStone) + manteau de mousse (coques fines sur le toit, le plateau et le socle, M_LanternMoss2) — l'indice « manteau de mousse » reste lisible.
+- **Colline et grotte agrandies** : HillFootR 10, PlateauR 4,8, couloir 4 m × 5,6 m, salle 8 m × 5,6 m, hauteurs 4 / 4,8 m. Voûte : le plafond redescend de 1,4 m près des parois ; bruit à deux octaves (bosses larges + facettes) ; ~110 petites pierres au pied des parois et le long des bords de la faille.
+- **Plage** : couche de sable très clair générée par code (`T_LightSand.png`, 512 px, grain + ondulations) ; sous l'eau, fond vaseux (couche terre) au lieu du sable.
+- Zone interdite du renard élargie à la nouvelle grotte (BuildFox).
+- Tests OK : TestHill, TestDocks, TestPath, TestPlayer, TestFox, TestGust, TestSpiritFox, TestPuzzles, TestFullRun, TestRamp.

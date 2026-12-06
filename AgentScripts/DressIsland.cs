@@ -81,7 +81,7 @@ public static class DressIsland
             HLayer("Ground01", 6f, new Vector4(1.45f, 1.45f, 1.15f, 1f)),   // vert plus vif (référence References/herbes.png)
             HLayer("Ground03", 5f, new Vector4(1.15f, 1.1f, 1f, 1f)),
             HLayer("Ground02", 7f, new Vector4(1.05f, 1.02f, 1f, 1f)),
-            Layer("coast_sand_01", 4f)
+            SandLayer()
         };
         // (Couches créées AVANT le TerrainData : un CreateAsset ultérieur rechargeait le TerrainData depuis le disque,
         //  vide — terrain plat de 256 × 1 × 256.)
@@ -112,6 +112,8 @@ public static class DressIsland
         var alpha = new float[ar, ar, 4];
         var house = GameObject.Find("Island_Blockout/House/Walls").transform.position;
         var pathStones = GameObject.Find("Island_Blockout/Path").GetComponentsInChildren<Transform>().Skip(1).Select(t => t.position).ToArray();
+        // Chemin de terre de la colline (sous les pavés)
+        var hillPath = GameObject.Find("Island_Blockout/Hill/Path").transform.Cast<Transform>().Select(t => new Vector3(t.position.x, t.localScale.x, t.position.z)).ToArray();
         for (int j = 0; j < ar; j++)
             for (int i = 0; i < ar; i++)
             {
@@ -122,6 +124,8 @@ public static class DressIsland
                 float n = Mathf.PerlinNoise(x * 0.18f + 3f, z * 0.18f + 9f);
 
                 float sand = Mathf.InverseLerp(0.55f, 0.1f, h);
+                // Sous l'eau : fond vaseux sombre (terre olive) plutôt que le sable clair de la plage
+                float mud = Mathf.InverseLerp(0.12f, -0.3f, h);
                 sand = Mathf.Max(sand, Mathf.InverseLerp(1.14f, 0.96f, PondD(x, z)));   // fond et berge du bassin de la cascade
                 if (OnBeach(x, z)) sand = Mathf.Max(sand, Mathf.InverseLerp(1.25f, 0.95f, h) * Mathf.Lerp(0.75f, 1f, n));   // plage nord-est
                 float rock = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(24f, 38f, steep)) * (1f - sand);
@@ -129,8 +133,12 @@ public static class DressIsland
                 float dHouse = Vector2.Distance(new Vector2(x, z), new Vector2(house.x, house.z));
                 float nearPath = 0f;
                 foreach (var p in pathStones) { float d = Vector2.Distance(new Vector2(x, z), new Vector2(p.x, p.z)); if (d < 1.4f) nearPath = Mathf.Max(nearPath, 1f - d / 1.4f); }
+                float dirt = 0f;
+                foreach (var hp in hillPath) { float d = Vector2.Distance(new Vector2(x, z), new Vector2(hp.x, hp.z)); if (d < hp.y + 0.5f) dirt = Mathf.Max(dirt, Mathf.InverseLerp(hp.y + 0.5f, hp.y - 0.2f, d)); }
                 float forest = Mathf.Clamp01(Mathf.InverseLerp(8f, 5f, dHouse) * 0.8f + nearPath * 0.7f + Mathf.InverseLerp(0.62f, 0.8f, n) * 0.6f);
                 forest *= (1f - rock) * (1f - sand);
+                if (dirt > 0f) { forest = Mathf.Max(forest, dirt); rock *= 1f - dirt; }
+                forest = Mathf.Max(forest, mud); sand *= 1f - mud;
                 float grass = Mathf.Max(0f, 1f - sand - rock - forest);
                 float sum = grass + forest + rock + sand + 1e-5f;
                 alpha[j, i, 0] = grass / sum; alpha[j, i, 1] = forest / sum; alpha[j, i, 2] = rock / sum; alpha[j, i, 3] = sand / sum;
@@ -191,6 +199,48 @@ public static class DressIsland
         l.normalScale = 1f; l.smoothness = 0.1f; l.metallic = 0f;
         l.maskMapRemapMin = Vector4.zero; l.maskMapRemapMax = new Vector4(1, 1, 1, 0.5f);
         l.diffuseRemapMin = Vector4.zero; l.diffuseRemapMax = new Vector4(1.05f, 1.08f, 0.95f, 1f);
+        EditorUtility.SetDirty(l);
+        return l;
+    }
+
+    /// <summary>
+    /// Sable très clair de la plage : texture générée par code (tuilable : grain fin + ondulations douces), 512 px.
+    /// </summary>
+    static TerrainLayer SandLayer()
+    {
+        string tPath = GenDir + "/T_LightSand.png";
+        if (!System.IO.File.Exists(tPath))
+        {
+            const int N = 512;
+            var tex = new Texture2D(N, N, TextureFormat.RGB24, false);
+            var px = new Color[N * N];
+            var r = new Random(77);
+            float[] grain = new float[N * N];
+            for (int i = 0; i < grain.Length; i++) grain[i] = (float)r.NextDouble();
+            float G2(int x, int y) => grain[((y + N) % N) * N + (x + N) % N];
+            for (int y = 0; y < N; y++)
+                for (int x = 0; x < N; x++)
+                {
+                    float u = x * 2f * Mathf.PI / N, v = y * 2f * Mathf.PI / N;
+                    float ripple = 0.5f + 0.25f * Mathf.Sin(u * 3f + Mathf.Sin(v * 2f) * 1.5f) + 0.25f * Mathf.Sin(v * 5f + u * 2f);
+                    float g = (G2(x, y) * 2f + G2(x + 1, y) + G2(x, y + 1) + G2(x - 1, y) + G2(x, y - 1)) / 6f;   // grain un peu flou
+                    float speck = G2(x * 7 + 3, y * 5 + 1) > 0.985f ? -0.12f : 0f;                              // quelques grains sombres
+                    float k = 0.9f + 0.07f * ripple + 0.1f * (g - 0.5f) + speck;
+                    px[y * N + x] = new Color(0.95f * k, 0.89f * k, 0.76f * k);
+                }
+            tex.SetPixels(px); tex.Apply();
+            System.IO.File.WriteAllBytes(tPath, tex.EncodeToPNG());
+            Object.DestroyImmediate(tex);
+            AssetDatabase.ImportAsset(tPath, ImportAssetOptions.ForceSynchronousImport);
+        }
+        string path = GenDir + "/TL_LightSand.terrainlayer";
+        var l = AssetDatabase.LoadAssetAtPath<TerrainLayer>(path);
+        if (l == null) { l = new TerrainLayer(); AssetDatabase.CreateAsset(l, path); }
+        l.diffuseTexture = AssetDatabase.LoadAssetAtPath<Texture2D>(tPath);
+        l.normalMapTexture = null; l.maskMapTexture = null;
+        l.tileSize = new Vector2(3f, 3f);
+        l.smoothness = 0.05f; l.metallic = 0f;
+        l.diffuseRemapMin = Vector4.zero; l.diffuseRemapMax = Vector4.one;
         EditorUtility.SetDirty(l);
         return l;
     }
@@ -423,7 +473,7 @@ public static class DressIsland
         }
 
         // ---------------- Escaliers ----------------
-        var stairMat = LitMat("M_StairStone", new Color(0.92f, 0.9f, 0.84f), 0.08f);
+        var stairMat = LitMat("M_StairStone", new Color(0.78f, 0.79f, 0.8f), 0.08f);
         var pts = hill.Find("Path").Cast<Transform>().ToList();
         var stairs = new GameObject("Stairs").transform; stairs.SetParent(parent, false);
         const float Rise = 0.2f;
@@ -449,24 +499,72 @@ public static class DressIsland
             var d = pts[i].position - pts[i - 1].position; d.y = 0;
             return (p, d.normalized, Mathf.Lerp(pts[i - 1].localScale.x, pts[i].localScale.x, t));
         }
+        // Pavés gris irréguliers sur un chemin de terre (référence References/BaseCheminColline.png) : à chaque marche,
+        // une rangée de 2 ou 3 pavés espacés (la terre se voit entre eux), à moitié enfoncés dans la rampe ; quelques
+        // pavés épars sur le palier. Sans collision : on marche sur la rampe du terrain (pas de saccades).
         int steps = 0;
+        GameObject Paver(Vector3 c, Vector3 dir, float w, float d, float topY)
+        {
+            var go = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            Object.DestroyImmediate(go.GetComponent<Collider>());
+            go.name = "PathPaver"; go.transform.SetParent(stairs, false);
+            go.transform.position = new Vector3(c.x, topY - 0.11f, c.z);
+            go.transform.rotation = Quaternion.LookRotation(dir) * Quaternion.Euler(Rn(-2f, 2f), Rn(-9f, 9f), Rn(-2f, 2f));
+            go.transform.localScale = new Vector3(w, 0.22f, d);
+            go.GetComponent<MeshRenderer>().sharedMaterial = stairMat;
+            go.isStatic = true;
+            return go;
+        }
         for (int k = 0; k < cross.Count - 1; k++)
         {
             float sa = cross[k].s, sb = cross[k + 1].s;
-            if (sb - sa > 1.3f) continue;   // palier
+            if (sb - sa > 1.3f)
+            {   // palier : pavés épars
+                for (float sp = sa + 0.3f; sp < sb - 0.3f; sp += Rn(0.45f, 0.7f))
+                {
+                    var (pl, dl, hwl) = At(sp);
+                    var sideL = Vector3.Cross(Vector3.up, dl);
+                    if (rng.NextDouble() < 0.35) continue;
+                    Paver(pl + sideL * Rn(-hwl + 0.4f, hwl - 0.4f), dl, Rn(0.3f, 0.5f), Rn(0.28f, 0.42f), pl.y + 0.03f);
+                }
+                continue;
+            }
             var (p, dir, hw) = At((sa + sb) * 0.5f);
-            float depth = sb - sa + 0.06f, top = cross[k + 1].h;
-            var go = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            Object.DestroyImmediate(go.GetComponent<Collider>());   // on marche sur la rampe du terrain (pas de saccades)
-            go.name = "StairStep"; go.transform.SetParent(stairs, false);
-            go.transform.position = new Vector3(p.x, top - 0.18f, p.z);
-            go.transform.rotation = Quaternion.LookRotation(dir) * Quaternion.Euler(Rn(-1.5f, 1.5f), Rn(-3f, 3f), Rn(-1.5f, 1.5f));
-            go.transform.localScale = new Vector3(Mathf.Min(2f * hw - 0.25f, 1.6f) * Rn(0.94f, 1.02f), 0.36f, depth);
-            go.GetComponent<MeshRenderer>().sharedMaterial = stairMat;
-            go.isStatic = true;
+            float depth = sb - sa, top = cross[k + 1].h;
+            var side = Vector3.Cross(Vector3.up, dir);
+            float half = Mathf.Min(hw - 0.15f, 0.8f);
+            int nP = rng.Next(2, 4);
+            float x = -half;
+            for (int q = 0; q < nP && x < half - 0.2f; q++)
+            {
+                float w = Mathf.Min(Rn(0.38f, 0.62f), half - x);
+                float gap = Rn(0.05f, 0.25f);
+                if (rng.NextDouble() < 0.15) { x += w + gap; continue; }   // pavé manquant : la terre apparaît
+                Paver(p + side * (x + w / 2f) + dir * Rn(-0.04f, 0.04f), dir, w * Rn(0.88f, 1f), depth * Rn(0.75f, 0.95f), top);
+                x += w + gap;
+            }
             steps++;
         }
 
+        // ---------------- Pont cassé au départ du chemin (Bridges Pack, MaxiBrut) ----------------
+        var bridgePrefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/MaxiBrut/BridgesPack/Prefabs/BridgeRockBroken.prefab");
+        if (bridgePrefab != null)
+        {
+            var p0 = pts[0].position; var d0 = pts[Mathf.Min(6, pts.Count - 1)].position - p0; d0.y = 0; d0.Normalize();
+            d0 = Quaternion.Euler(0, -50f, 0) * d0;   // arrive de l'ouest (dans l'axe, il traverserait le cerisier du rouleau)
+            var br = (GameObject)PrefabUtility.InstantiatePrefab(bridgePrefab, parent);
+            br.name = "BrokenBridge";
+            const float BS = 0.55f;
+            var rot = Quaternion.LookRotation(d0);
+            br.transform.localScale = Vector3.one * BS;
+            // L'extrémité +z du modèle (z = 1,67) touche le début du chemin ; le pont s'étend vers l'aval
+            var start = p0 - d0 * 0.2f;
+            br.transform.SetPositionAndRotation(start - rot * new Vector3(0, 0, 1.67f * BS) + Vector3.up * (G(start.x, start.z) - start.y + 0.45f * BS - 0.12f), rot);
+            var bm = AssetDatabase.LoadAssetAtPath<Material>(GenDir + "/M_BridgeRockBroken.mat");
+            foreach (var r in br.GetComponentsInChildren<MeshRenderer>()) if (bm != null) r.sharedMaterial = bm;
+            foreach (var t in br.GetComponentsInChildren<Transform>()) t.gameObject.isStatic = true;
+            for (float t = 0f; t <= 4.6f; t += 0.8f) cornerBlockers.Add((p0 - d0 * t, 2.2f));
+        }
         // ---------------- Grotte ----------------
         var corridorT = hill.Find("Corridor"); var chamberT = hill.Find("Chamber");
         Rect RectOf(Transform t) => new Rect(t.position.x - t.localScale.x / 2f, t.position.z - t.localScale.z / 2f, t.localScale.x, t.localScale.z);
@@ -504,9 +602,13 @@ public static class DressIsland
 
         // Coque : facettes (style low-poly), sommets déplacés par un bruit continu (aucune fissure entre faces)
         var verts = new List<Vector3>(); var uvs = new List<Vector2>(); var tris = new List<int>();
-        Vector3 Nz(Vector3 p, float amp) => new Vector3(Mathf.PerlinNoise(p.y * 0.9f + p.z * 0.7f, p.x * 0.8f + 3f) - 0.5f,
-                                                        Mathf.PerlinNoise(p.x * 0.7f + 11f, p.z * 0.7f + 3f) - 0.5f,
-                                                        Mathf.PerlinNoise(p.x * 0.8f + p.y * 0.9f, p.z * 0.6f + 7f) - 0.5f) * amp;
+        // Bruit continu à deux octaves : bosses larges (parois moins droites) + facettes
+        Vector3 Nz(Vector3 p, float amp) => (new Vector3(Mathf.PerlinNoise(p.y * 0.9f + p.z * 0.7f, p.x * 0.8f + 3f) - 0.5f,
+                                                         Mathf.PerlinNoise(p.x * 0.7f + 11f, p.z * 0.7f + 3f) - 0.5f,
+                                                         Mathf.PerlinNoise(p.x * 0.8f + p.y * 0.9f, p.z * 0.6f + 7f) - 0.5f)
+                                           + 1.6f * new Vector3(Mathf.PerlinNoise(p.y * 0.3f + p.z * 0.33f + 40f, p.x * 0.3f) - 0.5f,
+                                                                Mathf.PerlinNoise(p.x * 0.3f + 21f, p.z * 0.3f + 9f) - 0.5f,
+                                                                Mathf.PerlinNoise(p.x * 0.33f + p.y * 0.3f, p.z * 0.3f + 30f) - 0.5f)) * amp;
         void Quad(Vector3 a, Vector3 b, Vector3 c2, Vector3 d, Vector3 facing, float amp)
         {
             a += Nz(a, amp); b += Nz(b, amp); c2 += Nz(c2, amp); d += Nz(d, amp);
@@ -516,25 +618,37 @@ public static class DressIsland
             verts.AddRange(new[] { a, b, c2, d });
             bool horiz = Mathf.Abs(facing.y) > 0.5f;
             foreach (var v in new[] { a, b, c2, d }) uvs.Add(horiz ? new Vector2(v.x, v.z) / 3f : new Vector2(v.x + v.z, v.y) / 3f);
-            // deux triangles (a,b,c) (a,c,d) : on coupe selon la diagonale a-c
             tris.AddRange(new[] { o, o + 1, o + 2, o, o + 2, o + 3 });
         }
-        const float Amp = 0.8f;
+        // Voûte : le plafond redescend près des parois (profil arrondi plutôt que boîte).
+        // Distance intérieure au bord de la grotte ; le couloir est prolongé dans la salle pour ne pas créer de poutre à la jonction.
+        var corrExt = Rect.MinMaxRect(rects[0].r.xMin, rects[0].r.yMin - 3f, rects[0].r.xMax, rects[0].r.yMax + 3f);
+        float DIn(float x, float z)
+        {
+            float d1 = Mathf.Min(Mathf.Min(x - corrExt.xMin, corrExt.xMax - x), Mathf.Min(z - corrExt.yMin, corrExt.yMax - z));
+            var ch0 = rects[1].r;
+            float d2 = Mathf.Min(Mathf.Min(x - ch0.xMin, ch0.xMax - x), Mathf.Min(z - ch0.yMin, ch0.yMax - z));
+            return Mathf.Max(0f, Mathf.Max(d1, d2));
+        }
+        const float Vault = 1.4f, VaultW = 2f;
+        float CeilY(float x, float z, float hgt) => floor + hgt - Vault * (1f - Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(DIn(x, z) / VaultW)));
+        Vector3 CV(float x, float z, float hgt) => new Vector3(x, CeilY(x, z, hgt), z);
+        const float Amp = 0.7f;
         float zMouth = float.MinValue;
+        var seams = new List<(Vector3 p, Vector3 inward, bool outside)>();   // pied des parois et bords de la faille (petites pierres)
         for (int i = 0; i < nx; i++)
             for (int j = 0; j < nz; j++)
             {
                 if (ceil[i, j] <= 0f) continue;
                 float xa = gx0 + i * C, xb = xa + C, za = gz0 + j * C, zb = za + C;
-                float top = floor + ceil[i, j];
+                float hgt = ceil[i, j];
                 // Sol
                 Quad(new Vector3(xa, floor, za), new Vector3(xb, floor, za), new Vector3(xb, floor, zb), new Vector3(xa, floor, zb), Vector3.up, 0f);
                 if (covered[i, j])
                 {
                     zMouth = Mathf.Max(zMouth, zb);
-                    Quad(new Vector3(xa, top, za), new Vector3(xb, top, za), new Vector3(xb, top, zb), new Vector3(xa, top, zb), Vector3.down, Amp);
+                    Quad(CV(xa, za, hgt), CV(xb, za, hgt), CV(xb, zb, hgt), CV(xa, zb, hgt), Vector3.down, Amp);
                 }
-                // Quatre bords
                 foreach (var (di, dj) in new[] { (1, 0), (-1, 0), (0, 1), (0, -1) })
                 {
                     int ni = i + di, nj = j + dj;
@@ -549,22 +663,28 @@ public static class DressIsland
                     if (nc <= 0f && dj == 1 && zb >= rects[0].r.yMax - 0.01f) continue;   // bout du couloir : ouvert sur la plage
                     if (nc <= 0f)
                     {
-                        // Paroi : jusqu'au plafond sous la colline, jusqu'au terrain dans la faille
-                        float t0 = covered[i, j] ? top : Mathf.Max(floor + 0.2f, GOut(e0)), t1 = covered[i, j] ? top : Mathf.Max(floor + 0.2f, GOut(e1));
+                        // Paroi : jusqu'à la voûte sous la colline, jusqu'au terrain dans la faille
+                        float t0 = covered[i, j] ? CeilY(e0.x, e0.z, hgt) : Mathf.Max(floor + 0.2f, GOut(e0));
+                        float t1 = covered[i, j] ? CeilY(e1.x, e1.z, hgt) : Mathf.Max(floor + 0.2f, GOut(e1));
                         Quad(e0 + Vector3.up * (floor - 0.4f), e1 + Vector3.up * (floor - 0.4f), e1 + Vector3.up * t1, e0 + Vector3.up * t0, inward, Amp);
+                        var mid = (e0 + e1) * 0.5f;
+                        seams.Add((new Vector3(mid.x, floor, mid.z), inward, false));
+                        if (!covered[i, j]) seams.Add((new Vector3(mid.x, (t0 + t1) * 0.5f - 0.15f, mid.z), inward, true));
                     }
                     else if (covered[i, j] && !covered[ni, nj])
                     {
-                        // Linteau : du bord du plafond jusqu'à la surface du terrain au-dessus de la faille
-                        // (jusqu'au bord du terrain plein, côté colline : sinon on voit le ciel à travers le trou)
+                        // Linteau : de la voûte jusqu'au terrain plein côté colline (sinon on voit le ciel à travers le trou)
                         float GIn(Vector3 e) { var q = e + inward * 0.5f; return Mathf.Max(G(q.x, q.z), GOut(e)) + 0.3f; }
-                        Quad(e0 + Vector3.up * top, e1 + Vector3.up * top, e1 + Vector3.up * Mathf.Max(top, GIn(e1)),
-                             e0 + Vector3.up * Mathf.Max(top, GIn(e0)), -inward, Amp);
+                        float c0 = CeilY(e0.x, e0.z, hgt), c1 = CeilY(e1.x, e1.z, hgt);
+                        Quad(e0 + Vector3.up * c0, e1 + Vector3.up * c1, e1 + Vector3.up * Mathf.Max(c1, GIn(e1)),
+                             e0 + Vector3.up * Mathf.Max(c0, GIn(e0)), -inward, Amp);
+                        var mid = (e0 + e1) * 0.5f;
+                        seams.Add((new Vector3(mid.x, Mathf.Max(c0, GIn(mid)) - 0.2f, mid.z), -inward, true));
                     }
-                    else if (covered[i, j] && covered[ni, nj] && nc > ceil[i, j] + 0.01f)
+                    else if (covered[i, j] && covered[ni, nj] && nc > hgt + 0.01f)
                     {
-                        // Marche du plafond (couloir plus bas que la salle)
-                        Quad(e0 + Vector3.up * top, e1 + Vector3.up * top, e1 + Vector3.up * (floor + nc), e0 + Vector3.up * (floor + nc), -inward, Amp);
+                        // Marche de la voûte (couloir plus bas que la salle)
+                        Quad(CV(e0.x, e0.z, hgt), CV(e1.x, e1.z, hgt), CV(e1.x, e1.z, nc), CV(e0.x, e0.z, nc), -inward, Amp);
                     }
                 }
             }
@@ -588,6 +708,24 @@ public static class DressIsland
             var go = KiriNoShima.EditorTools.HolotnaVegetation.Place("Rock01", parent, "CaveRock", pos, Rn(0, 360), new Vector3(s * Rn(0.9f, 1.1f), s * sy, s * Rn(0.9f, 1.1f)),
                 new Dictionary<string, Material> { { "Rock01A", m }, { "Rock01B", m }, { "Rock01C", m } });
             mossy.Add(go);
+        }
+        // Petites pierres : au pied des parois (on ne voit plus le raccord sol / paroi) et le long des bords de la faille
+        // et du linteau (bouchent les fentes de lumière entre la coque et le terrain). Sans collision.
+        var pebbleParent = new GameObject("CavePebbles").transform; pebbleParent.SetParent(parent, false);
+        int pebbles = 0;
+        foreach (var (sp, inw, outside) in seams)
+        {
+            int k = outside ? 2 : (rng.NextDouble() < 0.7 ? 1 : 0);
+            for (int q = 0; q < k; q++)
+            {
+                float s = outside ? Rn(0.07f, 0.13f) : Rn(0.035f, 0.08f);
+                var pos = sp + new Vector3(Rn(-0.2f, 0.2f), 0, Rn(-0.2f, 0.2f)) + inw * (outside ? Rn(-0.15f, 0.1f) : Rn(0.05f, 0.3f));
+                if (!outside) pos.y = floor - s * 1.2f;
+                var m = rockMats[rng.Next(rockMats.Length)];
+                KiriNoShima.EditorTools.HolotnaVegetation.Place("Rock01", pebbleParent, "CavePebble", pos, Rn(0, 360),
+                    new Vector3(s * Rn(0.9f, 1.3f), s * Rn(0.6f, 1f), s * Rn(0.9f, 1.3f)), new Dictionary<string, Material> { { "Rock01A", m }, { "Rock01B", m }, { "Rock01C", m } }, castShadows: outside);
+                pebbles++;
+            }
         }
         var cr = rects[0].r; float mouthZ = zMouth > float.MinValue ? zMouth : cr.yMax;
         for (float z = mouthZ - 0.6f; z < cr.yMax + 0.8f; z += 1.25f)
@@ -673,7 +811,7 @@ public static class DressIsland
             var l = lg.AddComponent<Light>(); l.type = LightType.Point; l.color = Color.Lerp(earthC, Color.white, 0.35f);
             l.range = 5f; l.intensity = 1.6f; l.shadows = LightShadows.None;
         }
-        return $"colline : {steps} marches ; grotte : {holes} trous de terrain, coque {verts.Count} sommets, {tufts} touffes de mousse, {clusters.Count} amas de cristaux";
+        return $"colline : {steps} marches ; grotte : {holes} trous de terrain, coque {verts.Count} sommets, {pebbles} petites pierres, {tufts} touffes de mousse, {clusters.Count} amas de cristaux";
     }
 
     /// <summary>

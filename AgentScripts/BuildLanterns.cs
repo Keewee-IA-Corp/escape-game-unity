@@ -83,12 +83,22 @@ public static class BuildLanterns
         }
         var winMesh = wb.Build("FireLantern_Windows", bank);
 
+        // Mousse de la lanterne moussue (indice du 1er vers du poème) : même pierre que les autres, avec un manteau de
+        // mousse sur le toit, le plateau et le socle (fines coques posées dessus) et quelques touffes sur le toit.
+        var mm = new MB(0.6f);
+        mm.Roof(1.495f, 0.43f, 0.08f, 0.17f, 0.025f, 0.05f, 0.19f);
+        mm.Loft(new[] { (1.03f, 0.316f), (1.058f, 0.30f) });
+        mm.Loft(new[] { (0.105f, 0.336f), (0.128f, 0.318f) });
+        var mossMesh = mm.Build("FireLantern_Moss", bank);
+        var mossMat = MossMaterial();
+
         int n = 0;
         foreach (Transform l in GameObject.Find("Island_Blockout/Lanterns").transform)
         {
             var old = l.Find("Model"); if (old != null) Object.DestroyImmediate(old.gameObject);
             var model = new GameObject("Model").transform; model.SetParent(l, false);
-            Part("Stone", model, stoneMesh, l.name == "Lantern_Moss" ? mossy : stone, true);
+            Part("Stone", model, stoneMesh, stone, true);
+            if (l.name == "Lantern_Moss") { Part("Moss", model, mossMesh, mossMat, true); var rm = l.Find("RoofMoss"); if (rm != null) Object.DestroyImmediate(rm.gameObject); }
             var win = Part("FireWindows", model, winMesh, dark, false);
 
             var lan = l.GetComponent<Lantern>();
@@ -310,6 +320,37 @@ public static class BuildLanterns
     }
 
     /// <summary>Pierre grise lisse des lanternes du Feu (la lanterne moussue garde M_LanternMossy : indice du poème).</summary>
+    static Material MossMaterial()
+    {
+        string path = Gen + "/M_LanternMoss2.mat";
+        var m = AssetDatabase.LoadAssetAtPath<Material>(path);
+        if (m == null) { m = new Material(Shader.Find("Universal Render Pipeline/Lit")); AssetDatabase.CreateAsset(m, path); }
+        m.SetTexture("_BaseMap", AssetDatabase.LoadAssetAtPath<Texture2D>($"{KiriNoShima.EditorTools.HolotnaVegetation.Root}/Misc/Ground01.png"));
+        m.SetColor("_BaseColor", new Color(0.55f, 0.72f, 0.36f));
+        m.SetFloat("_Metallic", 0f); m.SetFloat("_Smoothness", 0.05f);
+        EditorUtility.SetDirty(m);
+        return m;
+    }
+
+    /// <summary>Petites touffes d'herbe (mousse) sur le toit de la lanterne moussue.</summary>
+    static void RoofTufts(Transform lantern)
+    {
+        var old = lantern.Find("RoofMoss"); if (old != null) Object.DestroyImmediate(old.gameObject);
+        var g = new GameObject("RoofMoss").transform; g.SetParent(lantern, false);
+        var names = new[] { "Grass01A", "Grass01B" };
+        for (int i = 0; i < 7; i++)
+        {
+            float a = i / 7f * Mathf.PI * 2f + (float)rng.NextDouble() * 0.5f, r = 0.12f + (float)rng.NextDouble() * 0.16f;
+            var local = new Vector3(Mathf.Cos(a) * r * Slim, 1.5f + 0.17f * (1f - r / 0.42f) * (1f - r / 0.42f) + 0.03f, Mathf.Sin(a) * r * Slim);
+            string src = names[rng.Next(names.Length)];
+            var mat = AssetDatabase.LoadAssetAtPath<Material>($"{KiriNoShima.EditorTools.HolotnaVegetation.MatDir}/M_H_{src}.mat");
+            float sc = 0.16f + (float)rng.NextDouble() * 0.1f;
+            var tuft = KiriNoShima.EditorTools.HolotnaVegetation.Place(src, g, "MossTuft", lantern.TransformPoint(local), 0f,
+                new Vector3(sc, sc * 0.7f, sc), new Dictionary<string, Material> { { src, mat } }, castShadows: false);
+            tuft.transform.rotation = Quaternion.Euler(0, (float)rng.NextDouble() * 360f, 0);
+        }
+    }
+
     static Material ToroStoneMaterial()
     {
         string path = Gen + "/M_ToroStone.mat";

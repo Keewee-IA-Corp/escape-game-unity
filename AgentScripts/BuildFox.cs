@@ -126,7 +126,7 @@ public static class BuildFox
         var zones = new[]
         {
             new Bounds(new Vector3(0f, 0f, 6f), new Vector3(9f + 2.4f, 20f, 7f + 2.4f)),
-            new Bounds(new Vector3(20.5f, 0f, -0.75f), new Vector3(7.4f, 40f, 10.5f)),
+            new Bounds(new Vector3(20.5f, 0f, -0.6f), new Vector3(9f, 40f, 12.4f)),
         };
         var arr = so.FindProperty("forbidden"); arr.arraySize = zones.Length;
         for (int i = 0; i < zones.Length; i++) arr.GetArrayElementAtIndex(i).boundsValue = zones[i];
@@ -165,7 +165,7 @@ public static class BuildFox
         var lupins = Enumerable.Range(0, td.detailPrototypes.Length)
             .Where(i => td.detailPrototypes[i].prototype != null && td.detailPrototypes[i].prototype.name.Contains("Lupin"))
             .Select(i => td.GetDetailLayer(0, 0, td.detailWidth, td.detailHeight, i)).ToArray();
-        var forbidden = new[] { new Bounds(new Vector3(0f, 0f, 6f), new Vector3(11.4f, 20f, 9.4f)), new Bounds(new Vector3(20.5f, 0f, -0.75f), new Vector3(7.4f, 40f, 10.5f)) };
+        var forbidden = new[] { new Bounds(new Vector3(0f, 0f, 6f), new Vector3(11.4f, 20f, 9.4f)), new Bounds(new Vector3(20.5f, 0f, -0.6f), new Vector3(9f, 40f, 12.4f)) };
         // Jamais sur un chemin de pierres : le renard endormi y barrerait le passage (TestPath)
         var pathStones = GameObject.Find("Island_Blockout/Path").GetComponentsInChildren<Transform>().Skip(1).Select(t => new Vector2(t.position.x, t.position.z)).ToArray();
         bool Ok(Vector3 p)

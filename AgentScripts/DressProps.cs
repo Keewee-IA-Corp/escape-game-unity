@@ -45,6 +45,7 @@ public static class DressProps
         Pond();
         GardenPond(props);
         PathStones();
+        Pontoons(props);
 
         // Optimisation : fusion des petits objets statiques par matériau (moins d'appels de rendu)
         int merged = 0;
@@ -685,6 +686,67 @@ public static class DressProps
     /// Les objets qui portent d'autres composants (collision, interaction) gardent leur GameObject ;
     /// seuls leurs MeshFilter/MeshRenderer sont retirés. Renvoie le nombre de rendus fusionnés.
     /// </summary>
+    // =====================================================================
+    // Pontons : modèle « BridgePontoon » du pack Bridges Pack (MaxiBrut), posé en segments le long de chaque ponton
+    // du blockout. Les planches du blockout restent pour la collision (surface de marche nette), sans rendu.
+    // =====================================================================
+    static void Pontoons(Transform props)
+    {
+        const string PrefabPath = "Assets/MaxiBrut/BridgesPack/Prefabs/BridgePontoon.prefab";
+        var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(PrefabPath);
+        if (prefab == null) { Debug.LogWarning("[DressProps] BridgePontoon introuvable"); return; }
+        var mat = AssetDatabase.LoadAssetAtPath<Material>(GenDir + "/M_BridgePontoon.mat");
+        var g = new GameObject("Pontoons").transform; g.SetParent(props, false);
+        var docks = GameObject.Find("Island_Blockout/Docks").transform;
+        foreach (Transform t in docks)
+            if (t.name.StartsWith("Dock_") && t.name != "Dock_West_Ramp" || t.name == "Post")
+                { var r = t.GetComponent<MeshRenderer>(); if (r) r.enabled = false; }
+        // Mesures du modèle (repère du prefab) : longueur selon x, largeur selon z, dessus du tablier
+        var probe = (GameObject)PrefabUtility.InstantiatePrefab(prefab);
+        var vis = probe.GetComponentsInChildren<MeshRenderer>().First(r => !r.name.EndsWith("_collider"));
+        var vb = vis.bounds; var col = probe.GetComponentsInChildren<MeshFilter>().First(f => f.name.EndsWith("_collider")).GetComponent<Renderer>().bounds;
+        float L = vb.size.x, W = vb.size.z, top = col.max.y; Vector3 mid = new Vector3(vb.center.x, 0, vb.center.z);
+        UnityEngine.Object.DestroyImmediate(probe);
+        int n = 0;
+        foreach (Transform t in docks)
+        {
+            if (!t.name.StartsWith("Dock_") || t.name == "Dock_West_Ramp") continue;
+            // Le long du plus grand côté de la planche du blockout
+            var s = t.localScale; bool alongX = s.x >= s.z;
+            float len = alongX ? s.x : s.z, wid = alongX ? s.z : s.x;
+            var axis = alongX ? t.right : t.forward; axis.y = 0; axis.Normalize();
+            float deckTop = t.position.y + s.y / 2f;
+            float sz = wid / W, sy = sz;
+            int lanes = wid / W > 2f ? 2 : 1;                         // plate-forme carrée : deux pontons côte à côte
+            if (lanes == 2) { sz = wid / 2f / W; sy = sz; }
+            int segs = Mathf.Max(1, Mathf.RoundToInt(len / (L * sz)));
+            float sx = len / segs / L;
+            var side = Vector3.Cross(Vector3.up, axis);
+            for (int lane = 0; lane < lanes; lane++)
+                for (int k = 0; k < segs; k++)
+                {
+                    var c = t.position + axis * ((k + 0.5f) / segs - 0.5f) * len + side * (lanes == 2 ? (lane - 0.5f) * wid / 2f : 0f);
+                    var go = (GameObject)PrefabUtility.InstantiatePrefab(prefab, g);
+                    go.name = "Pontoon_" + t.name.Substring(5) + "_" + n++;
+                    var rot = Quaternion.FromToRotation(Vector3.right, axis);
+                    var sc = new Vector3(sx, sy, sz);
+                    go.transform.SetPositionAndRotation(Vector3.zero, rot);
+                    go.transform.localScale = sc;
+                    // centre du modèle sur le centre du segment, dessus du tablier au niveau du blockout
+                    var off = rot * Vector3.Scale(sc, mid);
+                    go.transform.position = new Vector3(c.x, deckTop - top * sy, c.z) - new Vector3(off.x, 0, off.z);
+                    foreach (var cc in go.GetComponentsInChildren<Collider>()) UnityEngine.Object.DestroyImmediate(cc);
+                    foreach (var r in go.GetComponentsInChildren<MeshRenderer>())
+                    {
+                        if (r.name.EndsWith("_collider")) { r.enabled = false; continue; }
+                        if (mat != null) r.sharedMaterial = mat;
+                    }
+                    go.isStatic = true; foreach (Transform ch in go.transform) ch.gameObject.isStatic = true;
+                }
+        }
+        Debug.Log($"[DressProps] pontons : {n} segments BridgePontoon");
+    }
+
     static int Combine(Transform group, Func<Transform, bool> filter = null)
     {
         var byMat = new Dictionary<Material, List<CombineInstance>>();

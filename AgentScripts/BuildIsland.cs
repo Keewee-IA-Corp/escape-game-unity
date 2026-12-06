@@ -31,17 +31,17 @@ public static class BuildIsland
     // --- Colline du Vent (à la place de l'ancien étang du Vent), plage nord-est et grotte de la Terre ---
     // Colline : plateau rond au sommet (épreuve du Vent), flancs trop raides pour être gravis (> 50°) sauf par le
     // chemin d'escaliers en spirale (sud), qui porte la lanterne runique du Vent sur un palier.
-    public static readonly Vector3 HillC = new Vector3(23f, 0f, -4.5f);
-    public const float HillTop = 9.4f, PlateauR = 4f, HillFootR = 8.6f;
+    public static readonly Vector3 HillC = new Vector3(22f, 0f, -4.5f);
+    public const float HillTop = 9.4f, PlateauR = 4.8f, HillFootR = 10f;
     // Plage au nord-est (au pied de la face nord de la colline), rejointe par un chemin qui part derrière la maison
     public const float BeachLevel = 0.55f;
     static float BeachK(float x, float z) => Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(11.5f, 17.5f, x)) * Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(-0.5f, 3.5f, z));
     // Grotte : couloir puis salle creusés dans la face nord, sol au niveau de la plage (rectangles alignés sur les axes)
-    public const float CaveX = 20.5f, CaveFloor = 0.6f, CaveCorridorH = 3.4f, CaveChamberH = 3.9f;
-    public static readonly Rect CaveCorridor = Rect.MinMaxRect(CaveX - 1.6f, -0.8f, CaveX + 1.6f, 3.6f);
-    public static readonly Rect CaveChamber = Rect.MinMaxRect(CaveX - 3.2f, -5.6f, CaveX + 3.2f, -0.8f);
+    public const float CaveX = 20.5f, CaveFloor = 0.6f, CaveCorridorH = 4.0f, CaveChamberH = 4.8f;
+    public static readonly Rect CaveCorridor = Rect.MinMaxRect(CaveX - 2.0f, -0.6f, CaveX + 2.0f, 5.0f);
+    public static readonly Rect CaveChamber = Rect.MinMaxRect(CaveX - 4.0f, -6.2f, CaveX + 4.0f, -0.6f);
     // Bassin au pied de la cascade (sur la plage, à l'est de la grotte)
-    public static readonly Vector3 PondC = new Vector3(26.3f, 0f, 3.9f);
+    public static readonly Vector3 PondC = new Vector3(27f, 0f, 4.6f);
     public const float PondRx = 1.3f, PondRz = 1.6f, PondDepth = 0.45f;
     /// <summary>Niveau du rivage de l'étang (terrain aplani autour) ; l'eau est 0,12 m plus bas.</summary>
     public static float PondLevel => BaseH(PondC.x, PondC.z);
@@ -415,7 +415,7 @@ public static class BuildIsland
         var roofM = Mat("RoofTiles", new Color(0.17f, 0.18f, 0.2f), 0.35f);
         const float deckY = 0.6f;
 
-        // --- Ponton ouest (réveil), avec abri ---
+        // --- Ponton ouest (réveil) ---
         {
             var shore = ShorePoint(180f, 0.97f);
             var dir = Vector3.left;
@@ -434,15 +434,7 @@ public static class BuildIsland
             Wall("Wall_N", parent, new Vector3(shore.x - len / 2f, deckY + 0.8f, wid / 2f + 0.1f), new Vector3(len, 1.6f, 0.2f), 0f);
             Wall("Wall_S", parent, new Vector3(shore.x - len / 2f, deckY + 0.8f, -wid / 2f - 0.1f), new Vector3(len, 1.6f, 0.2f), 0f);
             Wall("Wall_End", parent, new Vector3(shore.x - len - 0.1f, deckY + 0.8f, 0f), new Vector3(0.2f, 1.6f, wid + 0.4f), 0f);
-            // Abri au bout
-            var end = shore + dir * (len - 2.2f);
-            for (int i = 0; i < 4; i++)
-            {
-                var o = new Vector3(i < 2 ? -1.2f : 1.2f, 0f, i % 2 == 0 ? -1.1f : 1.1f);
-                Prim(PrimitiveType.Cube, "Shelter_Post", parent, new Vector3(end.x, deckY + 1.2f, end.z) + o, Vector3.zero,
-                    new Vector3(0.15f, 2.4f, 0.15f), post);
-            }
-            MeshObj("Shelter_Roof", parent, HipRoof("Shelter_Roof", 3.6f, 3.2f, 0.9f, 0.15f), new Vector3(end.x, deckY + 2.4f, end.z), roofM);
+            // (plus d'abri au bout : le toit a été retiré à la demande de l'utilisateur)
 
             var tip = shore + dir * (len - 0.8f);
             Marker("PlayerSpawn", new Vector3(tip.x, deckY + 0.1f, tip.z), 90f);
