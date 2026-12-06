@@ -95,11 +95,11 @@ public static class BuildNarrative
         var menus = new GameObject("Menus"); menus.transform.SetParent(systems.transform, false);
         menus.AddComponent<Notebook>();
         menus.AddComponent<PauseMenu>();
-        // Musique du menu : « Enchantment of Strings » (Freescape // Free Music Pack, Daniel Carl, Asset Store).
+        // Musique du menu : « Journey » de Tenno (accord écrit de l'artiste, voir CREDITS.md).
         // Si le fichier manque, le menu joue le thème composé par code (MenuTheme).
         var mm = menus.AddComponent<MainMenu>();
         var mso = new SerializedObject(mm);
-        mso.FindProperty("menuMusic").objectReferenceValue = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Freescape_MusicPack/Music/Enchantment of Strings.wav");
+        mso.FindProperty("menuMusic").objectReferenceValue = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/_Project/Audio/Music/Tenno_Journey.mp3");
         mso.ApplyModifiedPropertiesWithoutUndo();
         log.Add("Narrative (dialogues, indices, sauvegarde, prologue, défi) + Menus (principal, pause, carnet)");
 

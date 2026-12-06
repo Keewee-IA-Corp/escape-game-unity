@@ -1,12 +1,5 @@
 fileFormatVersion: 2
-guid: 887e1d99f1dd9bd41a0cee96fba24c34
-AssetOrigin:
-  serializedVersion: 1
-  productId: 288097
-  packageName: Freescape // Free Music Pack
-  packageVersion: 1.0
-  assetPath: Assets/Freescape_MusicPack/Music/Enchantment of Strings.wav
-  uploadId: 671890
+guid: 14b09d75573366f4abd0dc453a6ef3a4
 AudioImporter:
   externalObjects: {}
   serializedVersion: 8
