@@ -69,7 +69,7 @@ public static class Phase8States
 
     public static string AddClues()
     {
-        foreach (var k in new[] { "clue.plate", "clue.reflection", "clue.poem", "clue.print" }) Clues.Add(k);
+        foreach (var k in new[] { "clue.plate", "clue.basins", "clue.poem", "clue.print" }) Clues.Add(k);
         return "indices : " + string.Join(", ", GameManager.Instance.State.clues);
     }
 

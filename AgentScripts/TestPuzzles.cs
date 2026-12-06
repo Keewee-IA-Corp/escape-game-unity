@@ -50,28 +50,25 @@ async System.Threading.Tasks.Task<bool> Use(Vector3 stand, Vector3 target, strin
 try
 {
     await Pause(1f);
-    log.Add($"Codes : lotus={string.Join("", codes.waterLotus.Select(b => b ? "1" : "0"))} feu={string.Join(",", codes.fireOrder)} vent={string.Join(",", codes.windMelody)} terre={string.Join(",", codes.earthStart)} chiffres={string.Join(",", codes.digits)}");
+    log.Add($"Codes : feu={string.Join(",", codes.fireOrder)} vent={string.Join(",", codes.windMelody)} terre={string.Join(",", codes.earthStart)} chiffres={string.Join(",", codes.digits)}");
 
     // ---------------- EAU ----------------
     var water = Object.FindAnyObjectByType<WaterPuzzle>();
-    var lotuses = Object.FindObjectsByType<Lotus>(FindObjectsInactive.Include).OrderBy(l => l.Index).ToArray();
-    var dock = GameObject.Find("Island_Blockout/Docks/Dock_West").transform.position;
-    // Sur les planches, un peu décalé vers le centre du ponton (les poteaux de l'abri masquent le lotus le plus à l'ouest)
-    Vector3 DockStand(Lotus l) { float x = l.transform.position.x; x += x < dock.x ? 0.8f : -0.8f; return new Vector3(x, 0.7f, -0.9f); }
-    int wrong = System.Array.FindIndex(codes.waterLotus, b => !b);
+    var bs = water.Basins.OrderBy(b => b.Index).ToArray();
+    Vector3 BT(int i) => bs[i].transform.position + Vector3.up * 0.3f;
+    Vector3 BS(int i) => new Vector3(bs[i].transform.position.x, 0.7f, -0.85f);
+    async System.Threading.Tasks.Task PourW(int a, int b) { await Use(BS(a), BT(a), "vasque " + a); await Use(BS(b), BT(b), "vasque " + b); float t0 = Time.realtimeSinceStartup; await Wait.Until(() => !water.Busy || Time.realtimeSinceStartup - t0 > 8f); await Pause(0.2f); }
+    // Erreur : un versement, puis le bambou de la source (remise à zéro, comptée comme un échec)
     int f0 = fails;
-    await Use(DockStand(lotuses[wrong]), lotuses[wrong].transform.position, "lotus faux");
-    await Pause(2f);
-    log.Add($"Eau — erreur (lotus {wrong}) : échec signalé={fails > f0}, lotus ouverts après={lotuses.Count(l => l.IsOpen)}");
+    await PourW(0, 2);
+    var spring = Object.FindAnyObjectByType<WaterSpring>();
+    await Use(BS(0) + Vector3.left * 0.85f, spring.transform.position + Vector3.up * 0.5f, "bambou");
+    { float t0 = Time.realtimeSinceStartup; await Wait.Until(() => !water.Busy || Time.realtimeSinceStartup - t0 > 8f); }
+    await Pause(0.5f);
+    log.Add($"Eau — erreur (bambou) : échec signalé={fails > f0}, vasques={string.Join(",", water.Amounts)}");
     var wlog = new List<string>();
-    for (int i = 0; i < 7; i++) if (codes.waterLotus[i])
-    {
-        var pr = await AimAt(DockStand(lotuses[i]), lotuses[i].transform.position);
-        var cur = interactor.Current as Lotus;
-        await Tap(); await Pause(0.3f);
-        wlog.Add($"{i}:{(pr == null ? "∅" : "ok")}/{(cur != null ? cur.Index.ToString() : "-")}/{(lotuses[i].IsOpen ? "ouvert" : "fermé")}");
-    }
-    log.Add("  détail lotus (indice:invite/visé/état) " + string.Join(" ", wlog));
+    foreach (var (a, b) in new[] { (0, 1), (1, 2), (2, 0), (1, 2), (0, 1), (1, 2), (2, 0) }) { await PourW(a, b); wlog.Add(string.Join(",", water.Amounts)); }
+    log.Add("  détail vasques " + string.Join(" ", wlog));
     await Pause(1f);
     log.Add($"Eau — solution : énigme résolue={water.IsSolved}, rune={gm.IsSolved(Element.Water)}");
 

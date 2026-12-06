@@ -407,6 +407,8 @@ public static class BuildIsland
     // =====================================================================
     // Pontons
     // =====================================================================
+    static readonly List<Vector3> BasinPos = new List<Vector3>();
+
     static void Docks()
     {
         var parent = Group("Docks", root);
@@ -440,6 +442,16 @@ public static class BuildIsland
             Marker("PlayerSpawn", new Vector3(tip.x, deckY + 0.1f, tip.z), 90f);
             Marker("Water_Plate", shore + dir * (len - 4.5f) + new Vector3(0f, deckY + 0.1f - shore.y, 0.9f), 0f);
             Marker("Water_ViewPoint", new Vector3(tip.x + 0.3f, deckY + 0.1f, tip.z), 0f);
+            // Énigme de l'Eau : trois vasques (8, 5, 3 mesures) dans l'eau, le long du bord sud, de la plus grande
+            // (près du bout) à la plus petite ; le bambou de la source à l'ouest de la grande.
+            BasinPos.Clear();
+            for (int i = 0; i < 3; i++)
+            {
+                var bp = new Vector3(tip.x + 1.5f + i * 1.55f, deckY, -wid / 2f - 0.85f);
+                BasinPos.Add(bp);
+                Marker("Water_Basin_" + i, bp, 0f);
+            }
+            Marker("Water_Spring", BasinPos[0] + new Vector3(-0.85f, 0f, -0.15f), 0f);
         }
 
         // --- Plate-forme sud ---
@@ -791,6 +803,8 @@ public static class BuildIsland
                 var p = c + new Vector3(R(-size.x, size.x), 0.03f, R(-size.y, size.y));
                 if (D(p.x, p.z) < 1.08f) continue;
                 if (Mathf.Abs(p.z) < 1.8f && p.x < -29f && p.x > -45f) continue; // libère le ponton ouest
+                // libère les vasques de l'énigme de l'Eau (tirages consommés : le reste de l'île ne change pas)
+                if (BasinPos.Any(b => Vector2.Distance(new Vector2(b.x, b.z), new Vector2(p.x, p.z)) < 1.1f)) { R(0.4f, 0.9f); R(0, 360); continue; }
                 float s = R(0.4f, 0.9f);
                 Prim(PrimitiveType.Cylinder, "Pad", parent, p, new Vector3(0, R(0, 360), 0), new Vector3(s, 0.01f, s), pad);
             }
@@ -799,17 +813,7 @@ public static class BuildIsland
         Field(ShorePoint(185f, 1.3f), new Vector2(6f, 7f), 50);     // autour du ponton ouest
         Field(ShorePoint(-25f, 1.25f), new Vector2(5f, 6f), 45);    // est
 
-        // Sept lotus fermés au bout du ponton ouest, côté sud (énigme de l'Eau)
-        var dock = ShorePoint(180f, 0.97f) + Vector3.left * 9f;
-        for (int i = 0; i < 7; i++)
-        {
-            float a = Mathf.Lerp(-150f, -30f, i / 6f) * Mathf.Deg2Rad;
-            // Arc aplati juste au sud du ponton : chaque lotus reste à portée de main depuis les planches
-            var p = new Vector3(dock.x + Mathf.Cos(a) * 3.4f, 0.12f, dock.z + Mathf.Sin(a) * 1.1f - 1.9f);
-            Prim(PrimitiveType.Cylinder, "LotusPad_" + i, parent, new Vector3(p.x, 0.03f, p.z), Vector3.zero, new Vector3(1f, 0.01f, 1f), pad);
-            Prim(PrimitiveType.Sphere, "Lotus_" + i, parent, p, Vector3.zero, new Vector3(0.4f, 0.45f, 0.4f), lotusM);
-            Marker("Water_Lotus_" + i, p, 0f);
-        }
+        // (les sept lotus de l'ancienne énigme de l'Eau sont remplacés par les trois vasques, voir Docks)
     }
 
     // =====================================================================

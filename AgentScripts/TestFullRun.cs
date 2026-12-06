@@ -67,11 +67,17 @@ async System.Threading.Tasks.Task Solve(Element e)
     {
         case Element.Water:
         {
-            var lotuses = Object.FindObjectsByType<Lotus>(FindObjectsInactive.Include).OrderBy(l => l.Index).ToArray();
-            var dock = GameObject.Find("Island_Blockout/Docks/Dock_West").transform.position;
-            Vector3 S(Lotus l) { float x = l.transform.position.x; x += x < dock.x ? 0.8f : -0.8f; return new Vector3(x, 0.7f, -0.9f); }
-            for (int pass = 0; pass < 3 && !GameManager.Instance.IsSolved(e); pass++)
-                for (int i = 0; i < 7; i++) if (codes.waterLotus[i] && !lotuses[i].IsOpen) { await Use(S(lotuses[i]), lotuses[i].transform.position); await Pause(0.3f); }
+            // Trois vasques : 7 versements (8,5,3 → 4,4,0), visée + E sur la source puis sur la cible
+            var wp = Object.FindAnyObjectByType<WaterPuzzle>();
+            var bs = wp.Basins.OrderBy(b => b.Index).ToArray();
+            Vector3 T(int i) => bs[i].transform.position + Vector3.up * 0.3f;
+            Vector3 S(int i) => new Vector3(bs[i].transform.position.x, 0.7f, -0.85f);
+            foreach (var (a, b) in new[] { (0, 1), (1, 2), (2, 0), (1, 2), (0, 1), (1, 2), (2, 0) })
+            {
+                if (GameManager.Instance.IsSolved(e)) break;
+                await Use(S(a), T(a)); await Use(S(b), T(b));
+                await WaitFor(() => !wp.Busy, 8f); await Pause(0.2f);
+            }
             break;
         }
         case Element.Fire:
@@ -115,7 +121,7 @@ try
     await WaitFor(() => !Fpc().IsBlocked, 8f);
     log.Add($"réveil passé : joueur libre={!Fpc().IsBlocked}");
     var codes0 = GameManager.Instance.Codes;
-    log.Add($"codes : chiffres={string.Join(",", codes0.digits)} lotus={string.Join("", codes0.waterLotus.Select(b => b ? 1 : 0))} feu={string.Join(",", codes0.fireOrder)}");
+    log.Add($"codes : chiffres={string.Join(",", codes0.digits)} feu={string.Join(",", codes0.fireOrder)}");
 
     // ---------------- deux premières runes ----------------
     await Solve(order[0]);

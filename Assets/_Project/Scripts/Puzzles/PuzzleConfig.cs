@@ -6,7 +6,7 @@ using Random = System.Random;
 namespace KiriNoShima.Puzzles
 {
     /// <summary>
-    /// Toutes les valeurs des énigmes : motif des lotus, ordre des lanternes, mélodie des carillons,
+    /// Toutes les valeurs des énigmes : ordre des lanternes, mélodie des carillons,
     /// rotations de départ des blocs, chiffres des fragments, et les 3 niveaux d'indices de chaque énigme.
     /// Avec <see cref="randomCodes"/>, de nouvelles valeurs cohérentes sont tirées à chaque nouvelle partie ;
     /// les indices dans le monde (plaque, poème, mélodie…) sont construits à partir des valeurs en vigueur.
@@ -16,9 +16,6 @@ namespace KiriNoShima.Puzzles
     {
         [Tooltip("Tirer de nouveaux codes à chaque nouvelle partie.")]
         public bool randomCodes;
-
-        [Header("Eau — lotus à ouvrir (de gauche à droite vus du ponton), motif NON symétrique")]
-        public bool[] waterLotus = { true, false, true, true, false, false, true };
 
         [Header("Feu — ordre d'allumage (0 mousse, 1 eau, 2 cerisier, 3 penchée, 4 grand arbre)")]
         public int[] fireOrder = { 0, 3, 1, 4, 2 };
@@ -38,7 +35,6 @@ namespace KiriNoShima.Puzzles
         /// <summary>Codes par défaut (ceux du scénario).</summary>
         public PuzzleCodes Defaults() => new PuzzleCodes
         {
-            waterLotus = (bool[])waterLotus.Clone(),
             fireOrder = (int[])fireOrder.Clone(),
             windMelody = (int[])windMelody.Clone(),
             earthStart = (int[])earthStart.Clone(),
@@ -50,13 +46,7 @@ namespace KiriNoShima.Puzzles
         {
             var c = new PuzzleCodes();
 
-            // Eau : 3 ou 4 lotus, motif différent de son miroir (sinon l'inversion ne se verrait pas)
-            do
-            {
-                c.waterLotus = new bool[7];
-                int n = r.Next(3, 5);
-                foreach (var i in Enumerable.Range(0, 7).OrderBy(_ => r.Next()).Take(n)) c.waterLotus[i] = true;
-            } while (c.waterLotus.SequenceEqual(c.waterLotus.Reverse()));
+            // Eau : énigme des trois vasques (8, 5, 3 → 4 et 4), sans code tiré
 
             // Feu : une permutation des 5 lanternes
             c.fireOrder = Enumerable.Range(0, 5).OrderBy(_ => r.Next()).ToArray();
@@ -85,13 +75,12 @@ namespace KiriNoShima.Puzzles
     [Serializable]
     public class PuzzleCodes
     {
-        public bool[] waterLotus;
         public int[] fireOrder;
         public int[] windMelody;
         public int[] earthStart;
         public int[] digits;
 
-        public bool IsValid => waterLotus != null && waterLotus.Length == 7 && fireOrder != null && fireOrder.Length == 5
+        public bool IsValid => fireOrder != null && fireOrder.Length == 5
                                && windMelody != null && windMelody.Length == 5 && earthStart != null && earthStart.Length == 4
                                && digits != null && digits.Length == 4;
     }

@@ -1,7 +1,10 @@
 # clé	français	anglais — Kiri no Shima (\n = retour à la ligne)
 prompt.examine	Examiner	Examine
 prompt.open	Ouvrir	Open
-prompt.open_lotus	Ouvrir le lotus	Open the lotus
+prompt.basin.pick	Choisir cette vasque — {0}/{1} mesures	Pick this basin — {0}/{1} measures
+prompt.basin.pour	Verser ici — {0}/{1} mesures	Pour here — {0}/{1} measures
+prompt.basin.cancel	Reposer — {0}/{1} mesures	Put back — {0}/{1} measures
+prompt.water.spring	Laisser couler la source	Let the spring flow
 prompt.light	Allumer	Light
 prompt.strike_chime	Toucher la lumière	Touch the light
 prompt.turn_stone	Tourner la pierre	Turn the stone
@@ -24,7 +27,9 @@ msg.rune.dormant	Un kanji éteint est gravé dans la pierre moussue.	A dormant k
 msg.rune.awake	Le kanji {0} brille d'une lumière douce. La pierre {1} est éveillée.	The kanji {0} glows softly. The stone {1} is awake.
 msg.rune.awakening	La pierre {0} s'éveille…	The stone {0} awakens…
 msg.fragment	Fragment obtenu : {0}  {1}   — noté dans le carnet	Fragment obtained: {0}  {1}   — written in your notebook
-msg.water.fail	Le lotus frissonne… et tous les lotus se referment.	The lotus shivers… and every lotus closes again.
+msg.water.reset	La source chante : la grande vasque se remplit, les autres se vident.	The spring sings: the large basin fills up, the others drain away.
+msg.water.empty	Cette vasque est vide.	This basin is empty.
+msg.water.full	Cette vasque est déjà pleine.	This basin is already full.
 msg.fire.fail	Un souffle de vent traverse l'île… toutes les lanternes s'éteignent.	A gust sweeps across the island… every lantern goes out.
 msg.wind.fail	Les lumières vacillent… la mélodie est rompue.	The lights flicker… the melody is broken.
 msg.altar.open	Un déclic sourd… le couvercle du coffret se soulève.	A muffled click… the casket lid lifts.
@@ -33,7 +38,7 @@ msg.boat.arrived	Une barque lumineuse attend au bout de la passerelle sud-est.	A
 msg.saved	Progression sauvegardée	Progress saved
 msg.resumed	Partie reprise	Game resumed
 insp.plate.title	Plaque de pierre	Stone plate
-insp.plate.desc	Sept cupules sont creusées dans la pierre, en rangée. Certaines retiennent une lueur bleutée, comme de l'eau qui aurait gardé un peu de ciel.\n<i>Le motif : {0}</i>	Seven small hollows are carved in a row. Some hold a bluish glow, like water that kept a little of the sky.\n<i>The pattern: {0}</i>
+insp.plate.desc	Trois lignes sont gravées dans la pierre :\n<i>« Huit mesures dorment dans la grande vasque.\nPartage-les en deux moitiés égales,\nsans rien perdre et sans autre mesure que les vasques. »</i>\nLes cupules creusées au flanc de chaque vasque disent ce qu'elle peut contenir.	Three lines are carved into the stone:\n<i>“Eight measures sleep in the large basin.\nShare them in two equal halves,\nlosing nothing, with no measure but the basins.”</i>\nThe hollows carved on each basin's side tell how much it can hold.
 insp.scroll.title	Rouleau (makimono)	Scroll (makimono)
 insp.scroll.intro	Un poème calligraphié à l'encre, signé d'un cercle rouge :	A poem brushed in ink, signed with a red circle:
 insp.scroll.motto	« Que chaque flamme s'éveille à son tour. »	“Let each flame awaken in its turn.”
@@ -73,17 +78,17 @@ ui.notebook.map	Croquis de l'île	Sketch of the island
 ui.notebook.noclue	Rien encore… explore l'île et examine ce qui t'intrigue.	Nothing yet… explore the island and examine what intrigues you.
 ui.notebook.close	Tab / J / Échap : fermer	Tab / J / Esc: close
 ui.notebook.updated	帳  Carnet mis à jour	帳  Notebook updated
-clue.plate	La plaque du ponton : sept cupules, certaines lumineuses.	The dock plate: seven hollows, some of them glowing.
-clue.reflection	Depuis le bout du ponton, le reflet de la plaque apparaît sur l'eau… inversé.	From the end of the dock, the plate's reflection appears on the water… reversed.
+clue.plate	La plaque du ponton : partager les huit mesures de la grande vasque en deux moitiés égales.	The dock plate: share the large basin's eight measures in two equal halves.
+clue.basins	Trois vasques au bout du ponton : 8, 5 et 3 mesures (les cupules de leur flanc). L'eau bondit de l'une à l'autre jusqu'à vider la source ou remplir la cible.	Three basins at the end of the dock: 8, 5 and 3 measures (the hollows on their sides). Water leaps from one to another until the source is empty or the target is full.
 clue.poem	Le poème du cerisier décrit cinq lanternes, une par vers.	The cherry tree poem describes five lanterns, one per line.
 clue.melody	Au sommet de la colline, le vent fait chanter trois lumières flottantes : une mélodie de cinq notes.	At the top of the hill, the wind makes three floating lights sing: a five-note melody.
 clue.print	L'estampe, au pied du torii de la grotte, montre la silhouette de la montagne.	The print at the foot of the cave's torii shows the mountain's outline.
 clue.calligraphy	Calligraphie : « l'histoire se lit de droite à gauche ».	Calligraphy: “the story is read from right to left”.
 clue.screen	Le paravent : lanternes, pétales, lac, montagne (de gauche à droite).	The folding screen: lanterns, petals, lake, mountain (left to right).
 clue.altar	Le coffret de l'autel : quatre roues chiffrées, quatre emplacements vides.	The altar casket: four numbered wheels, four empty slots.
-hint.Water.1	La plaque du ponton garde un secret… mais l'eau aussi sait raconter des histoires.	The dock plate keeps a secret… but water can tell stories too.
-hint.Water.2	Regarde le reflet de la plaque depuis le bout du ponton. Le lac montre les choses à l'envers.	Look at the plate's reflection from the end of the dock. The lake shows things reversed.
-hint.Water.3	Ouvre les lotus qui correspondent au motif du reflet, pas à celui gravé sur la plaque.	Open the lotuses that match the reflected pattern, not the one carved on the plate.
+hint.Water.1	Lis la plaque du ponton, puis compte les cupules au flanc des vasques : 8, 5 et 3.	Read the dock plate, then count the hollows on the basins' sides: 8, 5 and 3.
+hint.Water.2	Verser s'arrête quand la vasque d'où l'on verse est vide ou que l'autre est pleine. La petite vasque sert d'étalon : remplis-la, vide-la dans la grande, recommence…	Pouring stops when the source is empty or the target is full. The small basin is your yardstick: fill it, empty it into the large one, again…
+hint.Water.3	Une solution : 8→5, 5→3, 3→8, 5→3, 8→5, 5→3, 3→8. Il reste 4 et 4. (Le bambou remet tout au départ.)	One solution: 8→5, 5→3, 3→8, 5→3, 8→5, 5→3, 3→8. That leaves 4 and 4. (The bamboo resets everything.)
 hint.Fire.1	Un rouleau pend à une branche de cerisier, près du chemin.	A scroll hangs from a cherry branch, near the path.
 hint.Fire.2	Chaque vers du poème désigne une lanterne par un détail : la mousse, l'eau, les fleurs, l'inclinaison, le grand arbre.	Each line of the poem points to a lantern by a detail: the moss, the water, the blossoms, the tilt, the great tree.
 hint.Fire.3	Allume les cinq lanternes exactement dans l'ordre des vers du poème, du premier au dernier.	Light the five lanterns exactly in the order of the poem's lines, from first to last.

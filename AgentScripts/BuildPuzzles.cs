@@ -53,99 +53,194 @@ public static class BuildPuzzles
     // =====================================================================
     // Eau
     // =====================================================================
+    const string FxDir = "Assets/NamuFX/StylizedWaterEffects/Prefabs/";
+    static GameObject Fx(string n) => AssetDatabase.LoadAssetAtPath<GameObject>(FxDir + n + ".prefab");
+
+    /// <summary>
+    /// Énigme des trois vasques (8, 5, 3 mesures) au sud du ponton ouest, bambou de la source, plaque gravée.
+    /// Les effets viennent du Stylized Water Effect Pack (Namu).
+    /// </summary>
     static string Water(Transform root)
     {
         var go = new GameObject("WaterPuzzle"); go.transform.SetParent(root, false);
         var puzzle = go.AddComponent<WaterPuzzle>();
         Set(puzzle, "element", (int)Element.Water);
-        var flowerMesh = LotusFlower();
-        var flowerMat = AssetDatabase.LoadAssetAtPath<Material>(Gen + "/M_LotusBud.mat");
 
-        // Lotus : l'arc va de l'ouest (i=0) à l'est (i=6). Vus du ponton face au sud, l'est est à gauche :
-        // indice de l'énigme (gauche → droite) = 6 − i.
-        var pond = GameObject.Find("Island_Blockout/Pond").transform;
-        var lotuses = new Lotus[7];
-        for (int i = 0; i < 7; i++)
+        var stone = AssetDatabase.LoadAssetAtPath<Material>(Gen + "/M_StairStone.mat") ?? AssetDatabase.LoadAssetAtPath<Material>(Gen + "/M_ToroStone.mat");
+        var dark = AssetDatabase.LoadAssetAtPath<Material>(Gen + "/M_WindowDark.mat");
+        var water = BasinWaterMaterial();
+        var disc = DiscMesh("BasinWater", 20);
+        int[] caps = { 8, 5, 3 };
+        float[] radii = { 0.52f, 0.43f, 0.35f };
+        var basins = new WaterBasin[3];
+        var bubbles = new ParticleSystem[3];
+        var bubblePrefab = Fx("Bubbles_Vertical_Loop");
+        for (int i = 0; i < 3; i++)
         {
-            var t = pond.Find("Lotus_" + i);
-            foreach (var c in t.GetComponents<Lotus>()) UnityEngine.Object.DestroyImmediate(c);
-            var oldF = t.Find("Flower"); if (oldF) UnityEngine.Object.DestroyImmediate(oldF.gameObject);
-            var bud = t.Find("Bud");
-            var flower = new GameObject("Flower").transform;
-            flower.SetParent(t, false);
-            flower.localScale = bud.localScale;   // même compensation d'échelle que le bouton
-            flower.localPosition = new Vector3(0, -0.15f, 0);
-            flower.gameObject.AddComponent<MeshFilter>().sharedMesh = flowerMesh;
-            flower.gameObject.AddComponent<MeshRenderer>().sharedMaterial = flowerMat;
-            var lotus = t.gameObject.AddComponent<Lotus>();
-            Set(lotus, "index", 6 - i); Set(lotus, "bud", bud); Set(lotus, "flower", flower); Set(lotus, "puzzle", puzzle);
-            lotuses[6 - i] = lotus;
+            var m = GameObject.Find("Markers/Water_Basin_" + i).transform;
+            float R = radii[i], Ri = R - 0.075f;
+            var b = new GameObject("Basin_" + caps[i]); b.transform.SetParent(go.transform, false);
+            b.transform.SetPositionAndRotation(m.position, Quaternion.Euler(0, rng.Next(0, 360), 0));
+            b.AddComponent<MeshFilter>().sharedMesh = Lathe("Basin_" + caps[i], 14, new[]
+            {
+                (-2.3f, 0.5f * R), (-0.25f, 0.5f * R), (-0.12f, 0.62f * R), (-0.02f, 0.78f * R), (0.14f, 0.97f * R), (0.33f, R),
+                (0.38f, R - 0.02f), (0.38f, Ri + 0.01f), (0.35f, Ri), (0.2f, 0.85f * Ri), (0.1f, 0.6f * Ri), (0.09f, 0f),
+            });
+            b.AddComponent<MeshRenderer>().sharedMaterial = stone;
+            var col = b.AddComponent<CapsuleCollider>();
+            col.center = new Vector3(0, 0.12f, 0); col.radius = R; col.height = Mathf.Max(2f * R, 0.75f);
+            b.isStatic = true;
+            // Cupules = contenance, en rangée sur le flanc tourné vers le ponton (nord, +z)
+            var marks = new GameObject("Cupules").transform; marks.SetParent(b.transform, false);
+            marks.rotation = Quaternion.identity;
+            for (int k = 0; k < caps[i]; k++)
+            {
+                float ang = (90f + (k - (caps[i] - 1) / 2f) * 13f) * Mathf.Deg2Rad;
+                var n = new Vector3(Mathf.Cos(ang), 0, Mathf.Sin(ang));
+                var d = Disc("Cupule_" + k, marks, Vector3.zero, new Vector3(0.05f, 0.006f, 0.05f), dark);
+                d.transform.position = m.position + n * (R * 0.995f) + Vector3.up * 0.25f;
+                d.transform.up = n;
+            }
+            // Surface de l'eau
+            var surf = new GameObject("Water"); surf.transform.SetParent(b.transform, false);
+            surf.AddComponent<MeshFilter>().sharedMesh = disc;
+            var sr = surf.AddComponent<MeshRenderer>(); sr.sharedMaterial = water; sr.shadowCastingMode = ShadowCastingMode.Off;
+            var wb = b.AddComponent<WaterBasin>();
+            Set(wb, "index", i); Set(wb, "capacity", caps[i]); Set(wb, "puzzle", puzzle); Set(wb, "surface", surf.transform);
+            Set(wb, "surfaceMinY", 0.12f); Set(wb, "surfaceMaxY", 0.345f);
+            Set(wb, "surfaceMinRadius", 0.66f * Ri); Set(wb, "surfaceMaxRadius", 0.99f * Ri);
+            Set(wb, "rimY", 0.38f); Set(wb, "rimRadius", R);
+            basins[i] = wb;
+            // État de départ visible dans l'éditeur (le composant le recalcule en jeu) : la grande vasque est pleine
+            surf.transform.localPosition = new Vector3(0, 0.345f, 0);
+            surf.transform.localScale = new Vector3(0.99f * Ri, 1f, 0.99f * Ri);
+            surf.SetActive(i == 0);
+            // Bulles de la vasque choisie
+            if (bubblePrefab != null)
+            {
+                var bi = (GameObject)PrefabUtility.InstantiatePrefab(bubblePrefab, b.transform);
+                bi.name = "SelectBubbles";
+                bi.transform.localPosition = new Vector3(0, 0.15f, 0); bi.transform.localScale = Vector3.one * 0.1f;
+                foreach (var ps in bi.GetComponentsInChildren<ParticleSystem>())
+                {
+                    var mm = ps.main; mm.playOnAwake = false; mm.scalingMode = ParticleSystemScalingMode.Hierarchy;
+                }
+                bubbles[i] = bi.GetComponent<ParticleSystem>();
+            }
         }
-        SetArray(puzzle, "lotuses", lotuses);
+        SetArray(puzzle, "basins", basins);
+        SetArray(puzzle, "selectBubbles", bubbles);
 
-        // Plaque : 7 cupules sombres + 7 lueurs (gauche → droite vues face au sud = de +x vers −x)
+        // Bambou de la source (kakei) : un poteau dans l'eau et un tuyau incliné au-dessus de la grande vasque
+        var sm = GameObject.Find("Markers/Water_Spring").transform;
+        var bamboo = BambooMaterial();
+        var sp = new GameObject("Spring"); sp.transform.SetParent(go.transform, false);
+        sp.transform.position = sm.position;
+        Child("Post", sp.transform, PrimitiveType.Cylinder, new Vector3(0, -0.5f, 0), new Vector3(0.11f, 1.25f, 0.11f), bamboo);
+        var toBasin = basins[0].transform.position - sm.position; toBasin.y = 0; toBasin.Normalize();
+        var pTop = new Vector3(0, 0.72f, 0); var pEnd = pTop + toBasin * 0.62f + Vector3.down * 0.1f;
+        var pipe = Child("Pipe", sp.transform, PrimitiveType.Cylinder, Vector3.zero, new Vector3(0.08f, (pEnd - pTop).magnitude / 2f, 0.08f), bamboo);
+        pipe.transform.position = sm.position + (pTop + pEnd) / 2f;
+        pipe.transform.up = (pEnd - pTop).normalized;
+        for (int k = 0; k < 3; k++)
+            Child("Node", sp.transform, PrimitiveType.Cylinder, new Vector3(0, -0.2f + k * 0.35f, 0), new Vector3(0.125f, 0.012f, 0.125f), bamboo);
+        var mouth = new GameObject("Mouth").transform; mouth.SetParent(sp.transform, false); mouth.position = sm.position + pEnd + toBasin * 0.02f;
+        var sc = sp.AddComponent<CapsuleCollider>(); sc.center = new Vector3(0, 0.25f, 0); sc.radius = 0.22f; sc.height = 1.3f;
+        var spring = sp.AddComponent<WaterSpring>();
+        Set(spring, "puzzle", puzzle); Set(spring, "mouth", mouth);
+        Set(puzzle, "spring", spring);
+
+        // Plaque gravée (le texte est dans l'examen) : on retire les anciennes cupules
         var plate = GameObject.Find("Interactables/Water_StonePlate").transform;
         for (int k = plate.childCount - 1; k >= 0; k--) UnityEngine.Object.DestroyImmediate(plate.GetChild(k).gameObject);
-        var ps = plate.lossyScale;
-        var dark = AssetDatabase.LoadAssetAtPath<Material>(Gen + "/M_WindowDark.mat");
-        var plateDots = new Renderer[7];
-        for (int j = 0; j < 7; j++)
-        {
-            float wx = 0.27f - j * 0.09f;   // mètres, de +x vers −x
-            var cup = Disc("Cupule_" + j, plate, new Vector3(wx / ps.x, 0.5f + 0.004f / ps.y, 0), new Vector3(0.055f / ps.x, 0.004f / ps.y, 0.055f / ps.z), dark);
-            var glow = Disc("Lueur_" + j, plate, new Vector3(wx / ps.x, 0.5f + 0.01f / ps.y, 0), new Vector3(0.075f / ps.x, 0.002f / ps.y, 0.075f / ps.z), softDot);
-            plateDots[j] = glow.GetComponent<Renderer>();
-        }
-        SetArray(puzzle, "plateDots", plateDots);
-
-        // Reflet : rangée de points lumineux sur l'eau, au sud du bout du ponton (gauche = est)
-        var vp = GameObject.Find("Markers/Water_ViewPoint").transform;
-        var refl = new GameObject("Reflection").transform; refl.SetParent(go.transform, false);
-        var reflDots = new Renderer[7];
-        for (int j = 0; j < 7; j++)
-        {
-            var p = new Vector3(vp.position.x + 1.8f - j * 0.6f, 0.035f, vp.position.z - 5.2f);   // au-delà des lotus
-            var q = GameObject.CreatePrimitive(PrimitiveType.Quad);
-            UnityEngine.Object.DestroyImmediate(q.GetComponent<Collider>());
-            q.name = "Dot_" + j; q.transform.SetParent(refl, false);
-            q.transform.SetPositionAndRotation(p, Quaternion.Euler(90, 0, 0));
-            q.transform.localScale = Vector3.one * 0.45f;
-            var r = q.GetComponent<MeshRenderer>(); r.sharedMaterial = softDot; r.shadowCastingMode = ShadowCastingMode.Off;
-            reflDots[j] = r;
-        }
-        SetArray(puzzle, "reflectionDots", reflDots);
         Set(puzzle, "plate", plate.GetComponent<InspectableObject>());
-        Set(puzzle, "viewPoint", vp);
-        return "Eau : 7 lotus, plaque, reflet";
+
+        // Jet et effets
+        Set(puzzle, "streamMaterial", StreamMaterial());
+        Set(puzzle, "splashFx", Fx("Water_Splash_A"));
+        Set(puzzle, "launchFx", Fx("Water_Splash_B"));
+        Set(puzzle, "drainFx", Fx("Bubble_Explosion"));
+        Set(puzzle, "beamFx", Fx("Water_Beam"));
+        Set(puzzle, "burstFx", Fx("Water_Ball_Explosion"));
+        return "Eau : 3 vasques (8, 5, 3), source, plaque";
     }
 
-    static Mesh LotusFlower()
+    /// <summary>
+    /// Jet d'eau entre deux vasques : eau claire translucide, légèrement lumineuse.
+    /// (Les shaders du pack, faits pour les particules, ne s'affichent pas sur un maillage ordinaire.)
+    /// </summary>
+    static Material StreamMaterial()
     {
-        // Fleur ouverte : deux couronnes de pétales en coupe, cœur jaune approximé par le centre
-        var v = new List<Vector3>(); var n = new List<Vector3>(); var t = new List<int>();
-        void Petal(float ang, float tilt, float len, float wid, float y0)
-        {
-            var dir = Quaternion.Euler(0, ang, 0) * Vector3.forward;
-            var side = Vector3.Cross(Vector3.up, dir);
-            var up = Quaternion.AngleAxis(-tilt, side) * dir;
-            int i0 = v.Count;
-            var basePt = new Vector3(0, y0, 0);
-            v.Add(basePt); v.Add(basePt + up * len * 0.5f + side * wid); v.Add(basePt + up * len); v.Add(basePt + up * len * 0.5f - side * wid);
-            var nn = Vector3.Cross(side, up).normalized; if (nn.y < 0) nn = -nn;
-            for (int k = 0; k < 4; k++) n.Add(nn);
-            t.AddRange(new[] { i0, i0 + 1, i0 + 2, i0, i0 + 2, i0 + 3, i0, i0 + 2, i0 + 1, i0, i0 + 3, i0 + 2 });
-        }
-        for (int i = 0; i < 8; i++) Petal(i * 45f, 25f, 0.36f, 0.1f, 0.12f);
-        for (int i = 0; i < 6; i++) Petal(i * 60f + 30f, 55f, 0.3f, 0.09f, 0.14f);
-        var m = new Mesh { name = "LotusFlower" };
-        m.SetVertices(v); m.SetNormals(n); m.SetTriangles(t, 0); m.RecalculateBounds();
+        string path = Gen + "/M_WaterStream.mat";
+        var m = AssetDatabase.LoadAssetAtPath<Material>(path);
+        if (m == null) { m = new Material(Shader.Find("Universal Render Pipeline/Lit")); AssetDatabase.CreateAsset(m, path); }
+        m.SetFloat("_Surface", 1f); m.SetFloat("_Blend", 0f);
+        m.SetFloat("_SrcBlend", (float)BlendMode.SrcAlpha); m.SetFloat("_DstBlend", (float)BlendMode.OneMinusSrcAlpha); m.SetFloat("_ZWrite", 0f);
+        m.EnableKeyword("_SURFACE_TYPE_TRANSPARENT"); m.renderQueue = (int)RenderQueue.Transparent;
+        m.SetTexture("_BaseMap", null); m.SetTexture("_EmissionMap", null);
+        m.SetColor("_BaseColor", new Color(0.6f, 0.88f, 1f, 0.78f));
+        m.SetFloat("_Smoothness", 0.95f); m.SetFloat("_Metallic", 0f);
+        m.EnableKeyword("_EMISSION"); m.SetColor("_EmissionColor", new Color(0.16f, 0.38f, 0.5f));
+        EditorUtility.SetDirty(m);
+        return m;
+    }
+
+    static Material BasinWaterMaterial()
+    {
+        string path = Gen + "/M_BasinWater.mat";
+        var m = AssetDatabase.LoadAssetAtPath<Material>(path);
+        if (m == null) { m = new Material(Shader.Find("Universal Render Pipeline/Lit")); AssetDatabase.CreateAsset(m, path); }
+        m.SetFloat("_Surface", 1f); m.SetFloat("_Blend", 0f);
+        m.SetFloat("_SrcBlend", (float)BlendMode.SrcAlpha); m.SetFloat("_DstBlend", (float)BlendMode.OneMinusSrcAlpha); m.SetFloat("_ZWrite", 0f);
+        m.EnableKeyword("_SURFACE_TYPE_TRANSPARENT"); m.renderQueue = (int)RenderQueue.Transparent;
+        m.SetColor("_BaseColor", new Color(0.3f, 0.62f, 0.78f, 0.82f));
+        m.SetFloat("_Smoothness", 0.93f); m.SetFloat("_Metallic", 0f);
+        m.EnableKeyword("_EMISSION"); m.SetColor("_EmissionColor", new Color(0.05f, 0.16f, 0.22f));
+        EditorUtility.SetDirty(m);
+        return m;
+    }
+
+    static Material BambooMaterial()
+    {
+        string path = Gen + "/M_Bamboo.mat";
+        var m = AssetDatabase.LoadAssetAtPath<Material>(path);
+        if (m == null) { m = new Material(Shader.Find("Universal Render Pipeline/Lit")); AssetDatabase.CreateAsset(m, path); }
+        m.SetColor("_BaseColor", new Color(0.62f, 0.66f, 0.34f)); m.SetFloat("_Smoothness", 0.45f);
+        EditorUtility.SetDirty(m);
+        return m;
+    }
+
+    static Mesh DiscMesh(string name, int n)
+    {
+        var v = new List<Vector3> { Vector3.zero }; var uv = new List<Vector2> { new Vector2(0.5f, 0.5f) }; var t = new List<int>();
+        for (int k = 0; k <= n; k++) { float a = k * Mathf.PI * 2f / n; v.Add(new Vector3(Mathf.Cos(a), 0, Mathf.Sin(a))); uv.Add(new Vector2(0.5f + Mathf.Cos(a) / 2f, 0.5f + Mathf.Sin(a) / 2f)); }
+        for (int k = 1; k <= n; k++) { t.Add(0); t.Add(k + 1); t.Add(k); }
+        var m = new Mesh { name = name }; m.SetVertices(v); m.SetUVs(0, uv); m.SetTriangles(t, 0); m.RecalculateNormals(); m.RecalculateBounds();
         AssetDatabase.AddObjectToAsset(m, bank);
         return m;
     }
 
-    // =====================================================================
-    // Feu
-    // =====================================================================
+    /// <summary>Révolution d'un profil (y, rayon), facettes plates (style low-poly).</summary>
+    static Mesh Lathe(string name, int sides, (float y, float r)[] prof)
+    {
+        var v = new List<Vector3>(); var uv = new List<Vector2>(); var t = new List<int>();
+        for (int i = 0; i < prof.Length - 1; i++)
+            for (int k = 0; k < sides; k++)
+            {
+                float a0 = k * Mathf.PI * 2f / sides, a1 = (k + 1) * Mathf.PI * 2f / sides;
+                Vector3 P(int j, float a) => new Vector3(Mathf.Cos(a) * prof[j].r, prof[j].y, Mathf.Sin(a) * prof[j].r);
+                int o = v.Count;
+                v.Add(P(i, a0)); v.Add(P(i, a1)); v.Add(P(i + 1, a1)); v.Add(P(i + 1, a0));
+                float u0 = k / (float)sides * 3f, u1 = (k + 1) / (float)sides * 3f;
+                uv.Add(new Vector2(u0, prof[i].y)); uv.Add(new Vector2(u1, prof[i].y)); uv.Add(new Vector2(u1, prof[i + 1].y)); uv.Add(new Vector2(u0, prof[i + 1].y));
+                t.AddRange(new[] { o, o + 2, o + 1, o, o + 3, o + 2 });
+            }
+        var m = new Mesh { name = name }; m.SetVertices(v); m.SetUVs(0, uv); m.SetTriangles(t, 0);
+        m.RecalculateNormals(); m.RecalculateTangents(); m.RecalculateBounds();
+        AssetDatabase.AddObjectToAsset(m, bank);
+        return m;
+    }
+
     static string Fire(Transform root)
     {
         var go = new GameObject("FirePuzzle"); go.transform.SetParent(root, false);

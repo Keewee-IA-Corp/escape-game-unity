@@ -8,7 +8,7 @@ namespace KiriNoShima.Core
     {
         public static readonly string[] Order =
         {
-            "clue.plate", "clue.reflection", "clue.poem", "clue.melody", "clue.print",
+            "clue.plate", "clue.basins", "clue.poem", "clue.melody", "clue.print",
             "clue.calligraphy", "clue.screen", "clue.altar",
         };
 

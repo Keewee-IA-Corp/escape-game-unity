@@ -13,7 +13,6 @@ MonoBehaviour:
   m_Name: PuzzleConfig
   m_EditorClassIdentifier: Assembly-CSharp::KiriNoShima.Puzzles.PuzzleConfig
   randomCodes: 0
-  waterLotus: 01000101000001y
   fireOrder: 0000000003000000010000000400000002000000i
   windMelody: 0000000002000000010000000200000000000000i
   earthStart: 01000000030000000200000001000000i
