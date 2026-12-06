@@ -15,6 +15,7 @@ unity command script run --file AgentScripts/BuildHouse.cs --entry BuildHouse.Al
 unity command script run --file AgentScripts/BuildNarrative.cs --entry BuildNarrative.All --timeout 120 $C 2>&1 | grep -E "^result|error:|Exception|line [0-9]" | cut -c1-300
 unity command script run --file AgentScripts/BuildBear.cs --entry BuildBear.All --timeout 120 $C 2>&1 | grep -E "^result|error:|Exception|line [0-9]" | cut -c1-300
 unity command script run --file AgentScripts/BuildFox.cs --entry BuildFox.All --timeout 120 $C 2>&1 | grep -E "^result|error:|Exception|line [0-9]" | cut -c1-300
+unity command script run --file AgentScripts/BuildLanterns.cs --entry BuildLanterns.All --timeout 300 $C 2>&1 | grep -E "^result|error:|Exception|line [0-9]" | cut -c1-300
 unity command script run --file AgentScripts/BuildAudio.cs --entry BuildAudio.All --timeout 300 $C 2>&1 | grep -E "^result|error:|Exception|line [0-9]" | cut -c1-300
 unity command script run --file AgentScripts/BakeLighting.cs --entry BakeLighting.All --timeout 600 $C 2>&1 | grep -E "^result|error:" | cut -c1-200
 if [ -n "$1" ]; then

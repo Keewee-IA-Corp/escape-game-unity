@@ -30,9 +30,21 @@ namespace KiriNoShima.World
         [Tooltip("Durée du vol de la comète (s).")]
         [SerializeField] private float cometSeconds = 2.4f;
         [SerializeField] private float glowIntensity = 4f;
+        [Header("Lanterne runique (facultatif)")]
+        [Tooltip("Point de départ de la comète (flamme de la lanterne). Vide : le kanji.")]
+        [SerializeField] private Transform cometOrigin;
+        [Tooltip("Vitres du foyer : émission à la couleur de l'élément.")]
+        [SerializeField] private Renderer[] fireGlass;
+        [Tooltip("Cœur de la flamme (maillage émissif) : grandit et vacille.")]
+        [SerializeField] private Renderer flameCore;
+        [SerializeField] private ParticleSystem flame;
 
         private static readonly Color Dormant = new Color(0.1f, 0.1f, 0.09f);
         private Material kanjiMat;
+        private float glowLevel;
+        private MaterialPropertyBlock mpb;
+        private Vector3 coreScale = Vector3.one;
+        private static readonly int EmissionColor = Shader.PropertyToID("_EmissionColor");
         private Coroutine routine;
         private bool awake;
 
@@ -48,6 +60,15 @@ namespace KiriNoShima.World
             {
                 kanji.text = ElementInfo.Kanji(element);
                 kanjiMat = kanji.fontMaterial;   // instance propre à cette rune
+            }
+            mpb = new MaterialPropertyBlock();
+            if (flameCore != null) coreScale = flameCore.transform.localScale;
+            if (flame != null)
+            {
+                var c = ElementInfo.Color(element);
+                var m = flame.main;
+                m.startColor = new ParticleSystem.MinMaxGradient(Saturated(c) * 1.4f, Color.Lerp(c, Color.white, 0.45f) * 1.3f);
+                flame.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
             }
             HideComet();
             SetGlow(0f);
@@ -132,7 +153,8 @@ namespace KiriNoShima.World
             // 2. La comète file vers la porte, en arc au-dessus de l'île
             if (comet != null && beamTarget != null)
             {
-                Vector3 a = kanji != null ? kanji.transform.position : transform.position + Vector3.up * 1.4f;
+                Vector3 a = cometOrigin != null ? cometOrigin.position
+                          : kanji != null ? kanji.transform.position : transform.position + Vector3.up * 1.4f;
                 Vector3 b = beamTarget.position;
                 float d = Vector3.Distance(a, b);
                 float arc = Mathf.Min(6f, d * 0.25f);
@@ -208,6 +230,7 @@ namespace KiriNoShima.World
 
         private void SetGlow(float k)
         {
+            glowLevel = k;
             var c = ElementInfo.Color(element);
             if (kanjiMat != null)
                 kanjiMat.SetColor(ShaderUtilities.ID_FaceColor, Color.Lerp(Dormant, c * glowIntensity, k));
@@ -217,6 +240,44 @@ namespace KiriNoShima.World
                 glowLight.intensity = 2.2f * k;
                 glowLight.enabled = k > 0.01f;
             }
+            if (flame != null)
+            {
+                if (k > 0.3f && !flame.isPlaying) flame.Play();
+                else if (k <= 0.3f && flame.isPlaying) flame.Stop(true, ParticleSystemStopBehavior.StopEmitting);
+            }
+            ApplyFire(1f);
+        }
+
+        // Flamme de la lanterne : vitres et cœur émissifs à la couleur de l'élément, taille selon l'éveil.
+        private void ApplyFire(float flicker)
+        {
+            if (mpb == null) return;
+            var c = ElementInfo.Color(element);
+            if (fireGlass != null)
+                foreach (var g in fireGlass)
+                {
+                    if (g == null) continue;
+                    g.GetPropertyBlock(mpb);
+                    mpb.SetColor(EmissionColor, c * (0.02f + 2.4f * glowLevel * flicker));
+                    g.SetPropertyBlock(mpb);
+                }
+            if (flameCore != null)
+            {
+                flameCore.enabled = glowLevel > 0.01f;
+                flameCore.transform.localScale = new Vector3(coreScale.x * glowLevel, coreScale.y * glowLevel * (0.85f + 0.3f * flicker), coreScale.z * glowLevel);
+                flameCore.GetPropertyBlock(mpb);
+                mpb.SetColor(EmissionColor, Color.Lerp(Saturated(c), Color.white, 0.35f) * 3.5f * flicker);
+                flameCore.SetPropertyBlock(mpb);
+            }
+        }
+
+        private void Update()
+        {
+            // Vacillement de la flamme d'une lanterne éveillée
+            if (glowLevel <= 0.01f || (flameCore == null && fireGlass == null)) return;
+            float f = 0.85f + 0.2f * Mathf.PerlinNoise(Time.time * 3.1f, (int)element * 7.3f) + 0.06f * Mathf.Sin(Time.time * 19f);
+            ApplyFire(f);
+            if (glowLight != null) glowLight.intensity = 2.2f * glowLevel * f;
         }
     }
 }
