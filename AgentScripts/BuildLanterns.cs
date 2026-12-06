@@ -20,15 +20,20 @@ public static class BuildLanterns
     const string Gen = "Assets/_Project/Art/Generated";
     const string BankPath = Gen + "/Lantern_Meshes.asset";
     /// <summary>Runes remplacées par une lanterne (les autres gardent leur monolithe pour l'instant).</summary>
-    static readonly Element[] RuneLanterns = { Element.Water };
+    static readonly Element[] RuneLanterns = { Element.Water, Element.Fire, Element.Wind, Element.Earth };
 
     static Mesh bank;
+    /// <summary>Finesse des lanternes : largeur × 0,8 (hauteur inchangée).</summary>
+    const float Slim = 0.8f;
+    /// <summary>Échelle des lanternes runiques (−30 %).</summary>
+    const float RuneScale = 0.7f;
 
     public static string All()
     {
         var scene = EditorSceneManager.OpenScene("Assets/_Project/Scenes/Island.unity", OpenSceneMode.Single);
         AssetDatabase.DeleteAsset(BankPath);
         bank = new Mesh { name = "Lantern_Meshes" };
+        rng = new System.Random(2207);
         AssetDatabase.CreateAsset(bank, BankPath);
 
         var log = new List<string> { FireLanterns() };
@@ -97,6 +102,7 @@ public static class BuildLanterns
                 so.ApplyModifiedPropertiesWithoutUndo();
                 var flame = l.Find("Flame"); if (flame != null) flame.localPosition = new Vector3(0, 1.25f, 0);
             }
+            BaseGrass(l, 0.33f * Slim);
             n++;
         }
         return $"Feu : {n} lanternes";
@@ -122,10 +128,12 @@ public static class BuildLanterns
             var col = c.GetComponent<Collider>();
             if (col == null) continue;
             if (c.name == "KanjiPlate") { col.enabled = false; continue; }
-            c.localPosition = new Vector3(0, 1.2f, 0); c.localScale = new Vector3(0.62f, 2.4f, 0.62f);
+            c.localPosition = new Vector3(0, 1.2f * RuneScale, 0);
+            c.localScale = new Vector3(0.62f * Slim * RuneScale, 2.4f * RuneScale, 0.62f * Slim * RuneScale);
         }
         var old = g.Find("LanternModel"); if (old != null) Object.DestroyImmediate(old.gameObject);
         var model = new GameObject("LanternModel").transform; model.SetParent(g, false);
+        model.localScale = Vector3.one * RuneScale;
 
         var mb = new MB(0.7f);
         // Socle biseauté
@@ -148,7 +156,7 @@ public static class BuildLanterns
         mb.Loft(new[] { (2.31f, 0.10f), (2.37f, 0.10f), (2.40f, 0.07f) });
         mb.Lathe(2.40f, 0.17f, t => 0.095f * Mathf.Sin(Mathf.PI * Mathf.Min(1f, 0.25f + t * 0.8f)) + 0.005f, 8, 5);
         var stoneMesh = mb.Build("RuneLantern_Stone", bank);
-        Part("Stone", model, stoneMesh, RuneLanternMaterial(e), true);
+        var stoneR = Part("Stone", model, stoneMesh, RuneLanternMaterial(e), true).GetComponent<MeshRenderer>();
 
         // Vitres lumineuses (additives : la flamme reste visible derrière), deux faces
         var gb = new MB(1f);
@@ -175,13 +183,16 @@ public static class BuildLanterns
         var kanji = g.Find("Kanji");
         if (kanji != null)
         {
-            ((RectTransform)kanji).anchoredPosition3D = new Vector3(0, 0.86f, 0.172f);
-            kanji.localPosition = new Vector3(0, 0.86f, 0.172f);
+            var kp = new Vector3(0, 0.86f, 0.138f + 0.004f / RuneScale) * RuneScale;   // face avant du fût (affiné)
+            ((RectTransform)kanji).anchoredPosition3D = kp;
+            kanji.localPosition = kp;
             kanji.localRotation = Quaternion.Euler(0, 180f, 0);
-            kanji.localScale = Vector3.one * 0.5f;
+            kanji.localScale = Vector3.one * 0.42f * RuneScale;
         }
         var glow = g.Find("Glow");
-        if (glow != null) { glow.localPosition = new Vector3(0, FlameY, 0); var l = glow.GetComponent<Light>(); if (l) l.range = 6f; }
+        if (glow != null) { glow.localPosition = new Vector3(0, FlameY * RuneScale, 0); var l = glow.GetComponent<Light>(); if (l) l.range = 5f; }
+
+        BaseGrass(g, 0.42f * Slim * RuneScale);
 
         var so = new SerializedObject(rs);
         so.FindProperty("cometOrigin").objectReferenceValue = core.transform;
@@ -189,9 +200,47 @@ public static class BuildLanterns
         arr.GetArrayElementAtIndex(0).objectReferenceValue = glass.GetComponent<MeshRenderer>();
         so.FindProperty("flameCore").objectReferenceValue = core.GetComponent<MeshRenderer>();
         so.FindProperty("flame").objectReferenceValue = flame;
+        var gs = so.FindProperty("glowStone"); gs.arraySize = 1;
+        gs.GetArrayElementAtIndex(0).objectReferenceValue = stoneR;
+        so.FindProperty("stoneGlow").floatValue = 0.6f;
         so.FindProperty("glowIntensity").floatValue = 1.4f;   // kanji lumineux mais coloré (plus fort, le bloom le blanchit)
         so.ApplyModifiedPropertiesWithoutUndo();
         return $"Lanterne runique {e} (kanji en {(kanji != null ? kanji.localPosition.ToString() : "-")})";
+    }
+
+    // =====================================================================
+    // Herbe autour du socle (cache le raccord avec le relief)
+    // =====================================================================
+    static System.Random rng;
+
+    /// <summary>Touffes d'herbe Holotna (matériaux de l'herbe du terrain) en couronne autour du socle carré.</summary>
+    static int BaseGrass(Transform lantern, float half)
+    {
+        var old = lantern.Find("BaseGrass"); if (old != null) Object.DestroyImmediate(old.gameObject);
+        var g = new GameObject("BaseGrass").transform; g.SetParent(lantern, false);
+        var terrain = Terrain.activeTerrain;
+        var names = new[] { "Grass01A", "Grass01B", "Grass01C" };
+        int count = 0, n = 22;
+        for (int i = 0; i < n; i++)
+        {
+            // Points sur le contour du carré (côtés et coins), légèrement à l'extérieur
+            float a = (i + (float)rng.NextDouble() * 0.6f) / n * Mathf.PI * 2f;
+            var dir = new Vector3(Mathf.Cos(a), 0, Mathf.Sin(a));
+            float edge = half / Mathf.Max(Mathf.Abs(dir.x), Mathf.Abs(dir.z));       // distance au bord du carré
+            float r = edge + 0.02f + (float)rng.NextDouble() * 0.14f;
+            var local = Quaternion.Euler(0, lantern.eulerAngles.y, 0) * dir * r;
+            var p = new Vector3(lantern.position.x, 0, lantern.position.z) + local;
+            p.y = terrain != null ? terrain.SampleHeight(p) + terrain.transform.position.y : lantern.position.y;
+            string src = names[rng.Next(names.Length)];
+            var mat = AssetDatabase.LoadAssetAtPath<Material>($"{KiriNoShima.EditorTools.HolotnaVegetation.MatDir}/M_H_{src}.mat");
+            float sc = 0.45f + (float)rng.NextDouble() * 0.3f;
+            var tuft = KiriNoShima.EditorTools.HolotnaVegetation.Place(src, g, "Tuft", p + Vector3.down * 0.03f, (float)rng.NextDouble() * 360f,
+                new Vector3(sc, sc * (0.8f + (float)rng.NextDouble() * 0.4f), sc), new Dictionary<string, Material> { { src, mat } }, castShadows: false);
+            // Parent penché (lanterne inclinée) : la touffe reste droite et à sa taille
+            tuft.transform.rotation = Quaternion.Euler(0, (float)rng.NextDouble() * 360f, 0);
+            count++;
+        }
+        return count;
     }
 
     static GameObject Part(string name, Transform parent, Mesh mesh, Material mat, bool shadows)
@@ -201,7 +250,9 @@ public static class BuildLanterns
         go.AddComponent<MeshFilter>().sharedMesh = mesh;
         var mr = go.AddComponent<MeshRenderer>(); mr.sharedMaterial = mat;
         mr.shadowCastingMode = shadows ? ShadowCastingMode.On : ShadowCastingMode.Off;
-        go.isStatic = shadows;
+        // Petits objets : éclairés par les sondes de lumière (pas de lightmap à recuire), batching statique gardé
+        mr.receiveGI = ReceiveGI.LightProbes;
+        if (shadows) GameObjectUtility.SetStaticEditorFlags(go, StaticEditorFlags.BatchingStatic | StaticEditorFlags.OccludeeStatic);
         return go;
     }
 
@@ -217,6 +268,7 @@ public static class BuildLanterns
         m.startSize = new ParticleSystem.MinMaxCurve(0.07f, 0.13f);
         m.gravityModifier = -0.04f;
         m.simulationSpace = ParticleSystemSimulationSpace.World;
+        m.scalingMode = ParticleSystemScalingMode.Hierarchy;   // suit l'échelle de la lanterne
         m.maxParticles = 40;
         var em = ps.emission; em.rateOverTime = 26f;
         var sh = ps.shape; sh.shapeType = ParticleSystemShapeType.Cone; sh.angle = 6f; sh.radius = 0.02f;
@@ -246,7 +298,13 @@ public static class BuildLanterns
         else m.CopyPropertiesFromMaterial(src);
         var c = ElementInfo.Color(e);
         m.SetColor("_BaseColor", Color.Lerp(new Color(0.5f, 0.54f, 0.72f), c, 0.45f));
-        m.SetFloat("_Smoothness", 0.12f);
+        Matte(m);
+        // Luminescence pilotée par RuneStone (bloc de propriétés) ; la texture sert de masque d'émission (grain).
+        // Mot-clé gardé au build : émission jamais noire, RealtimeEmissive.
+        m.EnableKeyword("_EMISSION");
+        m.SetTexture("_EmissionMap", m.GetTexture("_BaseMap"));
+        m.SetColor("_EmissionColor", new Color(0.002f, 0.002f, 0.002f));
+        m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.RealtimeEmissive;
         EditorUtility.SetDirty(m);
         return m;
     }
@@ -259,10 +317,17 @@ public static class BuildLanterns
         var m = AssetDatabase.LoadAssetAtPath<Material>(path);
         if (m == null) { m = new Material(src); AssetDatabase.CreateAsset(m, path); }
         else m.CopyPropertiesFromMaterial(src);
-        m.SetColor("_BaseColor", new Color(0.56f, 0.6f, 0.62f));
-        m.SetFloat("_Smoothness", 0.1f);
+        m.SetColor("_BaseColor", new Color(0.86f, 0.88f, 0.9f));
+        Matte(m);
         EditorUtility.SetDirty(m);
         return m;
+    }
+
+    /// <summary>Pierre mate : sans carte de métal/brillance héritée de l'enduit (sinon faces à contre-jour presque noires).</summary>
+    static void Matte(Material m)
+    {
+        m.SetTexture("_MetallicGlossMap", null); m.DisableKeyword("_METALLICSPECGLOSSMAP");
+        m.SetFloat("_Metallic", 0f); m.SetFloat("_Smoothness", 0.1f);
     }
 
     static Material GlassMaterial()
@@ -427,8 +492,16 @@ public static class BuildLanterns
             }
         }
 
-        public Mesh Build(string name, Mesh container)
+        public Mesh Build(string name, Mesh container) => Build(name, container, Slim);
+
+        /// <summary>Maillage final ; la largeur (x, z) est multipliée par <paramref name="sxz"/>.</summary>
+        public Mesh Build(string name, Mesh container, float sxz)
         {
+            for (int i = 0; i < v.Count; i++)
+            {
+                v[i] = new Vector3(v[i].x * sxz, v[i].y, v[i].z * sxz);
+                n[i] = new Vector3(n[i].x / sxz, n[i].y, n[i].z / sxz).normalized;
+            }
             var m = new Mesh { name = name };
             m.SetVertices(v); m.SetNormals(n); m.SetUVs(0, uv); m.SetTriangles(t, 0);
             m.RecalculateTangents(); m.RecalculateBounds();

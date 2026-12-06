@@ -38,6 +38,9 @@ namespace KiriNoShima.World
         [Tooltip("Cœur de la flamme (maillage émissif) : grandit et vacille.")]
         [SerializeField] private Renderer flameCore;
         [SerializeField] private ParticleSystem flame;
+        [Tooltip("Pierre de la lanterne : légère luminescence à la couleur de l'élément une fois éveillée.")]
+        [SerializeField] private Renderer[] glowStone;
+        [SerializeField] private float stoneGlow = 0.35f;
 
         private static readonly Color Dormant = new Color(0.1f, 0.1f, 0.09f);
         private Material kanjiMat;
@@ -260,6 +263,14 @@ namespace KiriNoShima.World
                     g.GetPropertyBlock(mpb);
                     mpb.SetColor(EmissionColor, c * (0.02f + 2.4f * glowLevel * flicker));
                     g.SetPropertyBlock(mpb);
+                }
+            if (glowStone != null)
+                foreach (var st in glowStone)
+                {
+                    if (st == null) continue;
+                    st.GetPropertyBlock(mpb);
+                    mpb.SetColor(EmissionColor, c * (0.002f + stoneGlow * glowLevel * (0.9f + 0.1f * flicker)));
+                    st.SetPropertyBlock(mpb);
                 }
             if (flameCore != null)
             {

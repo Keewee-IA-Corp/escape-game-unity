@@ -278,4 +278,12 @@ tools/deploy-webgl.sh [--skip-build] [--no-push]
 - **Lanternes de l'épreuve du Feu** (référence `References/epreuveDuFeu.jpg`, non commitée) : socle à deux marches, fût en sablier, plateau, foyer cubique percé de 4 ouvertures rondes (un seul rendu `FireWindows`, recâblé dans `Lantern.windows` : sombre ↔ `M_LanternLit`), toit carré, hōju en bulbe. Remplace le modèle Kasuga hexagonal de `DressProps.Lanterns` (toujours généré par DressProps puis remplacé). Pierre grise lisse `M_ToroStone` ; `Lantern_Moss` garde `M_LanternMossy` (indice du poème).
 - Contrôle visuel : `AgentScripts/LanternView.cs` (caméra `Probe_View` devant un objet) + `Showcase.Comet("Water", s)`. Captures `Screenshots/lantern_water_v5.png`, `lantern_water_v3_comet.png`, `lantern_fire_v3*.png`, `lantern_fire_v2_lit.png`.
 - Tests : TestPuzzles, TestLoop, TestSpiritFox OK ; TestFullRun a échoué une fois dans la série (coffret, sonde sensible au temps réel, déjà noté), puis a réussi seul (99 s).
-- Suite : étendre `RuneLanterns` à Fire, Wind, Earth (vérifier la place autour de chaque rune, notamment Earth derrière le torii).
+- **v2 (retours de l'utilisateur)** :
+  - toutes les lanternes **20 % plus fines** (`Slim = 0,8`, appliqué aux sommets x/z dans `MB.Build`, normales corrigées) ;
+  - lanternes runiques **30 % plus petites** (`RuneScale = 0,7` sur `LanternModel` ; kanji, lumière `Glow` et collision du blockout recalés ; particules de flamme en `scalingMode = Hierarchy`) ;
+  - **les quatre runes** sont des lanternes, chacune teintée de sa couleur (pierre, vitres, flamme, kanji) ;
+  - **pierre luminescente** à l'éveil : `RuneStone.glowStone` (émission = couleur × `stoneGlow` 0,6 × éveil, texture de base comme masque d'émission pour garder le grain) ; s'éteint avec l'ours ;
+  - **herbe au pied** de chaque lanterne (`BaseGrass` : 22 touffes Holotna `Grass01A/B/C`, matériaux de l'herbe du terrain, en couronne autour du socle carré, posées sur le terrain) pour cacher le raccord avec le relief.
+  - Piège : en copiant `M_Plaster`, la pierre héritait de sa **carte de métal** (`_METALLICSPECGLOSSMAP`) : l'ambiance était presque nulle et les lanternes du Feu paraissaient noires à contre-jour. `Matte()` retire la carte (métal 0) ; `M_ToroStone` éclaircie (0,86). Pas de lightmaps dans ce projet (`BakeLighting` = ambiance + sonde de réflexion) : les pièces sont en sondes de lumière.
+  - Captures : `Screenshots/runelantern2_Water.png`, `runelantern2_Fire.png`, `rl3_Wind.png`, `lantern_fire_open3.png` / `open4.png`, `lantern_fire_v5.png`.
+  - Tests : TestPuzzles, TestLoop, TestSpiritFox OK.
