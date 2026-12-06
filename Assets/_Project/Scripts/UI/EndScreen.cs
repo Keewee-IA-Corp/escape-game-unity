@@ -47,7 +47,7 @@ namespace KiriNoShima.UI
             else UIKit.Label(root, "end.thanks", 36, new Vector2(0, 90), new Vector2(1700, 60), Color.white);
 
             UIKit.Label(root, "end.quote", 30, new Vector2(0, -30), new Vector2(1700, 60), new Color(0.85f, 0.88f, 0.92f)).fontStyle = FontStyles.Italic;
-            UIKit.Label(root, "end.credits", 22, new Vector2(0, -165), new Vector2(1700, 130), new Color(0.8f, 0.82f, 0.85f));
+            UIKit.Label(root, "end.credits", 20, new Vector2(0, -182), new Vector2(1760, 200), new Color(0.8f, 0.82f, 0.85f));
 
             UIKit.Button(root, "end.replay", new Vector2(-250, -360), new Vector2(420, 80), () => GameSession.Launch(GameSession.StartMode.NewGame));
             UIKit.Button(root, "end.menu", new Vector2(250, -360), new Vector2(420, 80), GameSession.BackToMenu);
