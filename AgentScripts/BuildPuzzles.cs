@@ -274,7 +274,8 @@ public static class BuildPuzzles
             foreach (var c in b.GetComponents<EarthBlock>()) UnityEngine.Object.DestroyImmediate(c);
             for (int k = b.childCount - 1; k >= 0; k--) UnityEngine.Object.DestroyImmediate(b.GetChild(k).gameObject);
             var p = center + right * (i - 1.5f) * 0.82f;
-            Physics.Raycast(p + Vector3.up * 5f, Vector3.down, out var hit, 20f, ~0, QueryTriggerInteraction.Ignore);
+            // Depuis 1,5 m seulement : la salle est sous la colline (le terrain passe au-dessus du plafond)
+            Physics.Raycast(p + Vector3.up * 1.5f, Vector3.down, out var hit, 5f, ~0, QueryTriggerInteraction.Ignore);
             b.SetPositionAndRotation(new Vector3(p.x, hit.point.y + 0.36f, p.z), Quaternion.Euler(0, yaw, 0));
 
             var pivot = new GameObject("Engraving").transform; pivot.SetParent(b, false);

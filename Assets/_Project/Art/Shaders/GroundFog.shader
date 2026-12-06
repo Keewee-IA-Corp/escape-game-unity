@@ -18,6 +18,7 @@ Shader "KiriNoShima/GroundFog"
         _NoiseStrength ("Force des volutes", Range(0, 1)) = 0.85
         _Wind ("Dérive du bruit (xy, z = 2e octave)", Vector) = (0.006, 0.003, 0.011, 0)
         _Ellipse ("Île : centre xz, demi-axes", Vector) = (0, 0, 30, 20)
+        _ClearBox ("Zone sans brume : xz min, xz max (grotte)", Vector) = (0, 0, 0, 0)
         _EdgeFade ("Fondu au-delà du rivage (fraction)", Float) = 0.18
         _MaxDistance ("Distance de marche max (m)", Float) = 90
         _Floor ("Surface de l'eau (m) : la marche s'arrête là (l'eau n'écrit pas la profondeur)", Float) = 0.05
@@ -53,6 +54,7 @@ Shader "KiriNoShima/GroundFog"
                 half _NoiseStrength;
                 float4 _Wind;
                 float4 _Ellipse;
+                float4 _ClearBox;
                 float _EdgeFade;
                 float _MaxDistance;
                 float _Floor;
@@ -103,6 +105,9 @@ Shader "KiriNoShima/GroundFog"
                     float2 q = (p.xz - _Ellipse.xy) / _Ellipse.zw;
                     float e = length(q);
                     float mask = 1 - smoothstep(1 - _EdgeFade, 1 + _EdgeFade * 0.6, e);
+                    // grotte : pas de brume dedans, fondu sur 2 m autour
+                    float2 out2 = max(max(_ClearBox.xy - p.xz, p.xz - _ClearBox.zw), 0);
+                    mask *= lerp(1, smoothstep(0, 2, length(out2)), step(_ClearBox.x, _ClearBox.z - 1e-3));
                     float n = SAMPLE_TEXTURE2D_LOD(_NoiseTex, sampler_NoiseTex, p.xz * _NoiseScale + drift, 0).r;
                     float n2 = SAMPLE_TEXTURE2D_LOD(_NoiseTex, sampler_NoiseTex, p.zx * (_NoiseScale * 2.3) - _Time.y * _Wind.z, 0).r;
                     float vol = saturate((n * 0.65 + n2 * 0.35 - 0.5) * 2.6 + 0.5);   // volutes contrastées, moyenne ~0,5

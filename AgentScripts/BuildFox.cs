@@ -120,12 +120,13 @@ public static class BuildFox
         so.FindProperty("walkSpeed").floatValue = ClipWalk * scale;
         so.FindProperty("runSpeed").floatValue = ClipRun * scale;
         so.FindProperty("areaCenter").vector3Value = Vector3.zero;
-        so.FindProperty("areaRadii").vector2Value = new Vector2(26.5f, 17f);
-        // Zones interdites : la maison (et sa véranda), l'étang du Vent
+        so.FindProperty("areaRadii").vector2Value = new Vector2(28.5f, 18.5f);   // jusqu'au palier des escaliers et à la plage (le sol au sec fait le reste)
+        // Zones interdites : la maison (et sa véranda), la grotte de la Terre et son entrée (le terrain y passe au-dessus
+        // du sol réel). Les flancs de la colline sont exclus par la pente ; le renard peut prendre les escaliers.
         var zones = new[]
         {
             new Bounds(new Vector3(0f, 0f, 6f), new Vector3(9f + 2.4f, 20f, 7f + 2.4f)),
-            new Bounds(new Vector3(23.5f, 0f, -3.7f), new Vector3(2f * 1.7f + 1.2f, 20f, 2f * 2.5f + 1.2f)),
+            new Bounds(new Vector3(20.5f, 0f, -0.75f), new Vector3(7.4f, 40f, 10.5f)),
         };
         var arr = so.FindProperty("forbidden"); arr.arraySize = zones.Length;
         for (int i = 0; i < zones.Length; i++) arr.GetArrayElementAtIndex(i).boundsValue = zones[i];
@@ -156,7 +157,7 @@ public static class BuildFox
 
     /// <summary>
     /// Point d'apparition près d'une pierre runique : au moins 2 m de la pierre, dans la zone de promenade, au sec,
-    /// sur un sol peu pentu, hors lupins, maison et étang, sans obstacle. Le plus proche de la pierre.
+    /// sur un sol peu pentu, hors lupins, maison et grotte, sans obstacle. Le plus proche de la pierre.
     /// </summary>
     static Vector3 SpawnNear(Terrain terrain, Vector3 rune)
     {
@@ -164,10 +165,13 @@ public static class BuildFox
         var lupins = Enumerable.Range(0, td.detailPrototypes.Length)
             .Where(i => td.detailPrototypes[i].prototype != null && td.detailPrototypes[i].prototype.name.Contains("Lupin"))
             .Select(i => td.GetDetailLayer(0, 0, td.detailWidth, td.detailHeight, i)).ToArray();
-        var forbidden = new[] { new Bounds(new Vector3(0f, 0f, 6f), new Vector3(11.4f, 20f, 9.4f)), new Bounds(new Vector3(23.5f, 0f, -3.7f), new Vector3(4.6f, 20f, 6.2f)) };
+        var forbidden = new[] { new Bounds(new Vector3(0f, 0f, 6f), new Vector3(11.4f, 20f, 9.4f)), new Bounds(new Vector3(20.5f, 0f, -0.75f), new Vector3(7.4f, 40f, 10.5f)) };
+        // Jamais sur un chemin de pierres : le renard endormi y barrerait le passage (TestPath)
+        var pathStones = GameObject.Find("Island_Blockout/Path").GetComponentsInChildren<Transform>().Skip(1).Select(t => new Vector2(t.position.x, t.position.z)).ToArray();
         bool Ok(Vector3 p)
         {
-            if ((p.x * p.x) / (25f * 25f) + (p.z * p.z) / (16f * 16f) > 1f) return false;
+            if ((p.x * p.x) / (27.5f * 27.5f) + (p.z * p.z) / (18f * 18f) > 1f) return false;
+            if (pathStones.Any(q => (q - new Vector2(p.x, p.z)).sqrMagnitude < 2.2f * 2.2f)) return false;
             foreach (var f in forbidden) if (p.x > f.min.x - 1f && p.x < f.max.x + 1f && p.z > f.min.z - 1f && p.z < f.max.z + 1f) return false;
             var g = G(terrain, p);
             if (g.y < 0.5f) return false;
@@ -192,7 +196,7 @@ public static class BuildFox
                 for (float t = 0.5f; t <= reach && ok; t += 0.5f)
                 {
                     var q = p + d * t;
-                    if ((q.x * q.x) / (26f * 26f) + (q.z * q.z) / (16.5f * 16.5f) > 1f) ok = false;
+                    if ((q.x * q.x) / (28f * 28f) + (q.z * q.z) / (18.5f * 18.5f) > 1f) ok = false;
                     else if (G(terrain, q).y < 0.3f) ok = false;
                     else if (Vector3.Angle(td.GetInterpolatedNormal((q.x - tp.x) / td.size.x, (q.z - tp.z) / td.size.z), Vector3.up) > 30f) ok = false;
                 }
@@ -204,14 +208,17 @@ public static class BuildFox
 
         // de préférence côté intérieur de l'île
         var inward = -rune; inward.y = 0f; inward.Normalize();
-        for (float r = 2f; r < 14f; r += 0.5f)
+        // Passes : place dégagée (4 directions sur 12) jusqu'à 6 m, puis un passage (2 directions : palier des
+        // escaliers du Vent) jusqu'à 6 m, enfin place dégagée jusqu'à 14 m.
+        foreach (var (rMax, need) in new[] { (6f, 4), (6f, 2), (14f, 4) })
+        for (float r = 2f; r < rMax; r += 0.5f)
         {
             Vector3 best = Vector3.zero; float bestDot = -2f;
             for (int a = 0; a < 360; a += 15)
             {
                 var dir = Quaternion.Euler(0, a, 0) * Vector3.forward;
                 var c = new Vector3(rune.x, 0f, rune.z) + dir * r;
-                if (!Ok(c) || Open(c, 3f) < 4) continue;
+                if (!Ok(c) || Open(c, 3f) < need) continue;
                 float dot = Vector3.Dot(dir, inward);
                 if (dot > bestDot) { bestDot = dot; best = c; }
             }

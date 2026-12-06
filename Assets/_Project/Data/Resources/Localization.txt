@@ -43,7 +43,7 @@ fire.verse.2	sous la pluie de fleurs roses qui ne tombe jamais	under the rain of
 fire.verse.3	la lanterne qui penche salue le vent qui passe	the leaning lantern bows to the passing wind
 fire.verse.4	au pied du grand arbre, l'ombre attend sa flamme	at the foot of the great tree, the shadow awaits its flame
 insp.print.title	Estampe usée	Worn print
-insp.print.desc	Une estampe délavée par la pluie. On y devine la silhouette d'une grande montagne au sommet enneigé, vue depuis ce rivage. Le trait est vif, comme gravé dans la pierre.	A rain-faded woodblock print. It shows the outline of a great snow-capped mountain, seen from this shore. The line is sharp, as if carved in stone.
+insp.print.desc	Une estampe délavée par l'humidité de la grotte. On y devine la silhouette d'une grande montagne au sommet enneigé. Le trait est vif, comme gravé dans la pierre.	A woodblock print faded by the cave's damp. It shows the outline of a great snow-capped mountain. The line is sharp, as if carved in stone.
 insp.kakejiku.title	Calligraphie (kakejiku)	Calligraphy (kakejiku)
 insp.kakejiku.desc	Une calligraphie à l'encre, d'une main sûre :\n\n<size=130%>物語は右から左へ</size>\n\n<i>« L'histoire se lit de droite à gauche. »</i>	Ink calligraphy, written by a steady hand:\n\n<size=130%>物語は右から左へ</size>\n\n<i>“The story is read from right to left.”</i>
 insp.screen.title	Paravent (byōbu)	Folding screen (byōbu)
@@ -76,8 +76,8 @@ ui.notebook.updated	帳  Carnet mis à jour	帳  Notebook updated
 clue.plate	La plaque du ponton : sept cupules, certaines lumineuses.	The dock plate: seven hollows, some of them glowing.
 clue.reflection	Depuis le bout du ponton, le reflet de la plaque apparaît sur l'eau… inversé.	From the end of the dock, the plate's reflection appears on the water… reversed.
 clue.poem	Le poème du cerisier décrit cinq lanternes, une par vers.	The cherry tree poem describes five lanterns, one per line.
-clue.melody	Le vent fait chanter trois lumières flottantes sur la rive est : une mélodie de cinq notes.	The wind makes three floating lights sing on the east shore: a five-note melody.
-clue.print	L'estampe du torii montre la silhouette de la montagne.	The print by the torii shows the mountain's outline.
+clue.melody	Au sommet de la colline, le vent fait chanter trois lumières flottantes : une mélodie de cinq notes.	At the top of the hill, the wind makes three floating lights sing: a five-note melody.
+clue.print	L'estampe, au pied du torii de la grotte, montre la silhouette de la montagne.	The print at the foot of the cave's torii shows the mountain's outline.
 clue.calligraphy	Calligraphie : « l'histoire se lit de droite à gauche ».	Calligraphy: “the story is read from right to left”.
 clue.screen	Le paravent : lanternes, pétales, lac, montagne (de gauche à droite).	The folding screen: lanterns, petals, lake, mountain (left to right).
 clue.altar	Le coffret de l'autel : quatre roues chiffrées, quatre emplacements vides.	The altar casket: four numbered wheels, four empty slots.
@@ -87,11 +87,11 @@ hint.Water.3	Ouvre les lotus qui correspondent au motif du reflet, pas à celui 
 hint.Fire.1	Un rouleau pend à une branche de cerisier, près du chemin.	A scroll hangs from a cherry branch, near the path.
 hint.Fire.2	Chaque vers du poème désigne une lanterne par un détail : la mousse, l'eau, les fleurs, l'inclinaison, le grand arbre.	Each line of the poem points to a lantern by a detail: the moss, the water, the blossoms, the tilt, the great tree.
 hint.Fire.3	Allume les cinq lanternes exactement dans l'ordre des vers du poème, du premier au dernier.	Light the five lanterns exactly in the order of the poem's lines, from first to last.
-hint.Wind.1	Le vent finit toujours par souffler sur le grand cerisier de la rive est.	The wind always ends up blowing over the great cherry tree on the east shore.
+hint.Wind.1	Le vent souffle plus fort en hauteur : monte les marches de pierre jusqu'au sommet de la colline, près du cerisier.	The wind blows harder up high: climb the stone steps to the top of the hill, by the cherry tree.
 hint.Wind.2	Quand la rafale passe, observe quelle lumière s'embrase, et dans quel ordre.	When the gust passes, watch which light flares up, and in what order.
 hint.Wind.3	Touche les lumières dans l'ordre exact où le vent les a fait chanter : cinq notes.	Touch the lights in the exact order the wind made them sing: five notes.
-hint.Earth.1	Passe le tunnel de roche : derrière, le torii regarde vers quelque chose de grand, caché par la brume.	Go through the rock tunnel: beyond it, the torii faces something large, hidden by the mist.
-hint.Earth.2	Les lignes gravées sur les blocs forment un dessin… celui de l'estampe, près du torii.	The lines carved on the blocks form a drawing… the one on the print by the torii.
+hint.Earth.1	Passe derrière la maison et descends jusqu'à la petite plage : une grotte s'ouvre au pied de la colline. Au fond, un torii.	Go behind the house and down to the little beach: a cave opens at the foot of the hill. At the back, a torii.
+hint.Earth.2	Les lignes gravées sur les blocs forment un dessin… celui de l'estampe posée au pied du torii.	The lines carved on the blocks form a drawing… the one on the print at the foot of the torii.
 hint.Earth.3	Tourne chaque bloc jusqu'à reconstituer la silhouette de la montagne enneigée, de gauche à droite.	Turn each block until they form the snow-capped mountain's outline, from left to right.
 hint.Final.1	Le paravent raconte une histoire en quatre scènes. Dans quel sens la lire ?	The folding screen tells a story in four scenes. In which direction should it be read?
 hint.Final.2	La calligraphie du tokonoma le dit : de droite à gauche. Chaque scène correspond à un élément.	The tokonoma calligraphy says it: from right to left. Each scene matches an element.

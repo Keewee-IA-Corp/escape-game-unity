@@ -337,12 +337,14 @@ public static class DressProps
         var pillars = new List<Transform>();
         foreach (Transform c in bt) { c.GetComponent<MeshRenderer>().enabled = false; if (c.name == "Pillar") pillars.Add(c); }
         var a = pillars[0].position; var b = pillars[1].position;
-        var center = (a + b) / 2f; center.y = a.y - 1.7f;          // pied des poteaux
+        float k = pillars[0].localScale.y / 1.7f;                    // petit torii du sanctuaire de la grotte (échelle du blockout)
+        var center = (a + b) / 2f; center.y = a.y - 1.7f * k;      // pied des poteaux
         var right = (b - a).normalized; var fwd = Vector3.Cross(right, Vector3.up);
         var rot = Quaternion.LookRotation(fwd, Vector3.up);
         var g = new GameObject("Torii").transform; g.SetParent(props, false);
         g.SetPositionAndRotation(center, rot);
-        float half = Vector3.Distance(a, b) / 2f;
+        g.localScale = Vector3.one * k;
+        float half = Vector3.Distance(a, b) / 2f / k;
 
         foreach (var s in new[] { -1f, 1f })
         {
@@ -524,7 +526,8 @@ public static class DressProps
         Dictionary<string, Material> Remap() { var m = rockMats[rng.Next(rockMats.Length)]; return new Dictionary<string, Material> { { "Rock01A", m }, { "Rock01B", m }, { "Rock01C", m } }; }
         GameObject Stone(string name, Vector3 p, float s, float sy, bool shadows)
             => KiriNoShima.EditorTools.HolotnaVegetation.Place("Rock01", parent, name, p, Rf(0, 360), new Vector3(s * Rf(0.9f, 1.2f), s * sy, s * Rf(0.9f, 1.2f)), Remap(), castShadows: shadows);
-        const float FallDeg = 90f;   // la cascade : coin nord (côté crête)
+        var topMk = GameObject.Find("Island_Blockout/Hill/FallTop").transform.position;
+        float FallDeg = Mathf.Atan2((topMk.z - c.z) / rz, (topMk.x - c.x) / rx) * Mathf.Rad2Deg;   // la cascade arrive côté colline
         int stones = 0;
         for (float deg = 0; deg < 360f; deg += Rf(13f, 19f))
         {
@@ -541,34 +544,45 @@ public static class DressProps
             }
         }
 
-        // --- Tas de rochers et cascade (coin nord) ---
-        var pile = Rim(FallDeg, 1.42f); float gpile = G(pile.x, pile.z);
-        var inward = (new Vector3(c.x, 0, c.z) - new Vector3(pile.x, 0, pile.z)).normalized;   // vers le centre de l'étang
+        // --- Cascade : depuis le bord du plateau de la colline (repère FallTop), elle dévale le flanc jusqu'au bassin ---
+        var top = GameObject.Find("Island_Blockout/Hill/FallTop").transform.position;
+        var inward = (new Vector3(c.x, 0, c.z) - new Vector3(top.x, 0, top.z)).normalized;   // de la colline vers le bassin
         var across = Vector3.Cross(Vector3.up, inward);
-        Stone("FallRock", new Vector3(pile.x, gpile - 0.25f, pile.z) - inward * 0.15f, 0.3f, 0.75f, true);
-        Stone("FallRock", new Vector3(pile.x, gpile - 0.2f, pile.z) + across * 0.85f + inward * 0.05f, 0.21f, 0.85f, true);
-        Stone("FallRock", new Vector3(pile.x, gpile - 0.25f, pile.z) - across * 0.8f + inward * 0.1f, 0.19f, 0.8f, true);
-        Stone("FallRock", new Vector3(pile.x, gpile + 0.75f, pile.z) - inward * 0.35f + across * 0.1f, 0.17f, 0.7f, true);
-        Stone("FallRock", new Vector3(pile.x, gpile + 1.15f, pile.z) - inward * 0.55f - across * 0.25f, 0.12f, 0.6f, true);
-        // Pierre plate en surplomb : la lèvre d'où l'eau tombe
-        var lip = new Vector3(pile.x, level + 1.1f, pile.z) + inward * 0.5f;
-        Stone("FallLip", lip + Vector3.down * 0.12f - inward * 0.1f, 0.11f, 0.3f, true);
-
-        // Ruban d'eau : parabole de la lèvre jusqu'à la surface, un peu plus large en bas
-        const int Seg = 12;
+        var entry = Rim(Mathf.Atan2(-inward.z * rx, -inward.x * rz) * Mathf.Rad2Deg, 0.75f);  // dans l'eau, côté colline
+        var lip = top - inward * 0.35f; lip.y = G(lip.x, lip.z) + 0.04f;
+        float run = Vector3.Distance(new Vector3(lip.x, 0, lip.z), new Vector3(entry.x, 0, entry.z));
+        const int Seg = 40;
         var rv = new List<Vector3>(); var ruv = new List<Vector2>(); var rt = new List<int>();
-        float drop = lip.y - level, reach = 0.55f;
+        float acc = 0f; Vector3 prevP = lip;
         for (int i = 0; i <= Seg; i++)
         {
             float k = i / (float)Seg;
-            var p = lip + inward * (0.08f + reach * Mathf.Sqrt(k)) + Vector3.down * drop * k;
-            float w = Mathf.Lerp(0.2f, 0.3f, k);
+            var p = lip + inward * run * k;
+            p.y = Mathf.Max(G(p.x, p.z) + Mathf.Lerp(0.06f, 0.1f, k), level + 0.005f);
+            if (i == Seg) p.y = level - 0.02f;
+            acc += Vector3.Distance(p, prevP); prevP = p;
+            float w = Mathf.Lerp(0.28f, 0.55f, k) * (1f + 0.15f * Mathf.Sin(k * 17f));
             rv.Add(p - across * w - c); rv.Add(p + across * w - c);
-            ruv.Add(new Vector2(0, k * drop * 1.4f)); ruv.Add(new Vector2(1, k * drop * 1.4f));
-            if (i < Seg) { int b = i * 2; rt.AddRange(new[] { b, b + 2, b + 1, b + 1, b + 2, b + 3 }); }
+            ruv.Add(new Vector2(0, acc)); ruv.Add(new Vector2(1, acc));
+            if (i < Seg) { int b0 = i * 2; rt.AddRange(new[] { b0, b0 + 2, b0 + 1, b0 + 1, b0 + 2, b0 + 3 }); }
         }
+        float drop = acc / 1.4f;
+        // Rochers le long de la chute (des deux côtés, de plus en plus gros vers le bas)
+        for (int i = 1; i < 12; i++)
+        {
+            float k = i / 12f;
+            foreach (float sgn in new[] { -1f, 1f })
+            {
+                if (rng.NextDouble() < 0.3) continue;
+                var p = lip + inward * run * k + across * sgn * Rf(0.65f, 0.95f) * Mathf.Lerp(1f, 1.5f, k);
+                float s = Rf(0.07f, 0.12f) * Mathf.Lerp(0.8f, 1.5f, k);
+                p.y = G(p.x, p.z) - s * 0.8f;
+                Stone("FallRock", p, s, Rf(0.6f, 0.9f), true);
+            }
+        }
+        Stone("FallLip", lip - inward * 0.2f + Vector3.down * 0.2f, 0.12f, 0.5f, true);
         // v normalisé (0 en haut, 1 en bas) attendu par le shader pour l'écume : on remet à l'échelle
-        for (int i = 0; i < ruv.Count; i++) ruv[i] = new Vector2(ruv[i].x, ruv[i].y / (drop * 1.4f));
+        for (int i = 0; i < ruv.Count; i++) ruv[i] = new Vector2(ruv[i].x, ruv[i].y / acc);
         var fmesh = new Mesh { name = "GardenPond_Fall" };
         fmesh.SetVertices(rv); fmesh.SetUVs(0, ruv); fmesh.SetTriangles(rt, 0); fmesh.RecalculateNormals(); fmesh.RecalculateBounds();
         AssetDatabase.AddObjectToAsset(fmesh, bank);
@@ -584,7 +598,7 @@ public static class DressProps
         fall.AddComponent<KiriNoShima.World.Waterfall>();
 
         // Écume au pied de la chute : petites gouttes claires qui rebondissent
-        var foot = lip + inward * (0.08f + reach); foot.y = level + 0.02f;
+        var foot = entry; foot.y = level + 0.02f;
         var fx = new GameObject("Splash"); fx.transform.SetParent(fall.transform, false);
         fx.transform.SetPositionAndRotation(foot, Quaternion.Euler(-90f, 0, 0));
         var ps = fx.AddComponent<ParticleSystem>();
@@ -627,7 +641,7 @@ public static class DressProps
                 Obj("PondLotus", parent, budMesh, p + Vector3.down * 0.02f, lotus, Quaternion.Euler(0, Rf(0, 360), 0)).transform.localScale = Vector3.one * Rf(0.55f, 0.7f);
             pads++;
         }
-        Debug.Log($"[DressProps] étang du Vent : {stones} pierres, {pads} nénuphars, cascade de {drop:F2} m");
+        Debug.Log($"[DressProps] bassin de la cascade : {stones} pierres, {pads} nénuphars, cascade de {acc:F1} m");
     }
 
     static Mesh LilyPad()

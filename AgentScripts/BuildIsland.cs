@@ -6,6 +6,7 @@
 // Les marqueurs (objets vides) donnent les positions de gameplay utilisées par les phases suivantes.
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -27,15 +28,30 @@ public static class BuildIsland
     // --- Décor lointain (positions choisies d'après la référence, vue depuis le sud-ouest) ---
     public static readonly Vector3 MountainPos = new Vector3(290f, 0f, 640f);
 
-    // --- Étang sous les lumières du Vent (ellipse) et décalage de l'épreuve de la Terre ---
-    public static readonly Vector3 PondC = new Vector3(23.5f, 0f, -3.7f);
-    public const float PondRx = 1.7f, PondRz = 2.5f, PondDepth = 0.7f;
+    // --- Colline du Vent (à la place de l'ancien étang du Vent), plage nord-est et grotte de la Terre ---
+    // Colline : plateau rond au sommet (épreuve du Vent), flancs trop raides pour être gravis (> 50°) sauf par le
+    // chemin d'escaliers en spirale (sud), qui porte la lanterne runique du Vent sur un palier.
+    public static readonly Vector3 HillC = new Vector3(23f, 0f, -4.5f);
+    public const float HillTop = 9.4f, PlateauR = 4f, HillFootR = 8.6f;
+    // Plage au nord-est (au pied de la face nord de la colline), rejointe par un chemin qui part derrière la maison
+    public const float BeachLevel = 0.55f;
+    static float BeachK(float x, float z) => Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(11.5f, 17.5f, x)) * Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(-0.5f, 3.5f, z));
+    // Grotte : couloir puis salle creusés dans la face nord, sol au niveau de la plage (rectangles alignés sur les axes)
+    public const float CaveX = 20.5f, CaveFloor = 0.6f, CaveCorridorH = 3.4f, CaveChamberH = 3.9f;
+    public static readonly Rect CaveCorridor = Rect.MinMaxRect(CaveX - 1.6f, -0.8f, CaveX + 1.6f, 3.6f);
+    public static readonly Rect CaveChamber = Rect.MinMaxRect(CaveX - 3.2f, -5.6f, CaveX + 3.2f, -0.8f);
+    // Bassin au pied de la cascade (sur la plage, à l'est de la grotte)
+    public static readonly Vector3 PondC = new Vector3(26.3f, 0f, 3.9f);
+    public const float PondRx = 1.3f, PondRz = 1.6f, PondDepth = 0.45f;
     /// <summary>Niveau du rivage de l'étang (terrain aplani autour) ; l'eau est 0,12 m plus bas.</summary>
     public static float PondLevel => BaseH(PondC.x, PondC.z);
     /// <summary>Distance normalisée au centre de l'étang (1 = bord de l'eau).</summary>
     public static float PondD(float x, float z) { float u = (x - PondC.x) / PondRx, v = (z - PondC.z) / PondRz; return Mathf.Sqrt(u * u + v * v); }
-    // L'épreuve de la Terre est décalée vers l'est : le tunnel qui y mène est plus long
-    static readonly Vector3 EarthShift = new Vector3(4f, 0f, 0f);
+    /// <summary>Source de la cascade : bord nord-est du plateau.</summary>
+    static Vector3 FallTop
+    {
+        get { var d = new Vector3(PondC.x - HillC.x, 0, PondC.z - HillC.z).normalized; var p = HillC + d * (PlateauR - 0.3f); p.y = HRaw(p.x, p.z); return p; }
+    }
     static readonly Vector3 RefCamPos = new Vector3(-13f, 15f, -50f);
     static readonly Vector3 RefCamTarget = new Vector3(1.5f, 3.2f, 5f);
 
@@ -75,7 +91,8 @@ public static class BuildIsland
         var gp = new GameObject("GardenPond"); gp.transform.SetParent(root, false);
         gp.transform.position = new Vector3(PondC.x, PondLevel - 0.12f, PondC.z);
         gp.transform.localScale = new Vector3(PondRx, PondDepth, PondRz);
-        log.Add("Étang du Vent");
+        log.Add("Bassin de la cascade");
+        HillMarkers(); log.Add("Colline, chemin d'escaliers, plage, grotte");
         Backdrop(); log.Add("Décor lointain");
         LightAndCamera(); log.Add("Lumière / caméra");
 
@@ -100,10 +117,29 @@ public static class BuildIsland
     }
 
     /// <summary>Hauteur du sol en (x, z).</summary>
-    public static float H(float x, float z)
+    /// <summary>Relief de l'île. La grotte n'y est pas creusée : DressHill perce le terrain (trous) à son entrée.</summary>
+    public static float H(float x, float z) => HRaw(x, z);
+    public const float CaveMargin = 0.7f;
+
+    /// <summary>Relief sans la tranchée de la grotte (dessus de la coque de roche, cascade).</summary>
+    public static float HRaw(float x, float z)
     {
         float h = BaseH(x, z);
-        // Étang : terrain aplani autour, cuvette au centre
+        // Colline du Vent : plateau, flancs raides (profil en S), léger relief
+        float r = HillR(x, z);
+        if (r < HillFootR)
+        {
+            float k = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(PlateauR, HillFootR, r));
+            float top = HillTop + 0.12f * (Mathf.PerlinNoise(x * 0.4f + 5f, z * 0.4f) - 0.5f);
+            h = Mathf.Max(h, Mathf.Lerp(top, h, k) + 0.5f * k * (1f - k) * (Mathf.PerlinNoise(x * 0.3f + 2f, z * 0.3f + 8f) - 0.5f));
+        }
+        // Chemin d'escaliers : banc taillé dans le flanc (section plate)
+        if (r < HillFootR + 3f)
+        {
+            float d = PathDist(x, z, out float ph, out float hw);
+            if (d < hw + 1.1f) h = Mathf.Lerp(ph, h, Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(hw, hw + 1.1f, d)));
+        }
+        // Bassin au pied de la cascade : terrain aplani autour, cuvette au centre
         float pd = PondD(x, z);
         if (pd < 1.45f)
         {
@@ -114,14 +150,84 @@ public static class BuildIsland
         return h;
     }
 
+    /// <summary>Distance au centre de la colline, bord légèrement irrégulier.</summary>
+    static float HillR(float x, float z)
+    {
+        float dx = x - HillC.x, dz = z - HillC.z, a = Mathf.Atan2(dz, dx);
+        return Mathf.Sqrt(dx * dx + dz * dz) / (1f + 0.05f * Mathf.Sin(3f * a + 0.7f) + 0.03f * Mathf.Sin(5f * a + 2f));
+    }
+
+    /// <summary>Distance (≥ 0) à la grotte (union du couloir et de la salle), 0 à l'intérieur.</summary>
+    public static float CaveDist(float x, float z) => Mathf.Min(RectDist(CaveCorridor, x, z), RectDist(CaveChamber, x, z));
+    static float RectDist(Rect r, float x, float z)
+    {
+        float dx = Mathf.Max(r.xMin - x, 0f, x - r.xMax), dz = Mathf.Max(r.yMin - z, 0f, z - r.yMax);
+        return Mathf.Sqrt(dx * dx + dz * dz);
+    }
+
+    // --- Chemin d'escaliers en spirale : du pied ouest (θ = 185°) au bord sud-est du plateau (θ = 320°) ---
+    const float PathTh0 = 185f, PathTh1 = 320f, PathHalfW = 0.95f, LandingHalfW = 1.7f;
+    const float LandingS0 = 0.4f, LandingS1 = 0.5f;
+    static List<Vector4> hillPath;   // (x, z, hauteur, demi-largeur)
+
+    static List<Vector4> HillPath()
+    {
+        if (hillPath != null) return hillPath;
+        hillPath = new List<Vector4>();
+        // Rayon où le profil de la colline atteint la hauteur h (pied à ~3,1 m)
+        float REq(float h)
+        {
+            float lo = PlateauR, hi = HillFootR;
+            for (int i = 0; i < 30; i++)
+            {
+                float m = (lo + hi) * 0.5f;
+                float k = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(PlateauR, HillFootR, m));
+                if (Mathf.Lerp(HillTop, 3.1f, k) > h) lo = m; else hi = m;
+            }
+            return (lo + hi) * 0.5f;
+        }
+        float a0 = PathTh0 * Mathf.Deg2Rad;
+        float h0 = BaseH(HillC.x + Mathf.Cos(a0) * HillFootR, HillC.z + Mathf.Sin(a0) * HillFootR);
+        const int N = 160;
+        for (int i = 0; i <= N; i++)
+        {
+            float s = i / (float)N;
+            float g = s < LandingS0 ? 0.42f * s / LandingS0 : s < LandingS1 ? 0.42f : 0.42f + 0.58f * (s - LandingS1) / (1f - LandingS1);
+            float h = Mathf.Lerp(h0, HillTop, g);
+            float a = Mathf.Lerp(PathTh0, PathTh1, s) * Mathf.Deg2Rad;
+            float rr = Mathf.Max(PlateauR - 0.3f, REq(h) - 0.35f);
+            float hw = (s > LandingS0 - 0.02f && s < LandingS1 + 0.02f) ? LandingHalfW : PathHalfW;
+            hillPath.Add(new Vector4(HillC.x + Mathf.Cos(a) * rr, HillC.z + Mathf.Sin(a) * rr, h, hw));
+        }
+        return hillPath;
+    }
+
+    /// <summary>Distance horizontale au chemin d'escaliers ; hauteur et demi-largeur du chemin au point le plus proche.</summary>
+    static float PathDist(float x, float z, out float ph, out float hw)
+    {
+        var path = HillPath();
+        float best = float.MaxValue; ph = 0; hw = PathHalfW;
+        var q = new Vector2(x, z);
+        for (int i = 0; i < path.Count - 1; i++)
+        {
+            var a = new Vector2(path[i].x, path[i].y); var b = new Vector2(path[i + 1].x, path[i + 1].y);
+            var ab = b - a; float t = Mathf.Clamp01(Vector2.Dot(q - a, ab) / ab.sqrMagnitude);
+            float d = (a + ab * t - q).sqrMagnitude;
+            if (d < best) { best = d; ph = Mathf.Lerp(path[i].z, path[i + 1].z, t); hw = Mathf.Lerp(path[i].w, path[i + 1].w, t); }
+        }
+        return Mathf.Sqrt(best);
+    }
+
     static float BaseH(float x, float z)
     {
         float d = D(x, z);
         float top = 2.9f + 0.7f * (Mathf.PerlinNoise(x * 0.07f + 10f, z * 0.07f + 3f) - 0.5f)
                     + 0.45f * Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(-12f, 10f, z));
+        // Plage nord-est : le plateau de l'île descend au niveau du sable
+        top = Mathf.Lerp(top, BeachLevel + 0.15f * Mathf.PerlinNoise(x * 0.2f, z * 0.2f), BeachK(x, z));
         float h;
         if (d < 0.78f) h = top;
-        else if (d < 1f) h = Mathf.Lerp(top, 0.35f, Mathf.Pow(Mathf.SmoothStep(0f, 1f, (d - 0.78f) / 0.22f), 1.6f));
+        else if (d < 1f) h = Mathf.Lerp(top, Mathf.Min(top, 0.35f) - 0.1f * BeachK(x, z), Mathf.Pow(Mathf.SmoothStep(0f, 1f, (d - 0.78f) / 0.22f), 1.6f));
         else h = Mathf.Lerp(0.35f, -3f, Mathf.Clamp01((d - 1f) / 0.12f));   // talus sous-marin abrupt
 
         // Terre-plein de la maison
@@ -145,7 +251,7 @@ public static class BuildIsland
 
     static void Terrain()
     {
-        const float step = 0.75f, x0 = -42f, x1 = 42f, z0 = -30f, z1 = 30f;
+        const float step = 0.375f, x0 = -42f, x1 = 42f, z0 = -30f, z1 = 30f;   // fin : marches et tranchée de la grotte
         int nx = Mathf.RoundToInt((x1 - x0) / step) + 1, nz = Mathf.RoundToInt((z1 - z0) / step) + 1;
         var v = new Vector3[nx * nz];
         var uv = new Vector2[nx * nz];
@@ -210,9 +316,13 @@ public static class BuildIsland
                 var p = ShorePoint(th, ring.k + R(-0.02f, 0.02f));
                 float s = R(ring.min, ring.max);
                 var scale = new Vector3(s * R(1f, 1.5f), s * R(0.6f, 0.9f), s * R(0.9f, 1.3f));
+                var euler = new Vector3(R(-10, 10), R(0, 360), R(-10, 10));
+                var m = rng.NextDouble() < 0.55 ? moss : rock;
+                // (tirages faits avant de sauter : la suite aléatoire du reste de l'île ne change pas)
+                if (OnBeach(p.x, p.z) && (ring.k < 1f || i % 3 != 0)) continue;   // plage dégagée (quelques rochers au large)
+                if (HillR(p.x, p.z) < HillFootR + 0.5f) continue;                  // pas sur la colline (falaise dans l'eau)
                 p.y = Mathf.Max(p.y, -0.6f) + scale.y * 0.15f;
-                Prim(PrimitiveType.Sphere, "Rock_" + n++, parent, p, new Vector3(R(-10, 10), R(0, 360), R(-10, 10)),
-                    scale, rng.NextDouble() < 0.55 ? moss : rock).isStatic = true;
+                Prim(PrimitiveType.Sphere, "Rock_" + n++, parent, p, euler, scale, m).isStatic = true;
             }
         }
         // Quelques blocs épars sur l'île (comme dans la référence)
@@ -220,8 +330,9 @@ public static class BuildIsland
         {
             var p = ShorePoint(R(-180f, 180f), R(0.55f, 0.85f));
             if (Vector3.Distance(new Vector3(p.x, 0, p.z), new Vector3(HouseC.x, 0, HouseC.z)) < 8f) continue;
-            float s = R(0.8f, 1.6f);
-            Prim(PrimitiveType.Sphere, "Boulder_" + i, parent, p + Vector3.up * s * 0.2f, new Vector3(0, R(0, 360), 0),
+            float s = R(0.8f, 1.6f), yaw = R(0, 360);
+            if (HillR(p.x, p.z) < HillFootR + 2f || OnBeach(p.x, p.z) || BehindHousePath(p.x, p.z, 2f)) continue;
+            Prim(PrimitiveType.Sphere, "Boulder_" + i, parent, p + Vector3.up * s * 0.2f, new Vector3(0, yaw, 0),
                 new Vector3(s * 1.3f, s * 0.8f, s), moss).isStatic = true;
         }
     }
@@ -412,6 +523,58 @@ public static class BuildIsland
     // =====================================================================
     // Chemin de pierres plates (tobi-ishi)
     // =====================================================================
+    /// <summary>Plage nord-est (rivage dégagé, sable).</summary>
+    public static bool OnBeach(float x, float z) => x > 15.5f && z > 3f && HillR(x, z) > HillFootR - 0.5f;
+
+    // Chemin de derrière la maison jusqu'à la plage (pierres plates)
+    static readonly Vector3[] BackPath = { new Vector3(5.9f, 0, 11.5f), new Vector3(9f, 0, 11f), new Vector3(12.6f, 0, 10.1f), new Vector3(15.8f, 0, 8.7f), new Vector3(18.2f, 0, 7.6f) };
+    static bool BehindHousePath(float x, float z, float margin)
+    {
+        var q = new Vector2(x, z);
+        for (int i = 0; i < BackPath.Length - 1; i++)
+        {
+            var a = new Vector2(BackPath[i].x, BackPath[i].z); var ab = new Vector2(BackPath[i + 1].x, BackPath[i + 1].z) - a;
+            float t = Mathf.Clamp01(Vector2.Dot(q - a, ab) / ab.sqrMagnitude);
+            if ((a + ab * t - q).magnitude < margin) return true;
+        }
+        return false;
+    }
+
+    /// <summary>
+    /// Repères de la colline lus par l'habillage (DressHill, DressIsland, DressTrees…) :
+    /// Island_Blockout/Hill/{Plateau, Landing, FallTop, Corridor, Chamber, Path/P_i} ; Markers/HillPath_i et Markers/Cave_i
+    /// (zones gardées libres de végétation). Corridor/Chamber : position = centre au sol, échelle = (largeur, hauteur, longueur).
+    /// </summary>
+    static void HillMarkers()
+    {
+        var g = Group("Hill", root);
+        var pl = Group("Plateau", g); pl.position = new Vector3(HillC.x, HillTop, HillC.z); pl.localScale = new Vector3(PlateauR, 1f, HillFootR);
+        var ft = Group("FallTop", g); ft.position = FallTop;
+        var path = HillPath();
+        var pg = Group("Path", g);
+        for (int i = 0; i < path.Count; i += 2)
+        {
+            int j = Mathf.Min(i + 1, path.Count - 1), k0 = Mathf.Max(i - 1, 0);
+            var dir = new Vector3(path[j].x - path[k0].x, 0, path[j].y - path[k0].y);
+            var t = Group("P_" + i, pg);
+            t.position = new Vector3(path[i].x, path[i].z, path[i].y);
+            t.rotation = Quaternion.LookRotation(dir.normalized, Vector3.up);
+            t.localScale = new Vector3(path[i].w, 1f, 1f);
+            if (i % 4 == 0) Marker("HillPath_" + i, t.position, 0f);
+        }
+        int li = Mathf.RoundToInt((LandingS0 + LandingS1) * 0.5f * (path.Count - 1));
+        var land = Group("Landing", g); land.position = new Vector3(path[li].x, path[li].z, path[li].y);
+        foreach (var (name, r, hgt) in new[] { ("Corridor", CaveCorridor, CaveCorridorH), ("Chamber", CaveChamber, CaveChamberH) })
+        {
+            var c = Group(name, g);
+            c.position = new Vector3(r.center.x, CaveFloor, r.center.y);
+            c.localScale = new Vector3(r.width, hgt, r.height);
+            for (float x = r.xMin; x <= r.xMax + 0.01f; x += 1.6f)
+                for (float z = r.yMin; z <= r.yMax + 0.01f; z += 1.6f) Marker("Cave_" + name, new Vector3(x, CaveFloor, z), 0f);
+        }
+        foreach (var p in BackPath) Marker("BackPath", Ground(p.x, p.z), 0f);
+    }
+
     static void PathStones()
     {
         var parent = Group("Path", root);
@@ -422,7 +585,16 @@ public static class BuildIsland
             new Vector3(8.5f, 0, -12f), new Vector3(6.5f, 0, -7f), new Vector3(2.5f, 0, -3.8f),
             new Vector3(0f, 0, -1f), new Vector3(0f, 0, 1.2f),
         };
-        float acc = 0f; int n = 0; bool flip = false;
+        int n = 0;
+        n = StoneLine(parent, stone, pts, n, "Stone_");
+        var saved = rng; rng = new Random(2311);              // suite à part : le reste de l'île garde ses tirages
+        StoneLine(parent, stone, BackPath.ToList(), 0, "BackStone_");   // derrière la maison → plage
+        rng = saved;
+    }
+
+    static int StoneLine(Transform parent, Material stone, List<Vector3> pts, int n, string prefix)
+    {
+        float acc = 0f; bool flip = false;
         Vector3 prev = CatmullRom(pts, 0f);
         for (float t = 0f; t <= 1f; t += 0.002f)
         {
@@ -435,7 +607,7 @@ public static class BuildIsland
             var side = Vector3.Cross(Vector3.up, tangent.normalized) * (flip ? 0.22f : -0.22f);
             var q = p + side;
             float s = R(0.62f, 0.85f);
-            var go = Prim(PrimitiveType.Cylinder, "Stone_" + n++, parent, Ground(q.x, q.z, 0.03f), new Vector3(0, R(0, 360), 0),
+            var go = Prim(PrimitiveType.Cylinder, prefix + n++, parent, Ground(q.x, q.z, 0.03f), new Vector3(0, R(0, 360), 0),
                 new Vector3(s, 0.05f, s * R(0.75f, 0.95f)), stone);
             go.isStatic = true;
             // La CapsuleCollider d'un cylindre aplati devient une sphère de ~0,4 m de rayon : une bosse qui bloquait
@@ -443,6 +615,7 @@ public static class BuildIsland
             UnityEngine.Object.DestroyImmediate(go.GetComponent<Collider>());
             go.AddComponent<BoxCollider>().size = new Vector3(0.85f, 2f, 0.85f);
         }
+        return n;
     }
 
     static Vector3 CatmullRom(List<Vector3> p, float t)
@@ -454,29 +627,32 @@ public static class BuildIsland
     }
 
     // =====================================================================
-    // Torii (rive nord-est), orienté vers la montagne : il sert de cadre de visée
+    // Torii : petit sanctuaire au fond de la grotte (épreuve de la Terre). « ToriiFwd » va du point de visée
+    // (entrée de la salle) vers le torii, contre la paroi du fond.
     // =====================================================================
     static Vector3 ToriiPos, ToriiFwd;
+    public const float ToriiScale = 0.6f;
 
     static void Torii()
     {
         var parent = Group("Torii", root);
         var red = Mat("ToriiRed", new Color(0.72f, 0.12f, 0.08f), 0.3f);
         var black = Mat("ToriiBlack", new Color(0.08f, 0.07f, 0.07f), 0.3f);
-        ToriiPos = ShorePoint(38f, 0.8f) + EarthShift; ToriiPos.y = H(ToriiPos.x, ToriiPos.z);
-        ToriiFwd = MountainPos - ToriiPos; ToriiFwd.y = 0; ToriiFwd.Normalize();
+        ToriiPos = new Vector3(CaveX, CaveFloor, CaveChamber.yMin + 0.75f);
+        ToriiFwd = Vector3.back;
         float yaw = Mathf.Atan2(ToriiFwd.x, ToriiFwd.z) * Mathf.Rad2Deg;
         var rot = Quaternion.Euler(0, yaw, 0);
         var right = rot * Vector3.right;
-        float y = ToriiPos.y;
+        float k = ToriiScale;
         foreach (float s in new[] { -1f, 1f })
-            Prim(PrimitiveType.Cylinder, "Pillar", parent, ToriiPos + right * s * 1.4f + Vector3.up * 1.7f, rot.eulerAngles,
-                new Vector3(0.28f, 1.7f, 0.28f), red);
-        Prim(PrimitiveType.Cube, "Nuki", parent, ToriiPos + Vector3.up * 2.6f, rot.eulerAngles, new Vector3(3.6f, 0.18f, 0.16f), red);
-        Prim(PrimitiveType.Cube, "Kasagi", parent, ToriiPos + Vector3.up * 3.45f, rot.eulerAngles, new Vector3(4.4f, 0.22f, 0.32f), red);
-        Prim(PrimitiveType.Cube, "Kasagi_Top", parent, ToriiPos + Vector3.up * 3.62f, rot.eulerAngles, new Vector3(4.8f, 0.14f, 0.36f), black);
-        Marker("Torii_ViewPoint", ToriiPos - ToriiFwd * 4f + Vector3.up * (H(ToriiPos.x - ToriiFwd.x * 4f, ToriiPos.z - ToriiFwd.z * 4f) - y), yaw);
-        Marker("Earth_Print", ToriiPos + right * 1.9f + Vector3.up * 0.05f, yaw);
+            Prim(PrimitiveType.Cylinder, "Pillar", parent, ToriiPos + right * s * 1.4f * k + Vector3.up * 1.7f * k, rot.eulerAngles,
+                new Vector3(0.28f * k, 1.7f * k, 0.28f * k), red);
+        Prim(PrimitiveType.Cube, "Nuki", parent, ToriiPos + Vector3.up * 2.6f * k, rot.eulerAngles, new Vector3(3.6f * k, 0.18f * k, 0.16f * k), red);
+        Prim(PrimitiveType.Cube, "Kasagi", parent, ToriiPos + Vector3.up * 3.45f * k, rot.eulerAngles, new Vector3(4.4f * k, 0.22f * k, 0.32f * k), red);
+        Prim(PrimitiveType.Cube, "Kasagi_Top", parent, ToriiPos + Vector3.up * 3.62f * k, rot.eulerAngles, new Vector3(4.8f * k, 0.14f * k, 0.36f * k), black);
+        var vp = ToriiPos - ToriiFwd * 4f; vp.y = CaveFloor;
+        Marker("Torii_ViewPoint", vp, yaw);
+        Marker("Earth_Print", ToriiPos + right * 1.45f * k * 1.6f + Vector3.up * 0.05f, yaw);
     }
 
     // =====================================================================
@@ -498,8 +674,8 @@ public static class BuildIsland
         Tree("Sakura_NorthEast", parent, new Vector2(10f, 12.5f), 9f, 5f, bark, pink);
         Tree("Sakura_Scroll", parent, new Vector2(10.5f, -2.5f), 5f, 3f, bark, pink);   // porte le makimono (énigme du Feu)
         Marker("Fire_Scroll", Ground(10.5f, -2.5f, 1.85f) + new Vector3(-0.9f, 0, -0.6f), 220f);
-        // Buisson rose de la rive est (énigme du Vent)
-        var bushPos = ShorePoint(-12f, 0.86f);
+        // Buisson rose au sommet de la colline (énigme du Vent), bord est du plateau
+        var bushPos = Ground(HillC.x + 2.6f, HillC.z + 0.1f);
         var bush = Prim(PrimitiveType.Sphere, "Sakura_Bush_East", parent, bushPos + Vector3.up * 1.6f, Vector3.zero,
             new Vector3(4.2f, 3.4f, 3.6f), pink);
         UnityEngine.Object.DestroyImmediate(bush.GetComponent<Collider>()); // les carillons sont dans le buisson
@@ -508,8 +684,8 @@ public static class BuildIsland
         var cols = new[] { ("Chime_Red", new Color(0.85f, 0.15f, 0.15f)), ("Chime_Blue", new Color(0.15f, 0.35f, 0.9f)), ("Chime_Gold", new Color(0.95f, 0.75f, 0.15f)) };
         for (int i = 0; i < 3; i++)
         {
-            // Au bord du buisson, côté île (bien visibles)
-            var p = bushPos + new Vector3(-2.35f, 1.55f + i * 0.2f, -1.2f + i * 1.2f);
+            // À l'ouest du buisson, sur le plateau (le joueur se tient du côté opposé au buisson)
+            var p = new Vector3(HillC.x + 0.4f, HillTop + 1.55f + i * 0.2f, HillC.z - 1.1f + i * 1.2f);
             Prim(PrimitiveType.Sphere, cols[i].Item1, parent, p, Vector3.zero, Vector3.one * 0.3f, Mat(cols[i].Item1, cols[i].Item2, 0.6f));
             Marker("Wind_" + cols[i].Item1, p, 0f);
         }
@@ -586,18 +762,23 @@ public static class BuildIsland
 
         Rune("Water", Ground(-24f, 4f), ShorePoint(180f, 1.2f));        // près du ponton ouest
         Rune("Fire", Ground(6.5f, -2.8f), new Vector3(4f, 0, -6f));      // près du chemin, au sud de la maison
-        var bush = ShorePoint(-12f, 0.86f);
-        Rune("Wind", Ground(bush.x - 3.5f, bush.z - 3.8f), house);       // près du buisson rose est
-        // Terre : derrière le torii, à moitié caché ; blocs pivotants au point de visée
+        // Vent : sur le palier du chemin d'escaliers, côté vide, tournée vers la colline
+        var path = HillPath();
+        int li = Mathf.RoundToInt((LandingS0 + LandingS1) * 0.5f * (path.Count - 1));
+        var lc = new Vector3(path[li].x, path[li].z, path[li].y);
+        var outward = new Vector3(lc.x - HillC.x, 0, lc.z - HillC.z).normalized;
+        var wp = lc + outward * (LandingHalfW - 0.55f);
+        Rune("Wind", Ground(wp.x, wp.z), new Vector3(HillC.x, 0, HillC.z));
+        // Terre : sur la plage, à l'entrée de la grotte, tournée vers le chemin qui descend de la maison
+        Rune("Earth", Ground(CaveCorridor.xMin - 1.6f, CaveCorridor.yMax + 0.9f), new Vector3(14f, 0, 9.5f));
+        // Blocs pivotants : replacés par BuildPuzzles devant le point de visée (dans la salle)
         var right = Vector3.Cross(Vector3.up, ToriiFwd);
-        var rp = ToriiPos + ToriiFwd * 2.2f - right * 2.4f;
-        Rune("Earth", Ground(rp.x, rp.z), ToriiPos - ToriiFwd * 4f);
-        var view = ToriiPos - ToriiFwd * 3f;
+        var view = ToriiPos - ToriiFwd * 2.1f;
         var blockM = Mat("EarthBlock", new Color(0.5f, 0.48f, 0.43f), 0.15f);
         for (int i = 0; i < 4; i++)
         {
-            var p = view + right * (2.6f) + ToriiFwd * (i - 1.5f) * 0.9f;
-            var g = Prim(PrimitiveType.Cube, "Earth_Block_" + i, parent, Ground(p.x, p.z, 0.4f), new Vector3(0, R(0, 4) * 90f, 0),
+            var p = view + right * (i - 1.5f) * 0.82f;
+            var g = Prim(PrimitiveType.Cube, "Earth_Block_" + i, parent, new Vector3(p.x, CaveFloor + 0.4f, p.z), new Vector3(0, R(0, 4) * 90f, 0),
                 Vector3.one * 0.75f, blockM);
             Marker("Earth_Block_" + i, g.transform.position, 0f);
         }

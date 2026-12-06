@@ -218,9 +218,6 @@ public static class DressTrees
         var blockers = new List<Vector3>();
         foreach (var n in new[] { "Island_Blockout/House", "Island_Blockout/Runes", "Island_Blockout/Lanterns", "Island_Blockout/Torii", "Island_Blockout/Path", "Island_Blockout/Docks", "Markers" })
             foreach (Transform t in GameObject.Find(n).GetComponentsInChildren<Transform>()) blockers.Add(t.position);
-        // Tunnel du coin de la montagne : rien devant ni dedans
-        var tunnel = GameObject.Find("Dressing/Corner/Tunnel_Center");
-        if (tunnel != null) for (float x = -6f; x <= 6f; x += 1.5f) blockers.Add(tunnel.transform.position + Vector3.right * x);
         var g = new GameObject("Bushes").transform; g.SetParent(parent, false);
         int count = 0;
         // Massifs de 2 à 4 buissons qui se chevauchent, plutôt que des boules isolées (effet « pois » vu de loin)

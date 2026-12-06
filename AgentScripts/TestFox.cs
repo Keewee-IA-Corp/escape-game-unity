@@ -82,7 +82,7 @@ Check(d2.magnitude > 4f, $"distance au joueur après la fuite : {d2.magnitude:F1
 
 // ---- 3. départs depuis plusieurs endroits
 fpc.Teleport(new Vector3(0f, 4.2f, 1.2f), 180f, 0f);
-var starts = new[] { new Vector3(-20f, 0, -3f), new Vector3(-6f, 0, -12f), new Vector3(8f, 0, -10f), new Vector3(18f, 0, -6f), new Vector3(-12f, 0, 8f), new Vector3(10f, 0, 2f) };
+var starts = new[] { new Vector3(-20f, 0, -3f), new Vector3(-6f, 0, -12f), new Vector3(8f, 0, -10f), new Vector3(17f, 0, 8f), new Vector3(-12f, 0, 8f), new Vector3(10f, 0, 2f) };
 int moved = 0; var notMoved = new List<string>();
 foreach (var s in starts)
 {

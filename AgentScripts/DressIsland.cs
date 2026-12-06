@@ -49,7 +49,8 @@ public static class DressIsland
         var terrain = MakeTerrain(root, dressing); log.Add("terrain");
         Rocks(root); log.Add("rochers");
         Materials(root); log.Add("matériaux");
-        Corner(dressing, terrain); log.Add("coin de la montagne (crête + tunnel)");
+        cornerBlockers.Clear();
+        log.Add(Hill(dressing, terrain));
         Vegetation(dressing, terrain); log.Add("végétation");
         SkyAndLight(); log.Add("ciel et lumière");
         Water(root); log.Add("eau");
@@ -121,7 +122,8 @@ public static class DressIsland
                 float n = Mathf.PerlinNoise(x * 0.18f + 3f, z * 0.18f + 9f);
 
                 float sand = Mathf.InverseLerp(0.55f, 0.1f, h);
-                sand = Mathf.Max(sand, Mathf.InverseLerp(1.14f, 0.96f, PondD(x, z)));   // fond et berge de l'étang du Vent
+                sand = Mathf.Max(sand, Mathf.InverseLerp(1.14f, 0.96f, PondD(x, z)));   // fond et berge du bassin de la cascade
+                if (OnBeach(x, z)) sand = Mathf.Max(sand, Mathf.InverseLerp(1.25f, 0.95f, h) * Mathf.Lerp(0.75f, 1f, n));   // plage nord-est
                 float rock = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(24f, 38f, steep)) * (1f - sand);
                 // Sous-bois : autour de la maison, le long du chemin, taches de bruit
                 float dHouse = Vector2.Distance(new Vector2(x, z), new Vector2(house.x, house.z));
@@ -381,13 +383,8 @@ public static class DressIsland
     // herbe dense et lupins en « détails » de terrain (instanciés : des milliers d'exemplaires, peu d'appels de dessin).
     // Référence visée : References/herbes.png.
     // =====================================================================
-    // =====================================================================
-    // Coin de la montagne (nord-est) : l'épreuve de la Terre (torii, estampe, rune, blocs) est fermée
-    // par une crête de rochers Holotna qui part de l'eau au nord et rejoint l'eau à l'est.
-    // On y entre par un court tunnel de roche, côté maison (référence : References/tunnelView.png).
-    // Collisions : boîtes invisibles (passage net), les rochers sont décoratifs.
-    // =====================================================================
-    /// <summary>Distance normalisée au centre de l'étang du Vent (1 = bord de l'eau ; repère posé par BuildIsland).</summary>
+    static readonly List<(Vector3 p, float r)> cornerBlockers = new List<(Vector3 p, float r)>();
+    /// <summary>Distance normalisée au centre du bassin de la cascade (1 = bord de l'eau ; repère posé par BuildIsland).</summary>
     static Transform pondT;
     static float PondD(float x, float z)
     {
@@ -395,128 +392,288 @@ public static class DressIsland
         var t = pondT; float u = (x - t.position.x) / t.localScale.x, v = (z - t.position.z) / t.localScale.z;
         return Mathf.Sqrt(u * u + v * v);
     }
-
-    static readonly List<(Vector3 p, float r)> cornerBlockers = new List<(Vector3 p, float r)>();
-    // Tunnel allongé (8 m) : l'épreuve de la Terre a été décalée de 4 m vers l'est (BuildIsland.EarthShift)
-    public static readonly Vector3 TunnelCenter = new Vector3(14.8f, 0f, 8.5f);
-    const float TunnelLength = 8f, TunnelWidth = 3f, TunnelHeight = 3.6f;
-
-    static void Corner(Transform dressing, Terrain terrain)
+    /// <summary>Plage nord-est (même règle que BuildIsland.OnBeach, lue sur le repère du plateau).</summary>
+    static bool OnBeach(float x, float z)
     {
-        cornerBlockers.Clear();
-        var parent = new GameObject("Corner").transform;
-        parent.SetParent(dressing, false);
-        var walls = new GameObject("Corner_Walls").transform; walls.SetParent(parent, false);
-        var rockMats = new[] { "Rock01A", "Rock01B", "Rock01C" }.Select(n => KiriNoShima.EditorTools.HolotnaVegetation.Mat("M_H_" + n, n)).ToArray();
-        float Ground(float x, float z) => terrain.SampleHeight(new Vector3(x, 0, z)) + terrain.transform.position.y;
-        float Rn(float a, float b) => a + (float)rng.NextDouble() * (b - a);
-        Dictionary<string, Material> Remap(Material m) => new Dictionary<string, Material> { { "Rock01A", m }, { "Rock01B", m }, { "Rock01C", m } };
+        var pl = GameObject.Find("Island_Blockout/Hill/Plateau").transform;
+        return x > 15.5f && z > 3f && new Vector2(x - pl.position.x, z - pl.position.z).magnitude > pl.localScale.z - 0.5f;
+    }
 
-        var mossy = new List<GameObject>();   // rochers du tunnel : recevront des touffes d'herbe (mousse)
-        GameObject Rock(string prefab, Vector3 pos, float yaw, Vector3 scale, bool moss = false)
+    // =====================================================================
+    // Colline du Vent (escaliers de pierre) et grotte de la Terre (repères Island_Blockout/Hill posés par BuildIsland).
+    // La grotte n'est pas creusée dans le relief : le terrain est percé (trous) là où sa surface traverse le volume de
+    // la grotte (entrée en faille), et une coque de roche fermée (sol, parois, plafond, linteau) forme l'intérieur.
+    // =====================================================================
+    static string Hill(Transform dressing, Terrain terrain)
+    {
+        var hill = GameObject.Find("Island_Blockout/Hill").transform;
+        var parent = new GameObject("Hill").transform; parent.SetParent(dressing, false);
+        float G(float x, float z) => terrain.SampleHeight(new Vector3(x, 0, z)) + terrain.transform.position.y;
+        float Rn(float a, float b) => a + (float)rng.NextDouble() * (b - a);
+        var ground02 = AssetDatabase.LoadAssetAtPath<Texture2D>($"{KiriNoShima.EditorTools.HolotnaVegetation.Root}/Misc/Ground02.png");
+        Material LitMat(string name, Color c, float smooth)
         {
-            var go = KiriNoShima.EditorTools.HolotnaVegetation.Place(prefab, parent, "CornerRock", pos, yaw, scale, Remap(rockMats[rng.Next(rockMats.Length)]));
-            if (moss) mossy.Add(go);
-            return go;
+            string path = GenDir + "/" + name + ".mat";
+            var m = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (m == null) { m = new Material(Shader.Find("Universal Render Pipeline/Lit")); AssetDatabase.CreateAsset(m, path); }
+            m.shader = Shader.Find("Universal Render Pipeline/Lit");
+            m.SetTexture("_BaseMap", ground02); m.SetColor("_BaseColor", c); m.SetFloat("_Smoothness", smooth); m.SetFloat("_Metallic", 0f);
+            EditorUtility.SetDirty(m);
+            return m;
         }
-        // Mur invisible le long d'un segment (nommé « RockWall » : sons de pas « pierre » si on le frôle)
-        void Wall(Vector3 a, Vector3 b, float thick, float height = 9f)
+
+        // ---------------- Escaliers ----------------
+        var stairMat = LitMat("M_StairStone", new Color(0.92f, 0.9f, 0.84f), 0.08f);
+        var pts = hill.Find("Path").Cast<Transform>().ToList();
+        var stairs = new GameObject("Stairs").transform; stairs.SetParent(parent, false);
+        const float Rise = 0.2f;
+        var acc = new List<float> { 0f };
+        for (int i = 1; i < pts.Count; i++) acc.Add(acc[i - 1] + Vector2.Distance(new Vector2(pts[i].position.x, pts[i].position.z), new Vector2(pts[i - 1].position.x, pts[i - 1].position.z)));
+        // Abscisse curviligne de chaque passage à la hauteur h0 + k·Rise
+        float h0 = pts[0].position.y;
+        var cross = new List<(float s, float h)> { (0f, h0) };
+        for (int i = 1; i < pts.Count; i++)
         {
-            var mid = (a + b) * 0.5f; var d = b - a; d.y = 0;
-            var go = new GameObject("RockWall"); go.transform.SetParent(walls, false);
-            go.transform.SetPositionAndRotation(new Vector3(mid.x, Ground(mid.x, mid.z) - 2f + height * 0.5f, mid.z), Quaternion.LookRotation(d.normalized));
-            var bc = go.AddComponent<BoxCollider>(); bc.size = new Vector3(thick, height, d.magnitude + 0.6f);
-            go.isStatic = true;
-        }
-        // Chaîne de rochers le long d'une ligne brisée
-        void Ridge(Vector3[] pts, float sMin, float sMax, float thick, float spacing = 3.2f)
-        {
-            for (int i = 0; i < pts.Length - 1; i++)
+            float ha = pts[i - 1].position.y, hb = pts[i].position.y;
+            while (h0 + cross.Count * Rise <= hb + 1e-4f && hb > ha + 1e-5f)
             {
-                Wall(pts[i], pts[i + 1], thick);
-                float len = Vector3.Distance(pts[i], pts[i + 1]);
-                int n = Mathf.Max(1, Mathf.RoundToInt(len / spacing));
-                for (int k = 0; k < n; k++)
+                float hk = h0 + cross.Count * Rise;
+                cross.Add((Mathf.Lerp(acc[i - 1], acc[i], Mathf.InverseLerp(ha, hb, hk)), hk));
+            }
+        }
+        (Vector3 p, Vector3 dir, float hw) At(float sArc)
+        {
+            int i = 1; while (i < pts.Count - 1 && acc[i] < sArc) i++;
+            float t = Mathf.InverseLerp(acc[i - 1], acc[i], sArc);
+            var p = Vector3.Lerp(pts[i - 1].position, pts[i].position, t);
+            var d = pts[i].position - pts[i - 1].position; d.y = 0;
+            return (p, d.normalized, Mathf.Lerp(pts[i - 1].localScale.x, pts[i].localScale.x, t));
+        }
+        int steps = 0;
+        for (int k = 0; k < cross.Count - 1; k++)
+        {
+            float sa = cross[k].s, sb = cross[k + 1].s;
+            if (sb - sa > 1.3f) continue;   // palier
+            var (p, dir, hw) = At((sa + sb) * 0.5f);
+            float depth = sb - sa + 0.06f, top = cross[k + 1].h;
+            var go = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            Object.DestroyImmediate(go.GetComponent<Collider>());   // on marche sur la rampe du terrain (pas de saccades)
+            go.name = "StairStep"; go.transform.SetParent(stairs, false);
+            go.transform.position = new Vector3(p.x, top - 0.18f, p.z);
+            go.transform.rotation = Quaternion.LookRotation(dir) * Quaternion.Euler(Rn(-1.5f, 1.5f), Rn(-3f, 3f), Rn(-1.5f, 1.5f));
+            go.transform.localScale = new Vector3(Mathf.Min(2f * hw - 0.25f, 1.6f) * Rn(0.94f, 1.02f), 0.36f, depth);
+            go.GetComponent<MeshRenderer>().sharedMaterial = stairMat;
+            go.isStatic = true;
+            steps++;
+        }
+
+        // ---------------- Grotte ----------------
+        var corridorT = hill.Find("Corridor"); var chamberT = hill.Find("Chamber");
+        Rect RectOf(Transform t) => new Rect(t.position.x - t.localScale.x / 2f, t.position.z - t.localScale.z / 2f, t.localScale.x, t.localScale.z);
+        var rects = new[] { (r: RectOf(corridorT), hgt: corridorT.localScale.y), (r: RectOf(chamberT), hgt: chamberT.localScale.y) };
+        float floor = corridorT.position.y;
+        const float C = 0.4f, Lid = 0.35f;
+        float gx0 = rects.Min(r => r.r.xMin), gz0 = rects.Min(r => r.r.yMin);
+        int nx = Mathf.CeilToInt((rects.Max(r => r.r.xMax) - gx0) / C), nz = Mathf.CeilToInt((rects.Max(r => r.r.yMax) - gz0) / C);
+        // Cellule : -1 dehors ; sinon hauteur du plafond (au-dessus du sol)
+        float[,] ceil = new float[nx, nz]; bool[,] covered = new bool[nx, nz];
+        for (int i = 0; i < nx; i++)
+            for (int j = 0; j < nz; j++)
+            {
+                float x = gx0 + (i + 0.5f) * C, z = gz0 + (j + 0.5f) * C;
+                ceil[i, j] = -1f;
+                foreach (var r in rects) if (r.r.Contains(new Vector2(x, z))) ceil[i, j] = Mathf.Max(ceil[i, j], r.hgt);
+                if (ceil[i, j] > 0f) covered[i, j] = G(x, z) > floor + ceil[i, j] + Lid;
+            }
+        float CeilAt(int i, int j) => (i < 0 || j < 0 || i >= nx || j >= nz) ? -1f : ceil[i, j];
+        bool Cov(int i, int j) => CeilAt(i, j) > 0f && covered[i, j];
+
+        // Trous du terrain : là où la surface traverse la partie à ciel ouvert de la grotte (faille d'entrée)
+        var td = terrain.terrainData; int hr = td.holesResolution;
+        var solid = td.GetHoles(0, 0, hr, hr);
+        var tp = terrain.transform.position; int holes = 0;
+        for (int j = 0; j < hr; j++)
+            for (int i = 0; i < hr; i++)
+            {
+                float x = tp.x + (i + 0.5f) * td.size.x / hr, z = tp.z + (j + 0.5f) * td.size.z / hr;
+                int ci = Mathf.FloorToInt((x - gx0) / C), cj = Mathf.FloorToInt((z - gz0) / C);
+                if (CeilAt(ci, cj) <= 0f || Cov(ci, cj)) continue;
+                if (G(x, z) > floor + 0.05f) { solid[j, i] = false; holes++; }
+            }
+        td.SetHoles(0, 0, solid);
+
+        // Coque : facettes (style low-poly), sommets déplacés par un bruit continu (aucune fissure entre faces)
+        var verts = new List<Vector3>(); var uvs = new List<Vector2>(); var tris = new List<int>();
+        Vector3 Nz(Vector3 p, float amp) => new Vector3(Mathf.PerlinNoise(p.y * 0.9f + p.z * 0.7f, p.x * 0.8f + 3f) - 0.5f,
+                                                        Mathf.PerlinNoise(p.x * 0.7f + 11f, p.z * 0.7f + 3f) - 0.5f,
+                                                        Mathf.PerlinNoise(p.x * 0.8f + p.y * 0.9f, p.z * 0.6f + 7f) - 0.5f) * amp;
+        void Quad(Vector3 a, Vector3 b, Vector3 c2, Vector3 d, Vector3 facing, float amp)
+        {
+            a += Nz(a, amp); b += Nz(b, amp); c2 += Nz(c2, amp); d += Nz(d, amp);
+            var n = Vector3.Cross(b - a, c2 - a);
+            if (Vector3.Dot(n, facing) < 0f) { var t = b; b = d; d = t; }
+            int o = verts.Count;
+            verts.AddRange(new[] { a, b, c2, d });
+            bool horiz = Mathf.Abs(facing.y) > 0.5f;
+            foreach (var v in new[] { a, b, c2, d }) uvs.Add(horiz ? new Vector2(v.x, v.z) / 3f : new Vector2(v.x + v.z, v.y) / 3f);
+            // deux triangles (a,b,c) (a,c,d) : on coupe selon la diagonale a-c
+            tris.AddRange(new[] { o, o + 1, o + 2, o, o + 2, o + 3 });
+        }
+        const float Amp = 0.8f;
+        float zMouth = float.MinValue;
+        for (int i = 0; i < nx; i++)
+            for (int j = 0; j < nz; j++)
+            {
+                if (ceil[i, j] <= 0f) continue;
+                float xa = gx0 + i * C, xb = xa + C, za = gz0 + j * C, zb = za + C;
+                float top = floor + ceil[i, j];
+                // Sol
+                Quad(new Vector3(xa, floor, za), new Vector3(xb, floor, za), new Vector3(xb, floor, zb), new Vector3(xa, floor, zb), Vector3.up, 0f);
+                if (covered[i, j])
                 {
-                    var p = Vector3.Lerp(pts[i], pts[i + 1], (k + Rn(0.2f, 0.8f)) / n);
-                    float s = Rn(sMin, sMax);
-                    float g = Mathf.Max(Ground(p.x, p.z), -1.2f);   // dans l'eau : le rocher émerge quand même
-                    Rock("Rock01", new Vector3(p.x, g + 1.2f * s, p.z), Rn(0, 360), new Vector3(s * Rn(0.9f, 1.15f), s * Rn(0.95f, 1.25f), s * Rn(0.9f, 1.15f)));
-                    cornerBlockers.Add((p, 3.2f * s + 0.6f));
+                    zMouth = Mathf.Max(zMouth, zb);
+                    Quad(new Vector3(xa, top, za), new Vector3(xb, top, za), new Vector3(xb, top, zb), new Vector3(xa, top, zb), Vector3.down, Amp);
+                }
+                // Quatre bords
+                foreach (var (di, dj) in new[] { (1, 0), (-1, 0), (0, 1), (0, -1) })
+                {
+                    int ni = i + di, nj = j + dj;
+                    Vector3 e0, e1;
+                    if (di == 1) { e0 = new Vector3(xb, 0, za); e1 = new Vector3(xb, 0, zb); }
+                    else if (di == -1) { e0 = new Vector3(xa, 0, za); e1 = new Vector3(xa, 0, zb); }
+                    else if (dj == 1) { e0 = new Vector3(xa, 0, zb); e1 = new Vector3(xb, 0, zb); }
+                    else { e0 = new Vector3(xa, 0, za); e1 = new Vector3(xb, 0, za); }
+                    var inward = new Vector3(-di, 0, -dj);
+                    float nc = CeilAt(ni, nj);
+                    float GOut(Vector3 e) { var q = e - inward * 0.25f; return G(q.x, q.z) + 0.15f; }
+                    if (nc <= 0f && dj == 1 && zb >= rects[0].r.yMax - 0.01f) continue;   // bout du couloir : ouvert sur la plage
+                    if (nc <= 0f)
+                    {
+                        // Paroi : jusqu'au plafond sous la colline, jusqu'au terrain dans la faille
+                        float t0 = covered[i, j] ? top : Mathf.Max(floor + 0.2f, GOut(e0)), t1 = covered[i, j] ? top : Mathf.Max(floor + 0.2f, GOut(e1));
+                        Quad(e0 + Vector3.up * (floor - 0.4f), e1 + Vector3.up * (floor - 0.4f), e1 + Vector3.up * t1, e0 + Vector3.up * t0, inward, Amp);
+                    }
+                    else if (covered[i, j] && !covered[ni, nj])
+                    {
+                        // Linteau : du bord du plafond jusqu'à la surface du terrain au-dessus de la faille
+                        // (jusqu'au bord du terrain plein, côté colline : sinon on voit le ciel à travers le trou)
+                        float GIn(Vector3 e) { var q = e + inward * 0.5f; return Mathf.Max(G(q.x, q.z), GOut(e)) + 0.3f; }
+                        Quad(e0 + Vector3.up * top, e1 + Vector3.up * top, e1 + Vector3.up * Mathf.Max(top, GIn(e1)),
+                             e0 + Vector3.up * Mathf.Max(top, GIn(e0)), -inward, Amp);
+                    }
+                    else if (covered[i, j] && covered[ni, nj] && nc > ceil[i, j] + 0.01f)
+                    {
+                        // Marche du plafond (couloir plus bas que la salle)
+                        Quad(e0 + Vector3.up * top, e1 + Vector3.up * top, e1 + Vector3.up * (floor + nc), e0 + Vector3.up * (floor + nc), -inward, Amp);
+                    }
                 }
             }
-        }
+        var mesh = new Mesh { name = "Cave_Shell", indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 };
+        mesh.SetVertices(verts); mesh.SetUVs(0, uvs); mesh.SetTriangles(tris, 0);
+        mesh.RecalculateNormals(); mesh.RecalculateTangents(); mesh.RecalculateBounds();
+        AssetDatabase.AddObjectToAsset(mesh, bankRoot); meshCache["Cave_Shell"] = mesh;
+        var shell = new GameObject("CaveRock_Shell"); shell.transform.SetParent(parent, false);
+        shell.AddComponent<MeshFilter>().sharedMesh = mesh;
+        var mr = shell.AddComponent<MeshRenderer>(); mr.sharedMaterial = LitMat("M_CaveRock", new Color(0.62f, 0.6f, 0.58f), 0.06f);
+        mr.shadowCastingMode = ShadowCastingMode.TwoSided;
+        shell.AddComponent<MeshCollider>().sharedMesh = mesh;
+        shell.isStatic = true;
 
-        // Tunnel : axe ouest → est à travers le flanc ouest de la crête
-        var c = TunnelCenter; c.y = Ground(c.x, c.z);
-        var ax = Vector3.right; var side = Vector3.forward;
-        float hw = TunnelWidth * 0.5f, hl = TunnelLength * 0.5f;
-        // Parois : quatre gros rochers de chaque côté ; toit : trois rochers aplatis imbriqués
-        foreach (float sgn in new[] { -1f, 1f })
+        // Rochers de l'entrée (encadrent la faille et cachent les bords des trous du terrain), avec mousse
+        var rockMats = new[] { "Rock01A", "Rock01B", "Rock01C" }.Select(n => KiriNoShima.EditorTools.HolotnaVegetation.Mat("M_H_" + n, n)).ToArray();
+        var mossy = new List<GameObject>();
+        void Rock(Vector3 pos, float s, float sy)
         {
-            foreach (float along in new[] { -3.1f, -1.05f, 1.05f, 3.1f })
-            {
-                var p = c + side * sgn * (hw + 2.3f + Rn(-0.15f, 0.25f)) + ax * (along + Rn(-0.25f, 0.25f));
-                Rock("Rock01", new Vector3(p.x, Ground(p.x, p.z) + 1.6f, p.z), Rn(0, 360), new Vector3(Rn(0.78f, 0.88f), Rn(0.95f, 1.1f), Rn(0.85f, 0.95f)), moss: true);
-            }
-            // Rochers d'angle aux deux bouches : l'entrée se lit comme une ouverture dans la roche
-            foreach (float end in new[] { -1f, 1f })
-            {
-                var q = c + ax * end * (hl + 0.5f) + side * sgn * (hw + 1.15f);
-                float s = Rn(0.4f, 0.5f);
-                Rock("Rock01", new Vector3(q.x, Ground(q.x, q.z) + 1.1f * s, q.z), Rn(0, 360), new Vector3(s, s * Rn(1.1f, 1.3f), s), moss: true);
-            }
-            // Collision de la paroi (face intérieure alignée sur la largeur du tunnel)
-            var w0 = c + side * sgn * (hw + 1.2f) - ax * (hl + 0.8f); var w1 = c + side * sgn * (hw + 1.2f) + ax * (hl + 0.8f);
-            Wall(w0, w1, 2.4f);
+            var m = rockMats[rng.Next(rockMats.Length)];
+            var go = KiriNoShima.EditorTools.HolotnaVegetation.Place("Rock01", parent, "CaveRock", pos, Rn(0, 360), new Vector3(s * Rn(0.9f, 1.1f), s * sy, s * Rn(0.9f, 1.1f)),
+                new Dictionary<string, Material> { { "Rock01A", m }, { "Rock01B", m }, { "Rock01C", m } });
+            mossy.Add(go);
         }
-        // Toit : deux Rock01 aplatis qui s'imbriquent (maillage fermé : Rock02 a une base ouverte, on voyait
-        // l'intérieur du rocher en passant dessous). Leur point le plus bas est calé sur la hauteur du tunnel.
-        const float Rock01Bottom = 2.86f;   // Rock01 : y local de -2,86 à 2,62
-        foreach (var (along, yaw, sxz, sy) in new[] { (-2.75f, Rn(0, 360), 0.78f, 0.5f), (0.05f, Rn(0, 360), 0.74f, 0.56f), (2.8f, Rn(0, 360), 0.77f, 0.52f) })
-            Rock("Rock01", c + ax * along + Vector3.up * (TunnelHeight + Rock01Bottom * sy), yaw, new Vector3(sxz * 1.3f, sy, sxz * 1.3f), moss: true);   // large : couvre jusqu'aux parois
-        var roofC = new GameObject("TunnelRoof"); roofC.transform.SetParent(walls, false);
-        roofC.transform.position = c + Vector3.up * (TunnelHeight + 1.2f);
-        roofC.AddComponent<BoxCollider>().size = new Vector3(TunnelLength + 1f, 2.4f, TunnelWidth + 3f);
-        roofC.isStatic = true;
-        // Rochers de couronnement au-dessus du toit (silhouette de colline, comme la référence)
-        Rock("Rock01", c + Vector3.up * (TunnelHeight + 2.6f) + side * 1.2f - ax * 1.4f, Rn(0, 360), Vector3.one * 0.75f, moss: true);
-        Rock("Rock01", c + Vector3.up * (TunnelHeight + 2.2f) - side * 1.6f + ax * 0.8f, Rn(0, 360), Vector3.one * 0.6f, moss: true);
-        Rock("Rock01", c + Vector3.up * (TunnelHeight + 2.4f) + side * 0.6f + ax * 2.6f, Rn(0, 360), Vector3.one * 0.62f, moss: true);
-        for (float t = -hl - 2.5f; t <= hl + 2.5f; t += 1f) cornerBlockers.Add((c + ax * t, hw + 0.4f));   // sol du tunnel dégagé
-        var mk = new GameObject("Tunnel_Center"); mk.transform.SetParent(parent, false); mk.transform.position = c;
-
-        // Crête nord (du tunnel jusque dans l'eau) et crête sud-est (du tunnel jusque dans l'eau à l'est).
-        // Elle passe au large des blocs de la Terre (z >= 4,7) et du buisson des carillons (z ~ -3,6).
-        float edge = hw + 2.4f;
-        Ridge(new[] { new Vector3(c.x - 0.6f, 0, c.z + edge), new Vector3(12.8f, 0, 14.5f), new Vector3(11.5f, 0, 18f), new Vector3(10.8f, 0, 21.5f), new Vector3(10.4f, 0, 24.5f) }, 0.75f, 0.95f, 3f);
-        // Crête sud-est, plus haute et plus serrée : depuis les lumières du Vent et l'étang, on ne voit pas l'épreuve de la Terre
-        Ridge(new[] { new Vector3(c.x + 0.1f, 0, c.z - edge), new Vector3(15.6f, 0, 3.4f), new Vector3(17.2f, 0, 1.8f), new Vector3(20f, 0, 1.5f),
-                      new Vector3(23f, 0, 1.7f), new Vector3(27f, 0, 1.9f), new Vector3(31f, 0, 2.2f), new Vector3(34.5f, 0, 2.4f) }, 0.66f, 0.84f, 2.4f, spacing: 2.4f);
-
-        // Cerisiers en fleurs qui encadrent l'entrée du tunnel (buissons roses posés contre la roche)
-        var pinkMat = AssetDatabase.LoadAssetAtPath<Material>(KiriNoShima.EditorTools.HolotnaVegetation.MatDir + "/M_H_BushSakura.mat");
-        if (pinkMat != null)
-        {
-            var pink = new Dictionary<string, Material> { { "Bush01", pinkMat } };
-            float e = hl + 0.3f;
-            var spots = new[] { (new Vector3(-e - 0.3f, 0, 2.9f), 2.6f, 1.0f), (new Vector3(-e - 0.1f, 0, -2.8f), 2.2f, 0.9f),
-                                (new Vector3(-e + 1.2f, 0, 3.6f), 4.4f, 0.8f), (new Vector3(-e + 1.4f, 0, -3.4f), 4.0f, 0.75f),
-                                (new Vector3(e + 0.3f, 0, 3.0f), 2.4f, 0.85f), (new Vector3(e + 0.1f, 0, -2.9f), 2.6f, 0.8f) };
-            foreach (var (off, h, s) in spots)
+        var cr = rects[0].r; float mouthZ = zMouth > float.MinValue ? zMouth : cr.yMax;
+        for (float z = mouthZ - 0.6f; z < cr.yMax + 0.8f; z += 1.25f)
+            foreach (float sgn in new[] { -1f, 1f })
             {
-                var p = c + off; p.y = Ground(p.x, p.z) + h;
-                KiriNoShima.EditorTools.HolotnaVegetation.Place("Bush01", parent, "TunnelBlossom", p, Rn(0, 360), new Vector3(s, s * 0.8f, s), pink, castShadows: false);
+                float x = sgn < 0 ? cr.xMin - 1.45f : cr.xMax + 1.45f, s = Rn(0.36f, 0.46f);
+                Rock(new Vector3(x, Mathf.Max(G(x, z), floor) + 0.2f, z), s, Rn(0.8f, 1.1f));
             }
+        {   // gros rocher posé sur le linteau : arrondit l'entrée (sa base affleure le plafond du couloir)
+            var m = rockMats[rng.Next(rockMats.Length)];
+            var go = KiriNoShima.EditorTools.HolotnaVegetation.Place("Rock01", parent, "CaveRock", new Vector3(cr.center.x, floor + rects[0].hgt + 0.95f, mouthZ + 0.15f), Rn(0, 360),
+                new Vector3(0.66f, 0.5f, 0.6f), new Dictionary<string, Material> { { "Rock01A", m }, { "Rock01B", m }, { "Rock01C", m } });
+            mossy.Add(go);
         }
-        // Galets devant chaque entrée
-        foreach (float sgn in new[] { -1f, 1f })
+        foreach (float sgn in new[] { -1f, 1f })   // gros rochers d'angle, au pied de la colline
         {
-            var p = c + ax * sgn * (hl + 1.6f) + side * Rn(-0.6f, 0.6f); p.y = Ground(p.x, p.z) - 0.03f;
-            KiriNoShima.EditorTools.HolotnaVegetation.Place("Pebbles01", parent, "Pebbles", p, Rn(0, 360), Vector3.one * 0.8f, Remap(rockMats[0]), castShadows: false);
+            float x = cr.center.x + sgn * (cr.width / 2f + 1.9f), z = cr.yMax + 0.4f;
+            Rock(new Vector3(x, G(x, z) + 0.5f, z), Rn(0.5f, 0.6f), Rn(0.9f, 1.1f));
+        }
+        // Rochers enchâssés dans les flancs de la colline (cassent la falaise lisse), hors chemin, cascade et grotte
+        var plat = hill.Find("Plateau"); var hc = plat.position; float footR = plat.localScale.z;
+        var fallTop = hill.Find("FallTop").position;
+        float fallDeg = Mathf.Atan2(fallTop.z - hc.z, fallTop.x - hc.x) * Mathf.Rad2Deg;
+        var pathXZ = pts.Select(t => new Vector2(t.position.x, t.position.z)).ToList();
+        int flank = 0;
+        for (int tries = 0; tries < 400 && flank < 16; tries++)
+        {
+            float a = Rn(0f, 360f), r = Rn(5.2f, footR - 0.6f);
+            var q = new Vector3(hc.x + Mathf.Cos(a * Mathf.Deg2Rad) * r, 0, hc.z + Mathf.Sin(a * Mathf.Deg2Rad) * r);
+            if (Mathf.Abs(Mathf.DeltaAngle(a, fallDeg)) < 14f) continue;
+            if (pathXZ.Any(pp => (pp - new Vector2(q.x, q.z)).sqrMagnitude < 2.4f * 2.4f)) continue;
+            if (q.x > cr.xMin - 3f && q.x < cr.xMax + 3f && q.z > rects[1].r.yMin - 1f) continue;
+            float gq = G(q.x, q.z); if (gq < 1f) continue;
+            float s = Rn(0.22f, 0.4f);
+            Rock(new Vector3(q.x, gq - 0.3f, q.z), s, Rn(0.6f, 0.9f));
+            flank++;
         }
         int tufts = MossTufts(parent, mossy);
-        Debug.Log($"[DressIsland] coin de la montagne : tunnel en {c}, {parent.childCount} objets, {tufts} touffes de mousse");
+        // Rien devant ni dans la grotte
+        for (float x = cr.xMin - 0.5f; x <= cr.xMax + 0.5f; x += 1f)
+            for (float z = cr.yMin; z <= cr.yMax + 3.5f; z += 1f) cornerBlockers.Add((new Vector3(x, 0, z), 1.2f));
+
+        // ---------------- Cristaux lumineux (pack « Crystals set », Blue Olive Studio) et lumières de la grotte ----------------
+        const string CrystalDir = "Assets/Blue Olive Studio/Crystals set/URP assets/Prefabs -URP/Prefabs 1K-URP/Orange citrine 1k URP";
+        var crystalM = AssetDatabase.LoadAssetAtPath<Material>(GenDir + "/M_Crystal_Citrine.mat");   // copie (AgentScripts/ImportCrystals.cs)
+        GameObject CPrefab(string n) => AssetDatabase.LoadAssetAtPath<GameObject>(CrystalDir + "/URP_Orange " + n + ".prefab");
+        var bigs = new[] { "citrine  Cluster A 1k", "citrine Cluster B 1k", "Citrine Rock Cluster A 1K", "Citrine Rock Cluster B 1K" }.Select(CPrefab).ToArray();
+        var singles = new[] { "citrine Crystal A 1k", "citrine Crystal B 1k", "citrine Crystal C 1k", "citrine Crystal D 1k", "citrine Crystal E 1k" }.Select(CPrefab).ToArray();
+        var cryst = new GameObject("Crystals").transform; cryst.SetParent(parent, false);
+        void Crystal(GameObject prefab, Vector3 pos, float scale, float tilt)
+        {
+            var g = (GameObject)PrefabUtility.InstantiatePrefab(prefab, cryst);
+            g.transform.SetPositionAndRotation(pos, Quaternion.Euler(Rn(-tilt, tilt), Rn(0, 360), Rn(-tilt, tilt)));
+            g.transform.localScale = Vector3.one * scale;
+            foreach (var r in g.GetComponentsInChildren<MeshRenderer>())
+            {
+                if (crystalM != null) r.sharedMaterials = r.sharedMaterials.Select(m => m != null && m.name.ToLower().Contains("citrine") ? crystalM : m).ToArray();
+                r.shadowCastingMode = ShadowCastingMode.Off;
+            }
+            foreach (var t in g.GetComponentsInChildren<Transform>()) t.gameObject.isStatic = true;
+        }
+        var ch = rects[1].r;
+        var clusters = new List<Vector3>
+        {
+            new Vector3(ch.xMin + 0.55f, floor, ch.yMin + 0.6f), new Vector3(ch.xMax - 0.55f, floor, ch.yMin + 0.6f),
+            new Vector3(ch.xMin + 0.5f, floor, ch.yMax - 0.7f), new Vector3(ch.xMax - 0.5f, floor, ch.yMax - 0.8f),
+            new Vector3(ch.xMin + 0.5f, floor, ch.center.y - 0.3f), new Vector3(ch.xMax - 0.5f, floor, ch.center.y + 0.2f),
+            new Vector3(cr.xMin + 0.45f, floor, cr.yMin + 1.2f), new Vector3(cr.xMax - 0.45f, floor, cr.yMin + 2.4f),
+        };
+        foreach (var cpos in clusters)
+        {
+            Crystal(bigs[rng.Next(bigs.Length)], cpos + Vector3.down * 0.04f, Rn(1.3f, 1.9f), 8f);
+            int n = rng.Next(2, 4);
+            for (int k = 0; k < n; k++)
+                Crystal(singles[rng.Next(singles.Length)], cpos + Quaternion.Euler(0, Rn(0, 360), 0) * Vector3.forward * Rn(0.45f, 0.7f) + Vector3.down * 0.03f, Rn(1.4f, 2.4f), 22f);
+        }
+        var earthC = new Color(0.95f, 0.72f, 0.3f);
+        // Lumières ponctuelles (sans ombres, portée courte : WebGL)
+        foreach (var lp in new[] { new Vector3(ch.center.x, floor + 1.4f, ch.yMin + 0.9f), new Vector3(ch.xMin + 1f, floor + 1.1f, ch.center.y + 0.6f),
+                                   new Vector3(ch.xMax - 1f, floor + 1.1f, ch.center.y), new Vector3(cr.center.x, floor + 1.2f, cr.yMin + 1.8f) })
+        {
+            var lg = new GameObject("CaveLight"); lg.transform.SetParent(parent, false); lg.transform.position = lp;
+            var l = lg.AddComponent<Light>(); l.type = LightType.Point; l.color = Color.Lerp(earthC, Color.white, 0.35f);
+            l.range = 5f; l.intensity = 1.6f; l.shadows = LightShadows.None;
+        }
+        return $"colline : {steps} marches ; grotte : {holes} trous de terrain, coque {verts.Count} sommets, {tufts} touffes de mousse, {clusters.Count} amas de cristaux";
     }
 
     /// <summary>
@@ -524,7 +681,7 @@ public static class DressIsland
     /// par des rayons verticaux (collision temporaire) et on garde les points assez plats.
     /// Objets séparés, jamais fusionnés (le vent du shader se calcule dans l'espace de chaque touffe).
     /// </summary>
-    static int MossTufts(Transform parent, List<GameObject> rocks)
+    public static int MossTufts(Transform parent, List<GameObject> rocks)
     {
         var g = new GameObject("Moss").transform; g.SetParent(parent, false);
         var moss = new[] { "Grass01A", "Grass01B", "Grass01C" }.Select(n => (n, m: KiriNoShima.EditorTools.HolotnaVegetation.Mat("M_H_Moss" + n.Substring(7), n, mm =>

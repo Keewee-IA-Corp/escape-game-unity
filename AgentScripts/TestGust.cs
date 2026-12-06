@@ -3,7 +3,8 @@ using KiriNoShima.Core; using KiriNoShima.Puzzles; using KiriNoShima.Player; usi
 // Phase 8 : le menu principal s'affiche au lancement ; les sondes le ferment (sans prologue)
 KiriNoShima.UI.MainMenu.DismissForTests();
 var fpc = Object.FindAnyObjectByType<FirstPersonController>();
-fpc.Teleport(new Vector3(19.6f, 3f, -6.2f), 60f, 0f);
+var plat = GameObject.Find("Island_Blockout/Hill/Plateau").transform.position;   // sommet de la colline
+fpc.Teleport(new Vector3(plat.x - 2.2f, plat.y + 0.2f, plat.z), 90f, 0f);
 var heard = new List<int>(); float t0 = Time.realtimeSinceStartup, first = -1;
 System.Action<WindChime, bool> h = (c, strong) => { if (!strong) { heard.Add(c.Index); if (first < 0) first = Time.realtimeSinceStartup - t0; } };
 WindChime.Rang += h;

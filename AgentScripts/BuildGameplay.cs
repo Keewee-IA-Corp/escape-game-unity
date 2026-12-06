@@ -431,6 +431,14 @@ public static class BuildGameplay
         m.shader = Shader.Find("KiriNoShima/GroundFog");
         m.SetTexture("_NoiseTex", AssetDatabase.LoadAssetAtPath<Texture2D>(Gen + "/T_FogNoise.png"));
         m.SetColor("_Color", new Color(0.8f, 0.83f, 0.86f));
+        // Grotte de la Terre (repères du blockout) : pas de brume au sol à l'intérieur
+        var cc = GameObject.Find("Island_Blockout/Hill/Corridor"); var chm = GameObject.Find("Island_Blockout/Hill/Chamber");
+        if (cc != null && chm != null)
+        {
+            var b = new Bounds(cc.transform.position, cc.transform.localScale); b.Encapsulate(new Bounds(chm.transform.position, chm.transform.localScale));
+            m.SetVector("_ClearBox", new Vector4(b.min.x + 0.5f, b.min.z + 0.5f, b.max.x - 0.5f, b.max.z - 1.5f));
+        }
+        else m.SetVector("_ClearBox", Vector4.zero);
         m.renderQueue = 2995;   // après l'eau (2990) et le banc de nuages (2991-2994), avant lueurs et textes (3000)
         EditorUtility.SetDirty(m);
         return m;
