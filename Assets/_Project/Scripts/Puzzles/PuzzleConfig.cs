@@ -91,6 +91,11 @@ namespace KiriNoShima.Puzzles
         public int[] coralCells;
         public int[] coralShown;
         public bool HasCoral => coralCells != null && coralCells.Length == CoralGenerator.Count && coralShown != null && coralShown.Length == CoralGenerator.Count;
+        /// <summary>Coffre de la maison : grille soleils/lunes (36 cases, 0 vide, 1 soleil, 2 lune), solution, signes (triplets case, direction, type).</summary>
+        public int[] tango;
+        public int[] tangoSolution;
+        public int[] tangoSigns;
+        public bool HasTango => tango != null && tango.Length == TangoGenerator.Count && tangoSolution != null && tangoSolution.Length == TangoGenerator.Count && tangoSigns != null && tangoSigns.Length >= 3;
         public bool HasSudoku => sudoku != null && sudoku.Length == 81 && sudokuSolution != null && sudokuSolution.Length == 81;
     }
 

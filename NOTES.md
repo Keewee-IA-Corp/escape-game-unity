@@ -427,3 +427,31 @@ Restructuration de l'est de l'île (demande : l'ancien étang du Vent et le coin
   - `ImportPlants.Preview` rend une planche des espèces (`Screenshots/plants_species.png`).
 - `TestWaterResume` réparé (une ligne `yAfter` avait été insérée dans `AimAt`). Tests : TestWater, TestPuzzles (sauf le clic souris du sudoku, instable, voir Phase 30), TestFullRun et TestWaterResume passent.
 - `Assets/Hocker/` (caisse en bois importée par l'utilisateur) n'est toujours pas utilisé ni commité.
+
+## Phase 33 — Maison haute à porte de lune, coffre à serrure soleils/lunes, orbes et fontaine, maison à l'abandon
+- **Maison plus haute** : murs de 2,7 m → 3,8 m (`BuildIsland.House`, `DressProps.WallH`, `BuildHouse.WallH`). Toits, étage et poteaux suivent. À l'intérieur : deux poutres d'entrait et une lanterne de papier suspendue (référence `References/HouseInterior.png`).
+- **Porte de lune** (`DressProps.MoonWallMesh`) : mur d'enduit percé d'un cercle de 1,55 m de rayon (centre à 1,45 m, seuil plat au sol), tranche et anneau en bois, entre deux poteaux à ±1,9 m et deux travées étroites à claire-voie. Le seuil et le nageshi de façade s'interrompent au cercle.
+  - Les shōji à sceaux (3,4 × 3,1 m) coulissent derrière le mur. La tablette des orbes témoins est au-dessus du cercle.
+  - Collisions (`BuildHouse.Colliders`) : 14 bandes horizontales qui épousent le cercle, plus un linteau au-dessus. On entre à pied sans se cogner (passage d'environ 1,2 × 2,8 m).
+- **Énigme finale refaite** (remplace le coffret à roues, `AltarWheel` supprimé) :
+  - **Coffre** du pack « Animated PBR Chest ». Il a fallu désactiver `optimizeGameObjects` à l'import, sinon les os n'existent pas et `AnimationClip.SampleAnimation` ne fait rien : la taille du maillage cuit sort à 0. Animation d'ouverture « Opening_UnCommon » échantillonnée par `TangoChest`.
+  - **Serrure** (`TangoChest`, vue rapprochée comme le corail) : grille soleils/lunes 6 × 6. Générateur et solveur portés de `References/tango` (`TangoGenerator` : solution unique, résoluble sans deviner, nouvelle grille à chaque partie dans `GameManager.EnsureCodes`). Conflits en rouge, signes « = » / « × » dessinés en géométrie (pas de glyphe de police).
+    - Souris : clic gauche soleil → lune → vide, clic droit sens inverse. Toucher : case suivante. Clavier / manette : déplacement, Espace / (A), X / (X) pour effacer. Boutons Soleil, Lune, Effacer, Quitter.
+  - **Neuf orbes** numérotées (`CodeOrb`), aux teintes vives de `References/colorsOrbs.png`, qui s'élèvent du coffre en grille 3 × 3. On en porte une à la fois (en bas à droite de la vue) ; viser une autre orbe échange les deux.
+  - **Fontaine** au centre (`FinalAltarPuzzle`) : socle en granit, vasque et eau, jet, clapotis. Quatre coupelles `OrbCup` numérotées 一 二 三 四 de gauche à droite. Le code est celui du paravent, lu de droite à gauche (Terre, Eau, Vent, Feu).
+    - Code juste : l'eau s'illumine, la clochette sort de la vasque, puis la fin habituelle.
+    - Code faux : les orbes se ternissent.
+  - Sauvegarde : `tangoEntries`, `chestOpened`, `orbSlots`, `altarOpened`. Une orbe portée revient au-dessus du coffre au chargement.
+  - Textes FR / EN (invites, règles, aide, carnet : `clue.tango`, `clue.orbs`, `clue.altar`), indices `hint.Final.1-3` réécrits.
+- **Mobilier et abandon** (`BuildHouse.Furnish`) :
+  - 10 caisses (pack Hocker « Worn wooden crate »), en piles dans les coins sud-est et nord-est.
+  - Étagères, livres, horloge et plante « Dirty » (3Digitalis), un livre tombé au sol ; matériaux copiés dans `Assets/_Project/Art/Interior`.
+  - Feuilles mortes près de la porte et le long des murs, toiles d'araignée, taches de poussière, grains de poussière dans l'air.
+  - Une lampe andon renversée et éteinte, des coussins délavés.
+- **Packs allégés** par `AgentScripts/ImportChest.cs` : démo, caméra, FX, timeline supprimés ; textures 1024 px en crunch.
+- **Sondes** :
+  - `TestEnding` et `TestFullRun` : la serrure (trois cases au vrai clic souris), les orbes et les coupelles en visée + E.
+  - `TestHouseResume` (nouvelle) : reprise avec la grille commencée, puis avec le coffre ouvert et deux orbes posées ; un mauvais code, puis le bon.
+  - `HouseShots` : captures en jeu (`Screenshots/house_play_*.png`). `HouseView.sh` : captures fixes (`Screenshots/house_*_vN.png`).
+  - TestEnding, TestFullRun, TestPuzzles et TestHouseResume passent.
+- Piège : un saut de ligne réel (LF seul) dans `Localization.txt` coupe l'entrée. Le chargeur découpe sur « \n » : écrire « \n » littéral dans les cellules.

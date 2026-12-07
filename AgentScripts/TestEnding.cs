@@ -36,6 +36,7 @@ async System.Threading.Tasks.Task<string> AimAt(Vector3 stand, Vector3 target)
     int f = Time.frameCount + 4; await Wait.Until(() => Time.frameCount >= f);
     return interactor.PromptText;
 }
+async System.Threading.Tasks.Task Use(Vector3 stand, Vector3 target) { await AimAt(stand, target); await Key1(Key.E); }
 try
 {
     await Pause(1f);
@@ -55,25 +56,46 @@ try
     var pp = fpc.transform.position;
     log.Add($"entrée à pied : joueur en z={pp.z:F2} (porte z={dp.z:F2}), y={pp.y:F2} → à l'intérieur={pp.z > dp.z + 1f}");
 
-    // Coffret : tourner chaque roue jusqu'au code attendu
-    var altar = Object.FindAnyObjectByType<FinalAltarPuzzle>();
-    var wheels = Object.FindObjectsByType<AltarWheel>(FindObjectsInactive.Include).OrderBy(w => w.Index).ToArray();
-    var expected = altar.Expected;
-    log.Add($"code attendu (Terre, Eau, Vent, Feu) : {string.Join("-", expected)}");
-    int misses = 0;
-    foreach (var w in wheels)
+    // Coffre : la serrure soleils/lunes (vue rapprochée, trois cases au clic de souris, le reste par l'API), puis les orbes
+    var chest = Object.FindAnyObjectByType<TangoChest>();
+    var lockP = chest.transform.Find("TangoBoard").position;
+    await Use(new Vector3(lockP.x, lockP.y, lockP.z - 1.2f), lockP);
+    bool inLock = await WaitFor(() => chest.IsFocused, 3f); await Pause(0.8f);
+    var sol = chest.Solution; var giv = chest.Givens;
+    int clicked = 0;
+    for (int i = 0; i < 36; i++)
     {
-        var wp = w.transform.position;
-        for (int k = 0; k < 10 && w.Value != expected[w.Index]; k++)
+        if (giv[i] != 0) continue;
+        if (clicked < 3)
         {
-            var pr = await AimAt(new Vector3(wp.x, wp.y, wp.z - 0.95f), wp);
-            if (pr == null) misses++;
-            await Key1(Key.E); await Pause(0.35f);
+            var sp = chest.CellScreen(i);
+            for (int k = 0; k < sol[i]; k++)   // soleil : 1 clic, lune : 2 clics
+            {
+                InputSystem.QueueStateEvent(Mouse.current, new MouseState { position = sp, buttons = 0 }); await Pause(0.12f);
+                InputSystem.QueueStateEvent(Mouse.current, new MouseState { position = sp, buttons = 1 }); await Pause(0.1f);
+                InputSystem.QueueStateEvent(Mouse.current, new MouseState { position = sp, buttons = 0 }); await Pause(0.12f);
+            }
+            if (chest.Entries[i] == sol[i]) clicked++;
+            else { log.Add($"  ✗ clic sur la case {i} : {chest.Entries[i]} au lieu de {sol[i]}"); chest.Set(i, sol[i]); clicked = 99; }
         }
+        else chest.Set(i, sol[i]);
     }
-    await Pause(4f);
-    log.Add($"coffret : roues={string.Join("", wheels.Select(w => w.Value))}, résolu={altar.IsSolved}, visées manquées={misses}");
-
+    bool chestOpen = await WaitFor(() => chest.IsOpen, 12f); await Pause(3.5f);
+    log.Add($"coffre : vue={inLock}, cases au clic={clicked}, ouvert={chestOpen}");
+    var altar = Object.FindAnyObjectByType<FinalAltarPuzzle>();
+    var expected = altar.Expected;
+    for (int k = 0; k < 4; k++)
+    {
+        var orb = chest.Orb(expected[k]); var op = orb.transform.position;
+        await Use(new Vector3(op.x, 4.3f, op.z - 1.3f), op);
+        bool held = await WaitFor(() => orb.IsCarried, 2f);
+        var cup = altar.Cups[k]; var cp = cup.Seat; var outDir = (cp - new Vector3(0, cp.y, 6f)); outDir.y = 0; outDir.Normalize();
+        await Use(cp + outDir * 0.9f, cp);
+        bool placed = await WaitFor(() => cup.Orb == orb, 2f);
+        if (!held || !placed) log.Add($"  ✗ orbe {expected[k]} : prise={held}, posée={placed}");
+    }
+    await WaitFor(() => altar.IsSolved && !altar.Busy, 10f); await Pause(1f);
+    log.Add($"fontaine : code {string.Join("-", expected)}, posé {string.Join("-", altar.Placed)} → résolu={altar.IsSolved}");
     // Clochette
     var bell = Object.FindAnyObjectByType<SuzuBell>().transform.position;
     var pb = await AimAt(new Vector3(bell.x, bell.y, bell.z - 0.9f), bell);

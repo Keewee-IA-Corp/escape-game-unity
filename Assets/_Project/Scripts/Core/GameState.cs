@@ -34,7 +34,10 @@ namespace KiriNoShima.Core
         /// <summary>Codes des énigmes de cette partie (fixes ou tirés au hasard).</summary>
         public PuzzleCodes codes;
         /// <summary>Coffret de l'autel ouvert (énigme finale résolue).</summary>
-        public bool altarOpened;
+        public bool altarOpened;          // énigme finale résolue (code des orbes validé sur la fontaine)
+        public bool chestOpened;          // coffre ouvert (grille soleils/lunes résolue)
+        public int[] tangoEntries;        // grille du joueur (36 cases)
+        public int[] orbSlots;            // orbes posées sur la fontaine (4 coupelles : 0 vide, sinon chiffre 1 à 9)
         /// <summary>Indices découverts (clés « clue.* »), dans l'ordre de découverte : affichés dans le carnet.</summary>
         public System.Collections.Generic.List<string> clues = new System.Collections.Generic.List<string>();
         /// <summary>Dernier niveau d'indice donné par zone (Eau, Feu, Vent, Terre, Autel, Barque).</summary>

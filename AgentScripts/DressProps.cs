@@ -20,6 +20,8 @@ public static class DressProps
     // Dimensions de la maison (identiques à BuildIsland)
     static readonly Vector3 HouseC = new Vector3(0f, 0f, 6f);
     const float HouseW = 9f, HouseD = 7f, PadH = 3.5f;
+    // Maison haute et porte de lune (mêmes valeurs dans BuildHouse : collisions)
+    public const float WallH = 3.8f, MoonPost = 1.9f, MoonR = 1.55f, MoonCy = 1.45f;
 
     static Random rng;
     static Mesh bank;
@@ -148,7 +150,7 @@ public static class DressProps
             if (r.name is "Walls" or "Walls_Upper" or "Roof_Lower" or "Roof_Upper" or "Annex_Roof") r.enabled = false;
 
         var g = new GameObject("House").transform; g.SetParent(props, false);
-        float floorTop = PadH + 0.75f, wallH = 2.7f, top = floorTop + wallH;
+        float floorTop = PadH + 0.75f, wallH = WallH, top = floorTop + wallH;
         float hw = HouseW / 2f, hd = HouseD / 2f;
 
         // Pierres de fondation sous les pilotis
@@ -163,14 +165,20 @@ public static class DressProps
         int nx = 5, nz = 4;
         var postsX = Enumerable.Range(0, nx + 1).Select(i => -hw + i * HouseW / nx).ToArray();
         var postsZ = Enumerable.Range(0, nz + 1).Select(i => -hd + i * HouseD / nz).ToArray();
-        foreach (var x in postsX) foreach (var z in new[] { -hd, hd }) Box("Post", g, HouseC + new Vector3(x, floorTop + wallH / 2f, z), new Vector3(0.22f, wallH, 0.22f), wood);
+        // Façade : deux poteaux plus larges encadrent la porte de lune (±1,9 m) ; travées étroites à claire-voie de part et d'autre
+        var frontX = new[] { -hw, -hw + HouseW / nx, -MoonPost, MoonPost, hw - HouseW / nx, hw };
+        foreach (var x in frontX) Box("Post", g, HouseC + new Vector3(x, floorTop + wallH / 2f, -hd), new Vector3(Mathf.Abs(x) == MoonPost ? 0.26f : 0.22f, wallH, 0.22f), wood);
+        foreach (var x in postsX) Box("Post", g, HouseC + new Vector3(x, floorTop + wallH / 2f, hd), new Vector3(0.22f, wallH, 0.22f), wood);
         foreach (var z in postsZ) foreach (var x in new[] { -hw, hw }) Box("Post", g, HouseC + new Vector3(x, floorTop + wallH / 2f, z), new Vector3(0.22f, wallH, 0.22f), wood);
 
         // Poutres horizontales (seuil, nageshi, sablière)
         foreach (var y in new[] { floorTop + 0.08f, floorTop + wallH * 0.66f, top - 0.1f })
         {
             // Poutres plus épaisses et plus saillantes (bandes de bois bien marquées sur l'enduit)
-            Box("Beam", g, HouseC + new Vector3(0, y, -hd - 0.03f), new Vector3(HouseW + 0.3f, 0.2f, 0.22f), wood);
+            if (y < top - 0.5f)   // seuil et nageshi de façade : interrompus par la porte de lune
+                foreach (var sg in new[] { -1f, 1f })
+                    Box("Beam", g, HouseC + new Vector3(sg * (MoonPost + (hw + 0.15f - MoonPost) / 2f), y, -hd - 0.03f), new Vector3(hw + 0.15f - MoonPost, 0.2f, 0.22f), wood);
+            else Box("Beam", g, HouseC + new Vector3(0, y, -hd - 0.03f), new Vector3(HouseW + 0.3f, 0.2f, 0.22f), wood);
             Box("Beam", g, HouseC + new Vector3(0, y, hd + 0.03f), new Vector3(HouseW + 0.3f, 0.2f, 0.22f), wood);
             Box("Beam", g, HouseC + new Vector3(-hw - 0.03f, y, 0), new Vector3(0.22f, 0.2f, HouseD + 0.3f), wood);
             Box("Beam", g, HouseC + new Vector3(hw + 0.03f, y, 0), new Vector3(0.22f, 0.2f, HouseD + 0.3f), wood);
@@ -203,12 +211,14 @@ public static class DressProps
                 Box("Stud", g, C((midY + top - 0.1f) / 2f), alongX ? new Vector3(0.09f, top - midY - 0.26f, 0.1f) : new Vector3(0.1f, top - midY - 0.26f, 0.09f), wood);
             }
         }
-        Bays(postsX, true, -hd - 0.01f, true);
+        Bays(frontX, true, -hd - 0.01f, true);
         Bays(postsX, true, hd + 0.01f, false);
         Bays(postsZ, false, -hw - 0.01f, false);
         Bays(postsZ, false, hw + 0.01f, false);
-        // Imposte au-dessus de la porte
-        Box("Door_Header", g, HouseC + new Vector3(0, (floorTop + 2.25f + top - 0.1f) / 2f, -hd - 0.01f), new Vector3(1.6f, top - 0.1f - floorTop - 2.25f, 0.07f), plaster);
+        // Porte de lune (référence HouseInterior) : mur d'enduit percé d'un grand cercle cerclé de bois, seuil plat au sol
+        Obj("MoonGate", g, MoonWallMesh(MoonPost - 0.12f, wallH - 0.12f, MoonCy, MoonR, 0.1f), HouseC + new Vector3(0, floorTop, -hd - 0.01f), new[] { plaster, wood });
+        foreach (var sg in new[] { -1f, 1f }) foreach (var n in new[] { Vector3.back, Vector3.forward })
+            Grime(g, HouseC + new Vector3(sg * (MoonPost - 0.42f), floorTop + 0.02f, -hd - 0.01f + n.z * 0.056f), n, 0.6f, 0.35f);
 
         // Porte principale : le blockout (avec son Interactable) reçoit le matériau shōji
         var door = bh.Find("MainDoor_Shoji");
@@ -1161,6 +1171,63 @@ public static class DressProps
         var m = new Mesh { name = key }; m.SetVertices(v); m.SetUVs(0, uv); m.SetTriangles(t, 0);
         m.RecalculateNormals(); m.RecalculateTangents(); m.RecalculateBounds();
         AssetDatabase.AddObjectToAsset(m, bank); plankCache[key] = m;
+        return m;
+    }
+
+    /// <summary>
+    /// Mur percé d'une porte de lune : rectangle [-hw, hw] × [0, h] moins un cercle (centre à cy, rayon r) tronqué au sol.
+    /// Sous-maillage 0 : enduit (deux faces) ; 1 : bois (tranche du cercle et anneau en façade).
+    /// </summary>
+    static Mesh MoonWallMesh(float hw, float h, float cy, float r, float t)
+    {
+        var v = new List<Vector3>(); var uv = new List<Vector2>(); var t0 = new List<int>(); var t1 = new List<int>();
+        float a0 = -Mathf.Asin(cy / r), a1 = Mathf.PI - a0;
+        var angs = new List<float>();
+        for (int i = 0; i <= 72; i++) angs.Add(a0 + (a1 - a0) * i / 72f);
+        foreach (var cpt in new[] { new Vector2(hw, h), new Vector2(-hw, h), new Vector2(hw, 0), new Vector2(-hw, 0), new Vector2(0, h) })
+        {
+            float a = Mathf.Atan2(cpt.y - cy, cpt.x); if (a < a0) a += 2f * Mathf.PI;
+            if (a > a0 && a < a1) angs.Add(a);
+        }
+        angs.Sort();
+        var c = new Vector2(0, cy);
+        Vector2 Hole(float a) { var p = c + r * new Vector2(Mathf.Cos(a), Mathf.Sin(a)); p.y = Mathf.Max(0f, p.y); return p; }
+        Vector2 Edge(float a)
+        {
+            var d = new Vector2(Mathf.Cos(a), Mathf.Sin(a));
+            float tx = d.x > 1e-5f ? hw / d.x : d.x < -1e-5f ? -hw / d.x : float.MaxValue;
+            float ty = d.y > 1e-5f ? (h - cy) / d.y : d.y < -1e-5f ? -cy / d.y : float.MaxValue;
+            return c + d * Mathf.Min(tx, ty);
+        }
+        int V(Vector2 p, float z) { v.Add(new Vector3(p.x, p.y, z)); uv.Add(p / 2f); return v.Count - 1; }
+        float zf = -t / 2f, zb = t / 2f;
+        for (int i = 0; i < angs.Count - 1; i++)
+        {
+            Vector2 p = Hole(angs[i]), p2 = Hole(angs[i + 1]), q = Edge(angs[i]), q2 = Edge(angs[i + 1]);
+            // Façade (vue depuis −z) puis revers
+            int a = V(p, zf), b = V(p2, zf), cc = V(q2, zf), d = V(q, zf);
+            t0.AddRange(new[] { a, b, cc, a, cc, d });
+            a = V(p, zb); b = V(p2, zb); cc = V(q2, zb); d = V(q, zb);
+            t0.AddRange(new[] { a, cc, b, a, d, cc });
+            // Tranche du cercle (bois), tournée vers le centre
+            int f0 = V(p, zf), b0 = V(p, zb), f1 = V(p2, zf), b1 = V(p2, zb);
+            t1.AddRange(new[] { f0, b0, f1, f1, b0, b1 });
+            // Anneau de bois en saillie sur la façade
+            const float rw = 0.09f; float zr = zf - 0.015f;
+            Vector2 o = c + (r + rw) * (p - c).normalized, o2 = c + (r + rw) * (p2 - c).normalized;
+            if (angs[i] <= a0 + 1e-4f) o = new Vector2(p.x + rw, 0f);
+            if (angs[i + 1] >= a1 - 1e-4f) o2 = new Vector2(p2.x - rw, 0f);
+            o.y = Mathf.Max(0f, o.y); o2.y = Mathf.Max(0f, o2.y);
+            a = V(p, zr); b = V(p2, zr); cc = V(o2, zr); d = V(o, zr);
+            t1.AddRange(new[] { a, b, cc, a, cc, d });
+            // Bord externe de l'anneau
+            int e0 = V(o, zr), e1 = V(o2, zr), e2 = V(o2, zf), e3 = V(o, zf);
+            t1.AddRange(new[] { e0, e1, e2, e0, e2, e3 });
+        }
+        var m = new Mesh { name = "MoonWall" };
+        m.SetVertices(v); m.SetUVs(0, uv); m.subMeshCount = 2; m.SetTriangles(t0, 0); m.SetTriangles(t1, 1);
+        m.RecalculateNormals(); m.RecalculateTangents(); m.RecalculateBounds();
+        AssetDatabase.AddObjectToAsset(m, bank);
         return m;
     }
 

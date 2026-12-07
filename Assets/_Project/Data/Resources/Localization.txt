@@ -36,7 +36,7 @@ msg.wind.fail	Les lumières vacillent… la mélodie est rompue.	The lights flic
 msg.earth.wrong	La grille est pleine, mais certains chiffres se répètent : la roche reste muette.	The grid is full, but some digits repeat: the rock stays silent.
 msg.earth.fixed	Ce chiffre est gravé depuis toujours dans la pierre.	This digit has always been carved into the stone.
 msg.earth.door	La montagne est reconstituée… la porte de pierre s'enfonce dans le sol.	The mountain is whole again… the stone door sinks into the ground.
-msg.altar.open	Un déclic sourd… le couvercle du coffret se soulève.	A muffled click… the casket lid lifts.
+msg.altar.open	Les quatre orbes s'embrasent… l'eau de la fontaine s'illumine, une clochette s'élève de la vasque.	The four orbs blaze… the fountain water lights up and a little bell rises from the basin.
 msg.boat.gong	Un gong lointain répond à la clochette… Quelque chose approche sur le lac, au sud-est.	A distant gong answers the bell… Something is approaching across the lake, to the south-east.
 msg.boat.arrived	Une barque lumineuse attend au bout de la passerelle sud-est.	A glowing boat waits at the end of the south-east walkway.
 msg.saved	Progression sauvegardée	Progress saved
@@ -90,7 +90,7 @@ clue.print	L'estampe, près de la porte de pierre de la grotte, montre la silhou
 clue.sudoku	Au fond de la grotte, une grille de 9 × 9 cases est gravée dans la roche : chaque ligne, chaque colonne et chaque carré de 3 × 3 doit contenir une seule fois les chiffres de 1 à 9.	At the back of the cave, a 9 × 9 grid is carved into the rock: each row, each column and each 3 × 3 square must contain the digits 1 to 9 exactly once.
 clue.calligraphy	Calligraphie : « l'histoire se lit de droite à gauche ».	Calligraphy: “the story is read from right to left”.
 clue.screen	Le paravent : lanternes, pétales, lac, montagne (de gauche à droite).	The folding screen: lanterns, petals, lake, mountain (left to right).
-clue.altar	Le coffret de l'autel : quatre roues chiffrées, quatre emplacements vides.	The altar casket: four numbered wheels, four empty slots.
+clue.altar	La fontaine au centre de la maison : quatre coupelles numérotées 一 二 三 四, de gauche à droite. Il faut y poser quatre orbes dans le bon ordre.	The fountain in the middle of the house: four cups numbered 一 二 三 四, from left to right. Four orbs must be placed there in the right order.
 hint.Water.1	Lis la plaque du ponton, puis compte les cupules au flanc des vasques : 8, 5 et 3.	Read the dock plate, then count the hollows on the basins' sides: 8, 5 and 3.
 hint.Water.2	Verser s'arrête quand la vasque d'où l'on verse est vide ou que l'autre est pleine. La petite vasque sert d'étalon : remplis-la, vide-la dans la grande, recommence…	Pouring stops when the source is empty or the target is full. The small basin is your yardstick: fill it, empty it into the large one, again…
 hint.Water.3	Une solution : 8→5, 5→3, 3→8, 5→3, 8→5, 5→3, 3→8. Il reste 4 et 4. (Le bambou remet tout au départ.)	One solution: 8→5, 5→3, 3→8, 5→3, 8→5, 5→3, 3→8. That leaves 4 and 4. (The bamboo resets everything.)
@@ -106,9 +106,9 @@ hint.Earth.3	Commence par les lignes, colonnes ou carrés presque pleins : il n'
 hint.EarthDoor.1	Passe derrière la maison et descends jusqu'à la petite plage : une porte de pierre massive ferme une grotte au pied de la colline.	Go behind the house and down to the little beach: a massive stone door closes a cave at the foot of the hill.
 hint.EarthDoor.2	Les lignes gravées sur les quatre blocs de la porte forment un dessin… celui de l'estampe posée près de l'entrée.	The lines carved on the door's four blocks form a drawing… the one on the print near the entrance.
 hint.EarthDoor.3	Tourne chaque bloc jusqu'à reconstituer la silhouette de la montagne enneigée, de gauche à droite.	Turn each block until they form the snow-capped mountain's outline, from left to right.
-hint.Final.1	Le paravent raconte une histoire en quatre scènes. Dans quel sens la lire ?	The folding screen tells a story in four scenes. In which direction should it be read?
-hint.Final.2	La calligraphie du tokonoma le dit : de droite à gauche. Chaque scène correspond à un élément.	The tokonoma calligraphy says it: from right to left. Each scene matches an element.
-hint.Final.3	Entre sur les roues, de gauche à droite, les chiffres de la Terre, de l'Eau, du Vent puis du Feu (voir ton carnet).	On the wheels, from left to right, enter the digits of Earth, Water, Wind, then Fire (see your notebook).
+hint.Final.1	Le coffre s'ouvre avec sa grille : 3 soleils et 3 lunes par ligne et par colonne, jamais trois symboles identiques côte à côte. « = » : même symbole, « × » : symboles opposés.	The chest opens with its grid: 3 suns and 3 moons in each row and column, never three identical symbols side by side. “=”: same symbol, “×”: opposite symbols.
+hint.Final.2	Les orbes vont sur la fontaine. Le paravent raconte une histoire en quatre scènes ; la calligraphie du tokonoma dit de la lire de droite à gauche. Chaque scène correspond à un élément.	The orbs go on the fountain. The folding screen tells a story in four scenes; the tokonoma calligraphy says to read it from right to left. Each scene matches an element.
+hint.Final.3	Pose sur les coupelles 一 二 三 四 (de gauche à droite) les orbes des chiffres de la Terre, de l'Eau, du Vent puis du Feu (voir ton carnet).	On cups 一 二 三 四 (left to right), place the orbs bearing the digits of Earth, Water, Wind, then Fire (see your notebook).
 hint.Boat.1	Fais sonner la clochette du coffret, puis rejoins la passerelle sud-est.	Ring the casket's bell, then go to the south-east walkway.
 hint.prefix	Sora murmure : 	Sora whispers: 
 hint.none	« Tu n'as plus besoin de moi pour trouver ton chemin. »	“You no longer need me to find your way.”
@@ -200,3 +200,22 @@ ui.coral.leave	Quitter le corail	Leave the coral
 ui.coral.help	Clic gauche : perle  ·  Clic droit : vide  ·  Flèches / ZQSD + Espace (perle) ou X (vide)  ·  Échap ou E : quitter	Left click: pearl  ·  Right click: empty  ·  Arrows / WASD + Space (pearl) or X (empty)  ·  Esc or E: leave
 ui.coral.help.touch	Touche une alvéole, puis « Perle » ou « Vide »	Tap a cell, then “Pearl” or “Empty”
 ui.coral.help.pad	Croix : choisir  ·  (A) : perle  ·  (X) : vide  ·  (B) : quitter	D-pad: pick  ·  (A): pearl  ·  (X): empty  ·  (B): leave
+prompt.tango	Examiner la serrure du coffre	Examine the chest lock
+prompt.orb.take	Prendre l'orbe {0}	Take orb {0}
+prompt.orb.swap	Échanger contre l'orbe {0}	Swap for orb {0}
+prompt.cup.place	Poser l'orbe {0} sur la coupelle {1}	Place orb {0} on cup {1}
+prompt.cup.swap	Échanger : poser l'orbe {0} sur la coupelle {1}	Swap: place orb {0} on cup {1}
+prompt.cup.take	Reprendre l'orbe {0}	Take back orb {0}
+msg.chest.open	La serrure cède… le coffre s'ouvre et neuf orbes lumineuses s'en élèvent.	The lock gives way… the chest opens and nine glowing orbs rise from it.
+msg.altar.wrong	Les orbes vacillent et s'assombrissent : ce n'est pas le bon ordre.	The orbs flicker and dim: this is not the right order.
+clue.tango	Le coffre de la maison est verrouillé par une grille de soleils et de lunes : 3 de chaque par ligne et par colonne, jamais trois identiques côte à côte ; « = » : même symbole, « × » : opposés.	The chest in the house is locked by a grid of suns and moons: 3 of each per row and column, never three identical side by side; “=”: same symbol, “×”: opposite.
+clue.orbs	Neuf orbes numérotées de 1 à 9 sont sorties du coffre. On ne peut en porter qu'une à la fois.	Nine orbs numbered 1 to 9 came out of the chest. Only one can be carried at a time.
+ui.tango.title	Serrure du coffre	Chest lock
+ui.tango.rules	3 soleils et 3 lunes par ligne et par colonne.\nJamais 3 symboles identiques côte à côte.\n= : même symbole   × : symboles opposés	3 suns and 3 moons in each row and column.\nNever 3 identical symbols side by side.\n= : same symbol   × : opposite symbols
+ui.tango.sun	Soleil	Sun
+ui.tango.moon	Lune	Moon
+ui.tango.clear	Effacer	Clear
+ui.tango.leave	Quitter la serrure	Leave the lock
+ui.tango.help	Clic gauche : soleil → lune → vide  ·  Clic droit : sens inverse  ·  Flèches / ZQSD + Espace ou X (effacer)  ·  Échap ou E : quitter	Left click: sun → moon → empty  ·  Right click: reverse  ·  Arrows / WASD + Space or X (clear)  ·  Esc or E: leave
+ui.tango.help.touch	Touche une case pour la changer (soleil → lune → vide), ou utilise les boutons	Tap a cell to change it (sun → moon → empty), or use the buttons
+ui.tango.help.pad	Croix : choisir  ·  (A) : changer  ·  (X) : effacer  ·  (B) : quitter	D-pad: pick  ·  (A): change  ·  (X): clear  ·  (B): leave

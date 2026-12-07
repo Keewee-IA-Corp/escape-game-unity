@@ -21,7 +21,9 @@ public static class BuildHouse
     const string Gen = "Assets/_Project/Art/Generated";
     const string Bank = Gen + "/House_Meshes.asset";
     static readonly Vector3 C = new Vector3(0f, 0f, 6f);
-    const float W = 9f, D = 7f, Floor = 4.25f, WallH = 2.7f;
+    const float W = 9f, D = 7f, Floor = 4.25f, WallH = 3.8f;
+    // Porte de lune (mêmes valeurs que DressProps) : demi-largeur du mur, centre et rayon du cercle
+    const float MoonHalf = 1.78f, MoonR = 1.55f, MoonCy = 1.45f;
     static Mesh bank;
     static TMP_FontAsset jp;
     static Material wood, woodLight, lacquer, gold, paper, roofM;
@@ -47,14 +49,15 @@ public static class BuildHouse
         Interior(root);
         var screen = Byobu(root);
         Tokonoma(root);
-        Altar(root, screen);
+        string fin = Final(root, screen);
+        string furn = Furnish(root);
         Boat();
 
         EditorSceneManager.MarkSceneDirty(scene);
         EditorSceneManager.SaveScene(scene);
         string ending = EndingScene();
         AssetDatabase.SaveAssets();
-        return "maison ouverte, intérieur, paravent, tokonoma, autel, barque | " + ending;
+        return $"maison haute, porte de lune, intérieur, paravent, tokonoma, {fin}, fontaine, {furn}, barque | " + ending;
     }
 
     // ---------------------------------------------------------------- collisions : maison creuse avec une porte
@@ -67,10 +70,21 @@ public static class BuildHouse
         Col(g, new Vector3(0, y, C.z + hd), new Vector3(W + 0.2f, WallH, 0.2f));
         Col(g, new Vector3(hw, y, C.z), new Vector3(0.2f, WallH, D + 0.2f));
         Col(g, new Vector3(-hw, y, C.z), new Vector3(0.2f, WallH, D + 0.2f));
-        float doorHalf = 1.3f, seg = hw - doorHalf;
-        Col(g, new Vector3(-(doorHalf + seg / 2f), y, C.z - hd), new Vector3(seg + 0.1f, WallH, 0.2f));
-        Col(g, new Vector3(doorHalf + seg / 2f, y, C.z - hd), new Vector3(seg + 0.1f, WallH, 0.2f));
-        Col(g, new Vector3(0, Floor + 2.2f + (WallH - 2.2f) / 2f, C.z - hd), new Vector3(2.6f, WallH - 2.2f, 0.2f));
+        // Façade : murs pleins de part et d'autre, puis la porte de lune approchée par des bandes horizontales
+        float seg = hw - MoonHalf, zf = C.z - hd - 0.01f;
+        Col(g, new Vector3(-(MoonHalf + seg / 2f), y, zf), new Vector3(seg + 0.1f, WallH, 0.12f));
+        Col(g, new Vector3(MoonHalf + seg / 2f, y, zf), new Vector3(seg + 0.1f, WallH, 0.12f));
+        const int Bands = 14; float topY = MoonCy + MoonR;
+        float Half(float yy) { float d = yy - MoonCy; return d * d >= MoonR * MoonR ? 0f : Mathf.Sqrt(MoonR * MoonR - d * d); }
+        for (int k = 0; k < Bands; k++)
+        {
+            float y0 = topY * k / Bands, y1 = topY * (k + 1) / Bands;
+            float open = Mathf.Min(Half(y0), Half(y1)), w = MoonHalf - open;
+            if (w < 0.01f) continue;
+            foreach (var sg in new[] { -1f, 1f })
+                Col(g, new Vector3(sg * (open + w / 2f), Floor + (y0 + y1) / 2f, zf), new Vector3(w, y1 - y0, 0.12f));
+        }
+        Col(g, new Vector3(0, Floor + (topY + WallH) / 2f, zf), new Vector3(MoonHalf * 2f, WallH - topY, 0.12f));
         Col(g, new Vector3(0, Floor + WallH + 0.05f, C.z), new Vector3(W, 0.1f, D));   // plafond
     }
 
@@ -96,17 +110,23 @@ public static class BuildHouse
 
         // Lampes andon (papier lumineux) dans deux coins
         var paperLit = Emissive("M_AndonPaper", new Color(1f, 0.93f, 0.8f), new Color(1.6f, 1.15f, 0.6f), 0.1f);
+        // Maison laissée à l'abandon : la lampe du coin sud-ouest est renversée, éteinte, son papier jauni
+        var paperOld = Flat("M_AndonPaperOld", new Color(0.72f, 0.62f, 0.45f), 0.05f);
         foreach (var p in new[] { new Vector3(-ix + 0.45f, 0, C.z - iz + 0.45f), new Vector3(ix - 0.45f, 0, C.z + iz - 0.5f) })
         {
+            bool fallen = p.x < 0f;
             var a = new GameObject("Andon").transform; a.SetParent(g, false); a.position = new Vector3(p.x, Floor, p.z);
-            LocalBox("Paper", a, new Vector3(0, 0.45f, 0), new Vector3(0.32f, 0.55f, 0.32f), paperLit);
+            LocalBox("Paper", a, new Vector3(0, 0.45f, 0), new Vector3(0.32f, 0.55f, 0.32f), fallen ? paperOld : paperLit);
             foreach (var cx in new[] { -0.17f, 0.17f }) foreach (var cz in new[] { -0.17f, 0.17f })
                 LocalBox("Leg", a, new Vector3(cx, 0.36f, cz), new Vector3(0.03f, 0.72f, 0.03f), wood);
+            if (fallen) { a.position = new Vector3(p.x + 0.35f, Floor + 0.18f, p.z + 0.1f); a.rotation = Quaternion.Euler(0, 35f, 90f); continue; }
             var l = new GameObject("Light").AddComponent<Light>(); l.transform.SetParent(a, false); l.transform.localPosition = new Vector3(0, 0.5f, 0);
-            l.type = LightType.Point; l.color = new Color(1f, 0.75f, 0.45f); l.range = 7f; l.intensity = 1.5f; l.shadows = LightShadows.None;
+            l.type = LightType.Point; l.color = new Color(1f, 0.75f, 0.45f); l.range = 7f; l.intensity = 1.3f; l.shadows = LightShadows.None;
         }
         // Coussins (zabuton) devant l'autel
-        Box("Zabuton", g, new Vector3(1.2f, Floor + 0.04f, C.z + 1.6f), new Vector3(0.6f, 0.08f, 0.65f), Flat("M_Zabuton", new Color(0.55f, 0.12f, 0.1f), 0.2f), 1f);
+        var zab = Flat("M_Zabuton", new Color(0.42f, 0.13f, 0.11f), 0.15f);   // rouge passé
+        Box("Zabuton", g, new Vector3(-2.3f, Floor + 0.04f, C.z - 1.9f), new Vector3(0.6f, 0.08f, 0.65f), zab, 1f).transform.rotation = Quaternion.Euler(0, 23f, 0);
+        Box("Zabuton", g, new Vector3(-1.75f, Floor + 0.3f, C.z - 2.95f), new Vector3(0.6f, 0.08f, 0.65f), zab, 1f).transform.rotation = Quaternion.Euler(64f, -12f, 0);
     }
 
     // ---------------------------------------------------------------- paravent (byōbu), contre le mur ouest
@@ -248,73 +268,555 @@ public static class BuildHouse
         Box("Vase", g, new Vector3(x - 0.55f, Floor + 0.3f, zWall - 0.4f), new Vector3(0.14f, 0.3f, 0.14f), lacquer, 1f);
     }
 
-    // ---------------------------------------------------------------- autel, kamidana, coffret à roues, clochette
-    static void Altar(Transform root, InspectableObject screen)
+    // ---------------------------------------------------------------- énigme finale : coffre à serrure soleils/lunes, orbes, fontaine
+    const string ChestFbx = "Assets/Animated PBR Chest Demo/Fbx/Animated PBR Chest _Wood_Demo.fbx";
+    const string ChestClip = "Assets/Animated PBR Chest Demo/Animation/Animated PBR Chest _Opening_UnCommon.anim";
+    const string Art = "Assets/_Project/Art/Interior";
+    const float ChestWidth = 1.15f, ChestYaw = 180f, CellSize = 0.05f;
+    const float LockHeight = 0.36f, ChestOpenEnd = 1f;
+    static readonly Vector3 ChestPos = new Vector3(1.4f, Floor, C.z + D / 2f - 0.11f - 1.25f);
+
+    static string Final(Transform root, InspectableObject screen)
     {
         var g = new GameObject("Altar").transform; g.SetParent(root, false);
-        float zWall = C.z + D / 2f - 0.11f, x = 1.4f, tableTop = Floor + 0.45f;
-        Box("Table", g, new Vector3(x, tableTop - 0.03f, zWall - 0.5f), new Vector3(1.7f, 0.06f, 0.72f), lacquer, 1f);
-        foreach (var cx in new[] { -0.78f, 0.78f }) foreach (var cz in new[] { -0.3f, 0.3f })
-            Box("Leg", g, new Vector3(x + cx, Floor + 0.21f, zWall - 0.5f + cz), new Vector3(0.06f, 0.42f, 0.06f), lacquer, 1f);
-        // Kamidana : étagère sacrée et petit sanctuaire au-dessus de l'autel
-        Box("Kamidana", g, new Vector3(x, Floor + 2.05f, zWall - 0.18f), new Vector3(1.4f, 0.05f, 0.36f), woodLight, 1.6f);
-        Box("Miya", g, new Vector3(x, Floor + 2.25f, zWall - 0.2f), new Vector3(0.5f, 0.35f, 0.25f), woodLight, 1.6f);
-        Box("Miya_Roof", g, new Vector3(x, Floor + 2.46f, zWall - 0.2f), new Vector3(0.62f, 0.06f, 0.34f), M("M_Roof"), 1f);
-        Box("Shimenawa", g, new Vector3(x, Floor + 1.98f, zWall - 0.38f), new Vector3(1.4f, 0.05f, 0.05f), Flat("M_Rope", new Color(0.8f, 0.72f, 0.5f), 0.1f), 1f);
+        float zWall = C.z + D / 2f - 0.11f, x = ChestPos.x;
+        // Kamidana : étagère sacrée et petit sanctuaire au-dessus du coffre
+        Box("Kamidana", g, new Vector3(x, Floor + 2.25f, zWall - 0.18f), new Vector3(1.4f, 0.05f, 0.36f), woodLight, 1.6f);
+        Box("Miya", g, new Vector3(x, Floor + 2.45f, zWall - 0.2f), new Vector3(0.5f, 0.35f, 0.25f), woodLight, 1.6f);
+        Box("Miya_Roof", g, new Vector3(x, Floor + 2.66f, zWall - 0.2f), new Vector3(0.62f, 0.06f, 0.34f), M("M_Roof"), 1f);
+        Box("Shimenawa", g, new Vector3(x, Floor + 2.18f, zWall - 0.38f), new Vector3(1.4f, 0.05f, 0.05f), Flat("M_Rope", new Color(0.8f, 0.72f, 0.5f), 0.1f), 1f);
 
-        // Coffret (devant : −z, face au joueur)
-        var box = new GameObject("Coffret").transform; box.SetParent(g, false);
-        box.position = new Vector3(x, tableTop, zWall - 0.5f);
-        LocalBox("Body", box, new Vector3(0, 0.15f, 0), new Vector3(0.9f, 0.3f, 0.46f), lacquer);
-        LocalBox("Trim", box, new Vector3(0, 0.005f, 0), new Vector3(0.92f, 0.01f, 0.48f), gold);
-        var lid = new GameObject("Lid").transform; lid.SetParent(box, false); lid.localPosition = new Vector3(0, 0.3f, 0.23f);
-        LocalBox("LidBoard", lid, new Vector3(0, 0.03f, -0.235f), new Vector3(0.94f, 0.06f, 0.48f), lacquer);
-        LocalBox("LidTrim", lid, new Vector3(0, 0.065f, -0.235f), new Vector3(0.6f, 0.01f, 0.25f), gold);
-        var bc = box.gameObject.AddComponent<BoxCollider>(); bc.center = new Vector3(0, 0.15f, 0.02f); bc.size = new Vector3(0.9f, 0.3f, 0.42f);
+        // ----- Coffre (pack « Animated PBR Chest », matériau copié en URP)
+        var chestT = new GameObject("Chest").transform; chestT.SetParent(g, false);
+        chestT.position = ChestPos; chestT.rotation = Quaternion.Euler(0, ChestYaw, 0);
+        var model = (GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>(ChestFbx));
+        PrefabUtility.UnpackPrefabInstance(model, PrefabUnpackMode.Completely, InteractionMode.AutomatedAction);
+        model.name = "Model"; model.transform.SetParent(chestT, false);
+        foreach (var an in model.GetComponentsInChildren<Animator>(true)) Object.DestroyImmediate(an);
+        var smr = model.GetComponentInChildren<SkinnedMeshRenderer>();
+        smr.sharedMaterial = ChestMaterial();
+        var clip = AssetDatabase.LoadAssetAtPath<AnimationClip>(ChestClip);
+        clip.SampleAnimation(model, 0f);
+        model.transform.localScale = Vector3.one;
+        var bakedM = new Mesh(); smr.BakeMesh(bakedM, true);
+        var bb = bakedM.bounds; Object.DestroyImmediate(bakedM);
+        // Le maillage cuit est dans l'espace du SkinnedMeshRenderer : on le ramène dans celui du modèle
+        var smrT = smr.transform;
+        Vector3 bmin = model.transform.InverseTransformPoint(smrT.TransformPoint(bb.min)), bmax = model.transform.InverseTransformPoint(smrT.TransformPoint(bb.max));
+        var lo = Vector3.Min(bmin, bmax); var hi = Vector3.Max(bmin, bmax); var size = hi - lo; var ctr = (lo + hi) / 2f;
+        float scale = ChestWidth / Mathf.Max(size.x, size.z);
+        model.transform.localScale = Vector3.one * scale;
+        model.transform.localPosition = new Vector3(-ctr.x * scale, -lo.y * scale, -ctr.z * scale);
+        smr.updateWhenOffscreen = true;
+        float chestH = size.y * scale, chestD = Mathf.Min(size.x, size.z) * scale;
+        var col = chestT.gameObject.AddComponent<BoxCollider>();
+        col.center = new Vector3(0, chestH * 0.32f, 0); col.size = new Vector3(ChestWidth * 0.95f, chestH * 0.64f, chestD * 0.95f);
+        var cl = new GameObject("ChestLight").AddComponent<Light>(); cl.transform.SetParent(chestT, false); cl.transform.localPosition = new Vector3(0, chestH + 0.3f, 0);
+        cl.type = LightType.Point; cl.color = new Color(1f, 0.8f, 0.55f); cl.range = 3.5f; cl.intensity = 1.6f; cl.shadows = LightShadows.None;
 
-        var puzzle = box.gameObject.AddComponent<FinalAltarPuzzle>();
-        var wheels = new AltarWheel[4];
-        var slotM = Flat("M_Slot", new Color(0.04f, 0.035f, 0.03f), 0.3f);
+        // ----- Serrure : plaque 6 × 6 sur la face avant (vers −z monde, face au joueur)
+        var board = new GameObject("TangoBoard").transform; board.SetParent(chestT, false);
+        float frontZ = ChestPos.z - chestD / 2f - 0.012f;
+        board.position = new Vector3(x, Floor + chestH * LockHeight, frontZ); board.rotation = Quaternion.identity;
+        float side = CellSize * 6f;
+        var plateM = Emissive("M_TangoPlate", new Color(0.16f, 0.09f, 0.05f), new Color(0.01f, 0.006f, 0.003f), 0.55f);
+        var plate = LocalBox("Plate", board, new Vector3(0, 0, 0.004f), new Vector3(side + 0.05f, side + 0.05f, 0.012f), plateM);
+        LocalBox("Frame", board, new Vector3(0, 0, 0.007f), new Vector3(side + 0.075f, side + 0.075f, 0.01f), gold);
+        var tileM = Flat("M_TangoTile", Color.white, 0.35f);
+        var sunM = SymbolMaterial("Sun"); var moonM = SymbolMaterial("Moon"); var selM = SymbolMaterial("Select");
+        var tiles = new Renderer[36]; var suns = new Renderer[36]; var moons = new Renderer[36];
+        for (int i = 0; i < 36; i++)
+        {
+            var p = new Vector3((i % 6 - 2.5f) * CellSize, (2.5f - i / 6) * CellSize, 0f);
+            tiles[i] = LocalBox("Tile_" + i, board, p + new Vector3(0, 0, -0.004f), new Vector3(CellSize * 0.9f, CellSize * 0.9f, 0.006f), tileM).GetComponent<Renderer>();
+            suns[i] = Quad("Sun_" + i, board, p + new Vector3(0, 0, -0.0075f), CellSize * 0.78f, sunM);
+            moons[i] = Quad("Moon_" + i, board, p + new Vector3(0, 0, -0.0075f), CellSize * 0.78f, moonM);
+        }
+        var sel = Quad("Selector", board, new Vector3(0, 0, -0.0082f), CellSize * 1.08f, selM);
+        var lockCol = board.gameObject.AddComponent<BoxCollider>(); lockCol.size = new Vector3(side + 0.08f, side + 0.08f, 0.04f);
+
+        // ----- Orbes numérotées (cachées dans le coffre, puis en grille 3 × 3 au-dessus)
+        var orbM = Emissive("M_CodeOrb", Color.white, new Color(0.5f, 0.5f, 0.5f), 0.9f);
+        var softDot = M("M_SoftDot");
+        var orbs = new CodeOrb[9];
+        var inside = new GameObject("OrbsInside").transform; inside.SetParent(chestT, false); inside.position = new Vector3(x, Floor + chestH * 0.45f, ChestPos.z);
+        for (int d = 1; d <= 9; d++)
+        {
+            int r = (d - 1) / 3, c = (d - 1) % 3;
+            var home = new Vector3(x + (c - 1) * 0.27f, Floor + chestH + 0.42f + (2 - r) * 0.27f, ChestPos.z - 0.25f);
+            var o = new GameObject("Orb_" + d).transform; o.SetParent(g, false); o.position = home;
+            var core = GameObject.CreatePrimitive(PrimitiveType.Sphere); Object.DestroyImmediate(core.GetComponent<Collider>());
+            core.name = "Core"; core.transform.SetParent(o, false); core.transform.localScale = Vector3.one * 0.15f;
+            var coreR = core.GetComponent<MeshRenderer>(); coreR.sharedMaterial = orbM; coreR.shadowCastingMode = ShadowCastingMode.Off;
+            var halo = GameObject.CreatePrimitive(PrimitiveType.Quad); Object.DestroyImmediate(halo.GetComponent<Collider>());
+            halo.name = "Halo"; halo.transform.SetParent(o, false); halo.transform.localScale = Vector3.one * 0.32f;
+            var haloR = halo.GetComponent<MeshRenderer>(); haloR.sharedMaterial = softDot; haloR.shadowCastingMode = ShadowCastingMode.Off; haloR.receiveShadows = false;
+            var label = new GameObject("Digit", typeof(RectTransform)).AddComponent<TextMeshPro>();
+            label.transform.SetParent(o, false); label.transform.localPosition = new Vector3(0, 0, -0.082f);
+            label.font = jp; label.text = d.ToString(); label.rectTransform.sizeDelta = new Vector2(0.12f, 0.12f);
+            label.alignment = TextAlignmentOptions.Center; label.enableAutoSizing = false; label.fontSize = 0.9f; label.fontStyle = FontStyles.Bold;
+            label.color = new Color(0.1f, 0.05f, 0.03f);
+            var sc = o.gameObject.AddComponent<SphereCollider>(); sc.radius = 0.1f;
+            var co = o.gameObject.AddComponent<CodeOrb>();
+            Set(co, "digit", d); Set(co, "core", coreR); Set(co, "halo", haloR); Set(co, "label", label); Set(co, "grab", sc);
+            SetColor(co, "color", OrbColor(d)); SetVector(co, "home", home);
+            orbs[d - 1] = co;
+        }
+        var tc = chestT.gameObject.AddComponent<TangoChest>();
+        Set(tc, "board", board); Set(tc, "cellSize", CellSize);
+        SetArray(tc, "tiles", tiles); SetArray(tc, "suns", suns); SetArray(tc, "moons", moons);
+        Set(tc, "selector", sel); Set(tc, "plate", plate.GetComponent<Renderer>());
+        Set(tc, "chestModel", model); Set(tc, "openClip", clip); Set(tc, "openClipEnd", ChestOpenEnd);
+        Set(tc, "chestLight", cl); SetArray(tc, "orbs", orbs); Set(tc, "orbsInside", inside);
+
+        // ----- Fontaine au centre de la pièce : socle, colonne, vasque, eau, jet ; quatre coupelles côté porte
+        var f = new GameObject("Fountain").transform; f.SetParent(root, false); f.position = new Vector3(C.x, Floor, C.z);
+        var stone = M("M_DoorBlock") ?? M("M_LanternStone");   // granit des blocs de la grotte
+        Cyl("Plinth", f, new Vector3(0, 0.04f, 0), new Vector3(1.15f, 0.04f, 1.15f), stone);
+        Cyl("Plinth2", f, new Vector3(0, 0.11f, 0), new Vector3(0.8f, 0.035f, 0.8f), stone);
+        Cyl("Column", f, new Vector3(0, 0.5f, 0), new Vector3(0.36f, 0.36f, 0.36f), stone);
+        Cyl("Collar", f, new Vector3(0, 0.84f, 0), new Vector3(0.55f, 0.03f, 0.55f), stone);
+        Cyl("Basin", f, new Vector3(0, 0.92f, 0), new Vector3(1.0f, 0.06f, 1.0f), stone);
+        // Rebord de la vasque : anneau de 24 segments autour de l'eau
+        for (int k = 0; k < 24; k++)
+        {
+            float a = k * Mathf.PI * 2f / 24f;
+            var seg = Box("Rim", f, f.position + new Vector3(Mathf.Cos(a) * 0.465f, 1.02f, Mathf.Sin(a) * 0.465f), new Vector3(0.075f, 0.09f, 0.13f), stone, 1f);
+            seg.transform.rotation = Quaternion.Euler(0, -a * Mathf.Rad2Deg, 0);
+        }
+        var waterM = Emissive("M_FountainWater", new Color(0.18f, 0.42f, 0.55f), new Color(0.05f, 0.11f, 0.15f), 0.95f);
+        var water = Cyl("Water", f, new Vector3(0, 1.0f, 0), new Vector3(0.88f, 0.004f, 0.88f), waterM).GetComponent<Renderer>();
+        Cyl("Spout", f, new Vector3(0, 1.04f, 0), new Vector3(0.1f, 0.05f, 0.1f), stone);
+        var fcol = f.gameObject.AddComponent<CapsuleCollider>(); fcol.center = new Vector3(0, 0.52f, 0); fcol.radius = 0.5f; fcol.height = 1.05f;
+        var jet = FountainJet(f, new Vector3(0, 1.08f, 0));
+        var fs = f.gameObject.AddComponent<AudioSource>(); fs.playOnAwake = false; fs.loop = true; fs.spatialBlend = 1f; fs.volume = 0.22f; fs.maxDistance = 9f; fs.rolloffMode = AudioRolloffMode.Linear;
+
+        var puzzle = f.gameObject.AddComponent<FinalAltarPuzzle>();
+        var cups = new OrbCup[4];
+        var numbers = new[] { "一", "二", "三", "四" };
         for (int i = 0; i < 4; i++)
         {
-            var w = new GameObject("Wheel_" + i).transform; w.SetParent(box, false);
-            w.localPosition = new Vector3(-0.3f + i * 0.2f, 0.13f, -0.25f);
-            var drum = GameObject.CreatePrimitive(PrimitiveType.Cylinder); Object.DestroyImmediate(drum.GetComponent<Collider>());
-            drum.name = "Drum"; drum.transform.SetParent(w, false); drum.transform.localRotation = Quaternion.Euler(0, 0, 90);
-            drum.transform.localScale = new Vector3(0.12f, 0.06f, 0.12f);
-            drum.GetComponent<MeshRenderer>().sharedMaterial = gold;
-            var digit = new GameObject("Digit", typeof(RectTransform)).AddComponent<TextMeshPro>();
-            digit.transform.SetParent(w, false); digit.transform.localPosition = new Vector3(0, 0, -0.065f);
-            digit.rectTransform.sizeDelta = new Vector2(0.1f, 0.1f); digit.alignment = TextAlignmentOptions.Center;
-            digit.enableAutoSizing = true; digit.fontSizeMin = 0.1f; digit.fontSizeMax = 2f; digit.color = new Color(0.08f, 0.05f, 0.02f); digit.text = "0";
-            // Emplacement vide au-dessus de chaque roue
-            var slot = GameObject.CreatePrimitive(PrimitiveType.Cube); Object.DestroyImmediate(slot.GetComponent<Collider>());
-            slot.name = "Slot"; slot.transform.SetParent(box, false);
-            slot.transform.localPosition = new Vector3(-0.3f + i * 0.2f, 0.25f, -0.231f); slot.transform.localScale = new Vector3(0.09f, 0.07f, 0.004f);
-            slot.GetComponent<MeshRenderer>().sharedMaterial = slotM;
-            var col = w.gameObject.AddComponent<BoxCollider>(); col.size = new Vector3(0.16f, 0.16f, 0.16f);
-            var aw = w.gameObject.AddComponent<AltarWheel>();
-            Set(aw, "index", i); Set(aw, "drum", drum.transform); Set(aw, "digitText", digit); Set(aw, "puzzle", puzzle);
-            wheels[i] = aw;
+            float a = Mathf.Deg2Rad * (-150f + 40f * i);
+            var dir = new Vector3(Mathf.Cos(a), 0, Mathf.Sin(a));
+            var cup = new GameObject("Cup_" + (i + 1)).transform; cup.SetParent(f, false);
+            cup.localPosition = dir * 0.55f + Vector3.up * 1.035f;
+            cup.localRotation = Quaternion.LookRotation(dir);
+            LocalCyl("Stem", cup, new Vector3(0, 0.0f, 0), new Vector3(0.07f, 0.04f, 0.07f), stone);
+            LocalCyl("Bowl", cup, new Vector3(0, 0.05f, 0), new Vector3(0.13f, 0.014f, 0.13f), gold);
+            var seat = new GameObject("Seat").transform; seat.SetParent(cup, false); seat.localPosition = new Vector3(0, 0.12f, 0);
+            var t = new GameObject("Number", typeof(RectTransform)).AddComponent<TextMeshPro>();
+            t.transform.SetParent(f, false);
+            t.transform.localPosition = dir * 0.515f + Vector3.up * 0.92f; t.transform.localRotation = Quaternion.LookRotation(-dir);
+            t.font = jp; t.text = numbers[i]; t.rectTransform.sizeDelta = new Vector2(0.14f, 0.12f);
+            t.alignment = TextAlignmentOptions.Center; t.enableAutoSizing = false; t.fontSize = 1.8f; t.color = new Color(0.78f, 0.58f, 0.22f);
+            var cc = cup.gameObject.AddComponent<BoxCollider>(); cc.center = new Vector3(0, 0.08f, 0); cc.size = new Vector3(0.2f, 0.22f, 0.2f);
+            var oc = cup.gameObject.AddComponent<OrbCup>();
+            Set(oc, "index", i); Set(oc, "seat", seat); Set(oc, "puzzle", puzzle);
+            cups[i] = oc;
         }
-        // Clochette (suzu) cachée dans le coffret
-        var bell = new GameObject("Suzu").transform; bell.SetParent(box, false); bell.localPosition = new Vector3(0, 0.16f, 0.02f);
+        // Clochette (suzu) cachée sous l'eau, au centre de la vasque
+        var bell = new GameObject("Suzu").transform; bell.SetParent(f, false); bell.localPosition = new Vector3(0, 0.93f, 0);
         foreach (var (bx, by) in new[] { (-0.04f, 0f), (0.04f, 0f), (0f, 0.06f) })
         {
             var s = GameObject.CreatePrimitive(PrimitiveType.Sphere); Object.DestroyImmediate(s.GetComponent<Collider>());
             s.transform.SetParent(bell, false); s.transform.localPosition = new Vector3(bx, by, 0); s.transform.localScale = Vector3.one * 0.07f;
             s.GetComponent<MeshRenderer>().sharedMaterial = gold;
         }
-        LocalBox("Cord", bell, new Vector3(0, -0.07f, 0), new Vector3(0.012f, 0.12f, 0.012f), Flat("M_RedCord", new Color(0.7f, 0.1f, 0.08f), 0.3f));
-        var bellCol = bell.gameObject.AddComponent<SphereCollider>(); bellCol.radius = 0.1f; bellCol.center = new Vector3(0, 0.03f, 0);
+        LocalBox("Cord", bell, new Vector3(0, 0.13f, 0), new Vector3(0.012f, 0.12f, 0.012f), Flat("M_RedCord", new Color(0.7f, 0.1f, 0.08f), 0.3f));
+        var bellCol = bell.gameObject.AddComponent<SphereCollider>(); bellCol.radius = 0.12f; bellCol.center = new Vector3(0, 0.03f, 0);
         bell.gameObject.AddComponent<AudioSource>();
         var suzu = bell.gameObject.AddComponent<SuzuBell>(); Set(suzu, "altar", puzzle);
-        var bl = new GameObject("BellLight").AddComponent<Light>(); bl.transform.SetParent(box, false); bl.transform.localPosition = new Vector3(0, 0.5f, -0.1f);
-        bl.type = LightType.Point; bl.color = new Color(1f, 0.85f, 0.5f); bl.range = 3f; bl.intensity = 0f; bl.shadows = LightShadows.None;
-        var click = box.gameObject.AddComponent<AudioSource>(); click.playOnAwake = false; click.spatialBlend = 1f; click.volume = 0.5f;
+        var bl = new GameObject("BellLight").AddComponent<Light>(); bl.transform.SetParent(f, false); bl.transform.localPosition = new Vector3(0, 1.7f, 0);
+        bl.type = LightType.Point; bl.color = new Color(0.75f, 0.9f, 1f); bl.range = 4f; bl.intensity = 0f; bl.shadows = LightShadows.None;
 
-        SetArray(puzzle, "wheels", wheels);
-        Set(puzzle, "lid", lid); Set(puzzle, "bell", bell); Set(puzzle, "bellLight", bl); Set(puzzle, "clickSource", click); Set(puzzle, "screenInspect", screen);
+        SetArray(puzzle, "cups", cups);
+        Set(puzzle, "chest", tc); Set(puzzle, "bell", bell); Set(puzzle, "bellLight", bl);
+        Set(puzzle, "water", water); Set(puzzle, "jet", jet); Set(puzzle, "screenInspect", screen); Set(puzzle, "flow", fs);
+        return $"coffre ×{scale:F3} ({ChestWidth:F2} × {chestH:F2} × {chestD:F2} m)";
+    }
+
+    static Color OrbColor(int d)
+    {
+        // Neuf teintes vives (bleu, rouge, or… comme les comètes de la référence)
+        var hues = new[] { 0.58f, 0.0f, 0.12f, 0.33f, 0.78f, 0.5f, 0.07f, 0.9f, 0.66f };
+        return Color.HSVToRGB(hues[d - 1], d == 3 ? 0.65f : 0.75f, 1f);
+    }
+
+    static Material ChestMaterial()
+    {
+        Directory.CreateDirectory(Art);
+        string p = Art + "/M_Chest.mat";
+        var m = AssetDatabase.LoadAssetAtPath<Material>(p);
+        if (m == null) { m = new Material(Shader.Find("Universal Render Pipeline/Lit")); AssetDatabase.CreateAsset(m, p); }
+        const string T = "Assets/Animated PBR Chest Demo/Textures/WoodChest_Wood_Chest_";
+        m.SetTexture("_BaseMap", AssetDatabase.LoadAssetAtPath<Texture2D>(T + "AlbedoTransparency.png"));
+        m.SetColor("_BaseColor", new Color(0.82f, 0.78f, 0.74f));
+        m.SetTexture("_MetallicGlossMap", AssetDatabase.LoadAssetAtPath<Texture2D>(T + "MetallicSmoothness.png")); m.EnableKeyword("_METALLICSPECGLOSSMAP");
+        m.SetFloat("_Smoothness", 0.6f);
+        m.SetTexture("_BumpMap", AssetDatabase.LoadAssetAtPath<Texture2D>(T + "Normal.png")); m.EnableKeyword("_NORMALMAP");
+        EditorUtility.SetDirty(m);
+        return m;
+    }
+
+    /// <summary>Symboles de la serrure (soleil, lune, cadre de sélection) : textures dessinées par code, découpe alpha.</summary>
+    static Material SymbolMaterial(string kind)
+    {
+        var tex = DrawTex($"T_Tango{kind}", 128, (u01, v01) =>
+        {
+            float u = u01 * 2f - 1f, v = v01 * 2f - 1f, r = Mathf.Sqrt(u * u + v * v);
+            if (kind == "Sun")
+            {
+                float ang = Mathf.Atan2(v, u), ray = 0.72f + 0.2f * Mathf.Pow(Mathf.Abs(Mathf.Cos(ang * 4f)), 6f);
+                if (r < 0.5f) return Color.Lerp(new Color(1f, 0.86f, 0.3f), new Color(0.98f, 0.55f, 0.1f), r / 0.5f);
+                if (r < ray) return new Color(0.95f, 0.5f, 0.08f);
+            }
+            else if (kind == "Moon")
+            {
+                float r2 = Mathf.Sqrt((u - 0.32f) * (u - 0.32f) + (v - 0.2f) * (v - 0.2f));
+                if (r < 0.78f && r2 > 0.62f) return Color.Lerp(new Color(0.75f, 0.85f, 1f), new Color(0.3f, 0.42f, 0.78f), Mathf.Clamp01((r - 0.3f) / 0.5f));
+            }
+            else if (Mathf.Max(Mathf.Abs(u), Mathf.Abs(v)) > 0.84f) return new Color(1f, 0.92f, 0.45f);
+            return new Color(0, 0, 0, 0);
+        });
+        var m = AlphaMat($"M_Tango{kind}", tex, false, Color.white);
+        m.SetFloat("_Smoothness", 0.3f);
+        m.EnableKeyword("_EMISSION"); m.SetTexture("_EmissionMap", tex);
+        m.SetColor("_EmissionColor", kind == "Select" ? new Color(0.9f, 0.75f, 0.3f) : new Color(0.25f, 0.25f, 0.25f));
+        m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.RealtimeEmissive;
+        m.SetFloat("_Cull", 2f);
+        EditorUtility.SetDirty(m);
+        return m;
+    }
+
+    static Renderer Quad(string name, Transform parent, Vector3 lp, float size, Material m)
+    {
+        var q = GameObject.CreatePrimitive(PrimitiveType.Quad); Object.DestroyImmediate(q.GetComponent<Collider>());
+        q.name = name; q.transform.SetParent(parent, false); q.transform.localPosition = lp; q.transform.localScale = new Vector3(size, size, 1f);
+        var r = q.GetComponent<MeshRenderer>(); r.sharedMaterial = m; r.shadowCastingMode = ShadowCastingMode.Off;
+        return r;
+    }
+
+    static GameObject Cyl(string name, Transform parent, Vector3 lp, Vector3 scale, Material m)
+    {
+        var c = LocalCyl(name, parent, lp, scale, m); c.isStatic = true; return c;
+    }
+
+    static GameObject LocalCyl(string name, Transform parent, Vector3 lp, Vector3 scale, Material m)
+    {
+        var c = GameObject.CreatePrimitive(PrimitiveType.Cylinder); Object.DestroyImmediate(c.GetComponent<Collider>());
+        c.name = name; c.transform.SetParent(parent, false); c.transform.localPosition = lp; c.transform.localScale = scale;
+        c.GetComponent<MeshRenderer>().sharedMaterial = m;
+        return c;
+    }
+
+    static ParticleSystem FountainJet(Transform parent, Vector3 lp)
+    {
+        var go = new GameObject("Jet"); go.transform.SetParent(parent, false); go.transform.localPosition = lp;
+        go.transform.localRotation = Quaternion.Euler(-90, 0, 0);
+        var ps = go.AddComponent<ParticleSystem>();
+        var main = ps.main; main.loop = true; main.startLifetime = 0.75f; main.startSpeed = new ParticleSystem.MinMaxCurve(1.1f, 1.4f);
+        main.startSize = new ParticleSystem.MinMaxCurve(0.018f, 0.032f); main.gravityModifier = 0.55f; main.maxParticles = 120;
+        main.startColor = new Color(0.75f, 0.9f, 1f, 0.75f); main.simulationSpace = ParticleSystemSimulationSpace.World;
+        var em = ps.emission; em.rateOverTime = 45f;
+        var sh = ps.shape; sh.shapeType = ParticleSystemShapeType.Cone; sh.angle = 9f; sh.radius = 0.01f;
+        var col = ps.colorOverLifetime; col.enabled = true;
+        var gr = new Gradient(); gr.SetKeys(new[] { new GradientColorKey(Color.white, 0), new GradientColorKey(Color.white, 1) },
+            new[] { new GradientAlphaKey(0.9f, 0), new GradientAlphaKey(0.7f, 0.7f), new GradientAlphaKey(0f, 1) }); col.color = gr;
+        var r = go.GetComponent<ParticleSystemRenderer>(); r.sharedMaterial = M("M_SoftDot"); r.shadowCastingMode = ShadowCastingMode.Off;
+        return ps;
+    }
+
+    // ---------------------------------------------------------------- mobilier et maison laissée à l'abandon
+    static string Furnish(Transform root)
+    {
+        var g = new GameObject("Furnishing").transform; g.SetParent(root, false);
+        var rng = new System.Random(33);
+        float ix = W / 2f - 0.11f, iz = D / 2f - 0.11f;
+        Directory.CreateDirectory(Art);
+
+        // Caisses de bois usées (pack « Worn wooden crate », matériau copié en URP) : piles dans deux coins
+        var crateMesh = AssetDatabase.LoadAllAssetsAtPath("Assets/Hocker/Worn wooden crate/Box/Meshes/box_low.fbx").OfType<Mesh>().First();
+        var crateM = CrateMaterial();
+        int crates = 0;
+        void Crate(Vector3 basePos, float size, float yaw, float tilt = 0f)
+        {
+            var go = new GameObject("Crate"); go.transform.SetParent(g, false);
+            go.transform.position = basePos + Vector3.up * size / 2f;
+            go.transform.rotation = Quaternion.Euler(tilt, yaw, 0);
+            go.transform.localScale = Vector3.one * size / 2f;
+            go.AddComponent<MeshFilter>().sharedMesh = crateMesh;
+            go.AddComponent<MeshRenderer>().sharedMaterial = crateM;
+            go.AddComponent<BoxCollider>().size = Vector3.one * 2f;
+            go.isStatic = true; crates++;
+        }
+        // Coin sud-est (à droite en entrant)
+        var se = new Vector3(ix, Floor, C.z - iz);
+        Crate(se + new Vector3(-0.36f, 0, 0.36f), 0.62f, 4f);
+        Crate(se + new Vector3(-1.02f, 0, 0.34f), 0.55f, -9f);
+        Crate(se + new Vector3(-0.34f, 0, 1.0f), 0.55f, 13f);
+        Crate(se + new Vector3(-0.4f, 0.62f, 0.4f), 0.5f, 24f);
+        Crate(se + new Vector3(-0.98f, 0.55f, 0.38f), 0.42f, -18f);
+        Crate(se + new Vector3(-0.42f, 1.12f, 0.42f), 0.36f, 41f);
+        // Coin nord-est : une petite pile, une caisse isolée ; une autre près de la porte, côté ouest
+        var ne = new Vector3(ix, Floor, C.z + iz);
+        Crate(ne + new Vector3(-0.35f, 0, -0.95f), 0.58f, -6f);
+        Crate(ne + new Vector3(-0.38f, 0.58f, -0.92f), 0.45f, 17f);
+        Crate(ne + new Vector3(-1.25f, 0, -0.5f), 0.5f, 33f);
+        Crate(new Vector3(-2.2f, Floor, C.z - iz + 0.55f), 0.48f, 27f);
+
+        // Étagères poussiéreuses (pack « Low Poly Interior Props », variantes « Dirty », matériaux copiés)
+        GameObject Prop(string prefab, Vector3 pos, float yaw, Vector3? euler = null)
+        {
+            var src = AssetDatabase.LoadAssetAtPath<GameObject>($"Assets/3Digitalis/LowPolyInteriorPropsPack/Prefabs/{prefab}.prefab");
+            var go = (GameObject)PrefabUtility.InstantiatePrefab(src);
+            PrefabUtility.UnpackPrefabInstance(go, PrefabUnpackMode.Completely, InteractionMode.AutomatedAction);
+            go.transform.SetParent(g, false); go.transform.position = pos;
+            go.transform.rotation = Quaternion.Euler(euler ?? new Vector3(0, yaw, 0));
+            foreach (var r in go.GetComponentsInChildren<MeshRenderer>())
+                r.sharedMaterials = r.sharedMaterials.Select(CopyMat).ToArray();
+            foreach (var c in go.GetComponentsInChildren<Collider>()) Object.DestroyImmediate(c);
+            foreach (var t in go.GetComponentsInChildren<Transform>()) t.gameObject.isStatic = true;
+            return go;
+        }
+        // Mur est : deux étagères l'une au-dessus de l'autre, et une troisième plus loin
+        float ex = ix - 0.16f;
+        foreach (var (z, y) in new[] { (C.z - 0.2f, 1.25f), (C.z - 0.2f, 1.8f), (C.z + 1.6f, 1.5f) })
+            Prop("P_Shelf_Dirty", new Vector3(ex, Floor + y, z), ShelfYaw);
+        Prop("P_Books_01_Dirty", new Vector3(ex, Floor + 1.27f, C.z - 0.55f), ShelfYaw);
+        Prop("P_Books_02_Dirty", new Vector3(ex, Floor + 1.27f, C.z + 0.05f), ShelfYaw + 15f);
+        Prop("P_Clock_Dirty", new Vector3(ex, Floor + 1.82f, C.z - 0.45f), ShelfYaw);
+        Prop("P_Plant_Dirty", new Vector3(ex, Floor + 1.82f, C.z + 0.1f), ShelfYaw);
+        Prop("P_Books_02_Dirty", new Vector3(ex, Floor + 1.52f, C.z + 1.45f), ShelfYaw - 10f);
+        // Mur sud (à gauche de la porte) : une étagère ; un livre tombé au sol
+        Prop("P_Shelf_Dirty", new Vector3(-3.1f, Floor + 1.45f, C.z - iz + 0.16f), ShelfYaw - 90f);
+        Prop("P_Books_01_Dirty", new Vector3(-3.35f, Floor + 1.47f, C.z - iz + 0.16f), ShelfYaw - 100f);
+        Prop("P_Books_01_Dirty", new Vector3(ex - 0.55f, Floor + 0.02f, C.z + 0.5f), 0, new Vector3(0, 63f, 88f));
+
+        // Poutres d'entrait sous le haut plafond, lanterne de papier suspendue (référence HouseInterior)
+        foreach (var z in new[] { C.z - 1.6f, C.z + 1.6f })
+            Box("TieBeam", g, new Vector3(0, Floor + WallH - 0.55f, z), new Vector3(W - 0.2f, 0.22f, 0.2f), wood, 1.8f);
+        var paperLit = M("M_AndonPaper");
+        var lantern = new GameObject("Chochin").transform; lantern.SetParent(g, false); lantern.position = new Vector3(-1.7f, Floor + 2.45f, C.z - 1.6f);
+        var body = GameObject.CreatePrimitive(PrimitiveType.Sphere); Object.DestroyImmediate(body.GetComponent<Collider>());
+        body.name = "Paper"; body.transform.SetParent(lantern, false); body.transform.localScale = new Vector3(0.42f, 0.55f, 0.42f); body.GetComponent<MeshRenderer>().sharedMaterial = paperLit;
+        LocalCyl("Cap_Top", lantern, new Vector3(0, 0.27f, 0), new Vector3(0.2f, 0.02f, 0.2f), lacquer);
+        LocalCyl("Cap_Bottom", lantern, new Vector3(0, -0.27f, 0), new Vector3(0.2f, 0.02f, 0.2f), lacquer);
+        float cord = WallH - 0.66f - 2.45f - 0.27f;
+        LocalBox("Cord", lantern, new Vector3(0, 0.27f + cord / 2f, 0), new Vector3(0.012f, cord, 0.012f), lacquer);
+        var ll = new GameObject("Light").AddComponent<Light>(); ll.transform.SetParent(lantern, false);
+        ll.type = LightType.Point; ll.color = new Color(1f, 0.72f, 0.42f); ll.range = 6.5f; ll.intensity = 1.3f; ll.shadows = LightShadows.None;
+
+        // Abandon : feuilles mortes entrées par la porte, toiles d'araignée, taches de poussière, grains de poussière dans l'air
+        int leaves = Leaves(g, rng);
+        Cobwebs(g, ix, iz);
+        Dust(g, rng, ix, iz);
+        Motes(g);
+        return $"{crates} caisses, étagères, {leaves} feuilles, toiles, poussière";
+    }
+
+    const float ShelfYaw = -90f;
+
+    static Material CopyMat(Material src)
+    {
+        if (src == null) return null;
+        string p = $"{Art}/{src.name}.mat";
+        var m = AssetDatabase.LoadAssetAtPath<Material>(p);
+        if (m == null) { AssetDatabase.CopyAsset(AssetDatabase.GetAssetPath(src), p); m = AssetDatabase.LoadAssetAtPath<Material>(p); }
+        return m;
+    }
+
+    static Material CrateMaterial()
+    {
+        string p = Art + "/M_Crate.mat";
+        var m = AssetDatabase.LoadAssetAtPath<Material>(p);
+        if (m == null) { m = new Material(Shader.Find("Universal Render Pipeline/Lit")); AssetDatabase.CreateAsset(m, p); }
+        const string T = "Assets/Hocker/Worn wooden crate/Box/Materials/Textures/box_low_DefaultMaterial_";
+        m.SetTexture("_BaseMap", AssetDatabase.LoadAssetAtPath<Texture2D>(T + "BaseColor.png")); m.SetColor("_BaseColor", new Color(0.85f, 0.8f, 0.74f));
+        m.SetTexture("_BumpMap", AssetDatabase.LoadAssetAtPath<Texture2D>(T + "Normal.png")); m.EnableKeyword("_NORMALMAP");
+        m.SetFloat("_Smoothness", 0.12f); m.SetFloat("_Metallic", 0f);
+        EditorUtility.SetDirty(m);
+        return m;
+    }
+
+    /// <summary>Texture dessinée par code (alpha), mise en cache dans Art/Interior.</summary>
+    static Texture2D DrawTex(string name, int n, Func<float, float, Color> f)
+    {
+        Directory.CreateDirectory(Art);
+        string tp = $"{Art}/{name}.png";
+        if (!File.Exists(tp))
+        {
+            var px = new Color[n * n];
+            for (int y = 0; y < n; y++) for (int x = 0; x < n; x++) px[y * n + x] = f((x + 0.5f) / n, (y + 0.5f) / n);
+            var tex = new Texture2D(n, n, TextureFormat.RGBA32, true); tex.SetPixels(px); tex.Apply();
+            File.WriteAllBytes(tp, tex.EncodeToPNG()); Object.DestroyImmediate(tex);
+            AssetDatabase.ImportAsset(tp);
+            var ti = (TextureImporter)AssetImporter.GetAtPath(tp); ti.alphaIsTransparency = true; ti.wrapMode = TextureWrapMode.Clamp; ti.maxTextureSize = n; ti.SaveAndReimport();
+        }
+        return AssetDatabase.LoadAssetAtPath<Texture2D>(tp);
+    }
+
+    static Material AlphaMat(string name, Texture2D tex, bool transparent, Color tint)
+    {
+        string mp = $"{Art}/{name}.mat";
+        var m = AssetDatabase.LoadAssetAtPath<Material>(mp);
+        if (m == null) { m = new Material(Shader.Find("Universal Render Pipeline/Lit")); AssetDatabase.CreateAsset(m, mp); }
+        m.SetTexture("_BaseMap", tex); m.SetColor("_BaseColor", tint); m.SetFloat("_Smoothness", 0.1f);
+        if (transparent)
+        {
+            m.SetFloat("_Surface", 1f); m.SetFloat("_Blend", 0f); m.SetFloat("_ZWrite", 0f);
+            m.SetFloat("_SrcBlend", (float)BlendMode.SrcAlpha); m.SetFloat("_DstBlend", (float)BlendMode.OneMinusSrcAlpha);
+            m.EnableKeyword("_SURFACE_TYPE_TRANSPARENT"); m.SetOverrideTag("RenderType", "Transparent");
+            m.renderQueue = (int)RenderQueue.Transparent; m.SetFloat("_Cull", 0f);
+        }
+        else { m.SetFloat("_AlphaClip", 1f); m.SetFloat("_Cutoff", 0.5f); m.EnableKeyword("_ALPHATEST_ON"); m.renderQueue = (int)RenderQueue.AlphaTest; m.SetFloat("_Cull", 0f); }
+        EditorUtility.SetDirty(m);
+        return m;
+    }
+
+    static GameObject MeshObj(string name, Transform parent, List<Vector3> v, List<Vector2> uv, List<int> t, Material m)
+    {
+        var mesh = new Mesh { name = name }; mesh.SetVertices(v); mesh.SetUVs(0, uv); mesh.SetTriangles(t, 0);
+        mesh.RecalculateNormals(); mesh.RecalculateBounds(); AssetDatabase.AddObjectToAsset(mesh, bank);
+        var go = new GameObject(name); go.transform.SetParent(parent, false);
+        go.AddComponent<MeshFilter>().sharedMesh = mesh;
+        var r = go.AddComponent<MeshRenderer>(); r.sharedMaterial = m; r.shadowCastingMode = ShadowCastingMode.Off;
+        go.isStatic = true;
+        return go;
+    }
+
+    // Feuilles mortes : atlas 2 × 2 (quatre teintes d'automne), un seul maillage
+    static int Leaves(Transform g, System.Random rng)
+    {
+        float R(float a, float b) => a + (float)rng.NextDouble() * (b - a);
+        var cols = new[] { new Color(0.62f, 0.32f, 0.12f), new Color(0.72f, 0.5f, 0.16f), new Color(0.45f, 0.22f, 0.1f), new Color(0.55f, 0.42f, 0.2f) };
+        var tex = DrawTex("T_Leaves", 256, (u, v) =>
+        {
+            int cell = (u < 0.5f ? 0 : 1) + (v < 0.5f ? 0 : 2);
+            float lu = (u % 0.5f) * 4f - 1f, lv = (v % 0.5f) * 4f - 1f;
+            float w = 0.42f * Mathf.Sqrt(Mathf.Max(0f, 1f - lv * lv)) * (1f + 0.25f * Mathf.Sin(lv * 9f) * (cell % 2 == 0 ? 1f : 0f));
+            if (Mathf.Abs(lu) > w || Mathf.Abs(lv) > 0.92f) return new Color(0, 0, 0, 0);
+            float vein = Mathf.Abs(lu) < 0.03f || Mathf.Abs(Mathf.Abs(lu) - Mathf.Abs(lv - 0.2f) * 0.5f) < 0.025f ? 0.75f : 1f;
+            var c = cols[cell] * vein * (0.85f + 0.15f * Mathf.PerlinNoise(u * 30f, v * 30f)); c.a = 1f;
+            return c;
+        });
+        var m = AlphaMat("M_Leaves", tex, false, Color.white);
+        var v3 = new List<Vector3>(); var uv = new List<Vector2>(); var t = new List<int>();
+        int n = 0;
+        for (int i = 0; i < 90; i++)
+        {
+            // Plus denses près de la porte de lune et le long des murs
+            Vector3 p;
+            if (i < 40) p = new Vector3(R(-1.6f, 1.6f) * (1f - i / 60f), 0, C.z - D / 2f + 0.25f + Mathf.Pow((float)rng.NextDouble(), 2f) * 2.6f);
+            else if (i < 70)
+            {
+                bool ew = rng.Next(2) == 0;
+                p = ew ? new Vector3((rng.Next(2) == 0 ? -1 : 1) * R(3.6f, 4.25f), 0, C.z + R(-3.2f, 3.2f))
+                       : new Vector3(R(-4.2f, 4.2f), 0, C.z + (rng.Next(2) == 0 ? -1 : 1) * R(2.8f, 3.3f));
+            }
+            else p = new Vector3(R(-4f, 4f), 0, C.z + R(-3.2f, 3.2f));
+            if (new Vector2(p.x, p.z - C.z).magnitude < 0.75f) continue;   // pas sous la fontaine
+            float s = R(0.07f, 0.13f), a = R(0, Mathf.PI * 2f);
+            var right = new Vector3(Mathf.Cos(a), 0, Mathf.Sin(a)) * s * 0.5f; var fwd = new Vector3(-right.z, 0, right.x);
+            var c = new Vector3(p.x, Floor + 0.012f + i * 0.00004f, p.z);
+            float tilt = R(-0.01f, 0.02f);
+            v3.Add(c - right - fwd); v3.Add(c - right + fwd + Vector3.up * tilt); v3.Add(c + right + fwd); v3.Add(c + right - fwd + Vector3.up * tilt);
+            int cell = rng.Next(4); float u0 = (cell % 2) * 0.5f, v0 = (cell / 2) * 0.5f;
+            uv.Add(new Vector2(u0, v0)); uv.Add(new Vector2(u0, v0 + 0.5f)); uv.Add(new Vector2(u0 + 0.5f, v0 + 0.5f)); uv.Add(new Vector2(u0 + 0.5f, v0));
+            int b = n * 4; t.AddRange(new[] { b, b + 1, b + 2, b, b + 2, b + 3 }); n++;
+        }
+        MeshObj("DeadLeaves", g, v3, uv, t, m);
+        return n;
+    }
+
+    // Toiles d'araignée dans les coins hauts et sous les entraits
+    static void Cobwebs(Transform g, float ix, float iz)
+    {
+        var tex = DrawTex("T_Cobweb", 256, (u, v) =>
+        {
+            // Coin en (0,0) : rayons et arcs festonnés
+            float r = Mathf.Sqrt(u * u + v * v), a = Mathf.Atan2(v, u) / (Mathf.PI / 2f);
+            if (r > 0.98f) return new Color(1, 1, 1, 0);
+            float spoke = Mathf.Abs(Mathf.Repeat(a * 7f, 1f) - 0.5f) < 0.035f / Mathf.Max(0.15f, r) ? 1f : 0f;
+            float sag = r + 0.035f * Mathf.Sin(Mathf.Repeat(a * 7f, 1f) * Mathf.PI);
+            float ring = Mathf.Abs(Mathf.Repeat(sag * 9f, 1f) - 0.5f) < 0.06f ? 1f : 0f;
+            float alpha = Mathf.Max(spoke, ring * 0.8f) * (1f - r) * 0.85f * (0.6f + 0.4f * Mathf.PerlinNoise(u * 12f, v * 12f));
+            return new Color(0.92f, 0.92f, 0.9f, alpha);
+        });
+        var m = AlphaMat("M_Cobweb", tex, true, Color.white);
+        var v3 = new List<Vector3>(); var uv = new List<Vector2>(); var t = new List<int>();
+        void Web(Vector3 corner, Vector3 a, Vector3 b, float size)
+        {
+            int k = v3.Count;
+            v3.Add(corner); v3.Add(corner + a * size); v3.Add(corner + (a + b) * size * 0.72f); v3.Add(corner + b * size);
+            uv.Add(new Vector2(0, 0)); uv.Add(new Vector2(1, 0)); uv.Add(new Vector2(0.72f, 0.72f)); uv.Add(new Vector2(0, 1));
+            t.AddRange(new[] { k, k + 1, k + 2, k, k + 2, k + 3 });
+        }
+        float top = Floor + WallH - 0.08f;
+        foreach (var sx in new[] { -1f, 1f }) foreach (var sz in new[] { -1f, 1f })
+        {
+            var corner = new Vector3(sx * ix, top, C.z + sz * iz);
+            // En biais entre les deux murs, sous le plafond
+            Web(corner, (new Vector3(-sx, 0, 0) * 0.75f + Vector3.down * 0.25f).normalized, (new Vector3(0, 0, -sz) * 0.75f + Vector3.down * 0.25f).normalized, sx * sz > 0 ? 0.95f : 0.7f);
+            Web(corner + Vector3.down * 0.02f, Vector3.down, new Vector3(-sx, 0, 0), 0.55f);
+        }
+        // Sous les entraits, contre les murs est et ouest
+        foreach (var z in new[] { C.z - 1.6f, C.z + 1.6f })
+            foreach (var sx in new[] { -1f, 1f })
+                Web(new Vector3(sx * ix, Floor + WallH - 0.66f, z + 0.1f), Vector3.down, new Vector3(0, 0, 1f), 0.45f);
+        MeshObj("Cobwebs", g, v3, uv, t, m);
+    }
+
+    // Taches de poussière sur les tatamis
+    static void Dust(Transform g, System.Random rng, float ix, float iz)
+    {
+        float R(float a, float b) => a + (float)rng.NextDouble() * (b - a);
+        var tex = DrawTex("T_DustPatch", 128, (u, v) =>
+        {
+            float du = u - 0.5f, dv = v - 0.5f, r = Mathf.Sqrt(du * du + dv * dv) * 2f;
+            float n = Mathf.PerlinNoise(u * 6f, v * 6f) * 0.6f + Mathf.PerlinNoise(u * 17f + 3f, v * 17f) * 0.4f;
+            float a = Mathf.Clamp01((1f - r) * 1.6f - 0.25f + (n - 0.5f) * 0.8f);
+            return new Color(0.42f, 0.38f, 0.32f, a * 0.55f);
+        });
+        var m = AlphaMat("M_DustPatch", tex, true, Color.white);
+        var v3 = new List<Vector3>(); var uv = new List<Vector2>(); var t = new List<int>();
+        for (int i = 0; i < 16; i++)
+        {
+            var c = new Vector3(R(-ix + 0.4f, ix - 0.4f), Floor + 0.016f + i * 0.0003f, C.z + R(-iz + 0.4f, iz - 0.4f));
+            if (i < 8) c = new Vector3((i % 2 == 0 ? -1 : 1) * R(ix - 0.9f, ix - 0.3f), c.y, C.z + R(-iz + 0.3f, iz - 0.3f));   // le long des murs
+            float s = R(0.6f, 1.4f), a = R(0, 6.28f);
+            var r = new Vector3(Mathf.Cos(a), 0, Mathf.Sin(a)) * s * 0.5f; var f = new Vector3(-r.z, 0, r.x) * R(0.6f, 1f);
+            int k = v3.Count;
+            v3.Add(c - r - f); v3.Add(c - r + f); v3.Add(c + r + f); v3.Add(c + r - f);
+            uv.Add(new Vector2(0, 0)); uv.Add(new Vector2(0, 1)); uv.Add(new Vector2(1, 1)); uv.Add(new Vector2(1, 0));
+            t.AddRange(new[] { k, k + 1, k + 2, k, k + 2, k + 3 });
+        }
+        MeshObj("DustPatches", g, v3, uv, t, m);
+    }
+
+    // Grains de poussière qui flottent dans la lumière
+    static void Motes(Transform g)
+    {
+        var go = new GameObject("DustMotes"); go.transform.SetParent(g, false); go.transform.position = new Vector3(C.x, Floor + 1.8f, C.z);
+        var ps = go.AddComponent<ParticleSystem>();
+        var main = ps.main; main.loop = true; main.prewarm = true; main.startLifetime = 12f; main.startSpeed = 0.02f;
+        main.startSize = new ParticleSystem.MinMaxCurve(0.008f, 0.018f); main.maxParticles = 70; main.startColor = new Color(1f, 0.92f, 0.75f, 0.5f);
+        var em = ps.emission; em.rateOverTime = 5f;
+        var sh = ps.shape; sh.shapeType = ParticleSystemShapeType.Box; sh.scale = new Vector3(W - 1f, 2.8f, D - 1f);
+        var no = ps.noise; no.enabled = true; no.strength = 0.05f; no.frequency = 0.2f; no.quality = ParticleSystemNoiseQuality.Low;
+        var col = ps.colorOverLifetime; col.enabled = true;
+        var gr = new Gradient(); gr.SetKeys(new[] { new GradientColorKey(Color.white, 0), new GradientColorKey(Color.white, 1) },
+            new[] { new GradientAlphaKey(0f, 0), new GradientAlphaKey(1f, 0.3f), new GradientAlphaKey(1f, 0.7f), new GradientAlphaKey(0f, 1) }); col.color = gr;
+        var r = go.GetComponent<ParticleSystemRenderer>(); r.sharedMaterial = M("M_SoftDot"); r.shadowCastingMode = ShadowCastingMode.Off;
+    }
+
+    static void SetColor(Object target, string field, Color c)
+    {
+        var so = new SerializedObject(target); so.FindProperty(field).colorValue = c; so.ApplyModifiedPropertiesWithoutUndo();
+    }
+
+    static void SetVector(Object target, string field, Vector3 v)
+    {
+        var so = new SerializedObject(target); so.FindProperty(field).vector3Value = v; so.ApplyModifiedPropertiesWithoutUndo();
     }
 
     // ---------------------------------------------------------------- barque lumineuse et cinématique

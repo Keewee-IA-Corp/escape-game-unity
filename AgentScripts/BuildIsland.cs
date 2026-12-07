@@ -350,7 +350,7 @@ public static class BuildIsland
 
         float baseY = PadH;
         float floorTop = baseY + 0.75f;
-        float wallH = 2.7f;
+        float wallH = 3.8f;   // maison haute (phase 33) : plafond à 3,8 m, porte de lune
 
         // Pilotis
         for (int ix = -2; ix <= 2; ix++)
@@ -366,8 +366,8 @@ public static class BuildIsland
         Prim(PrimitiveType.Cube, "Walls", parent, HouseC + Vector3.up * (floorTop + wallH / 2f), Vector3.zero,
             new Vector3(HouseW, wallH, HouseD), wood);
         var door = Prim(PrimitiveType.Cube, "MainDoor_Shoji", parent,
-            HouseC + new Vector3(0f, floorTop + 1.1f, -HouseD / 2f - 0.06f), Vector3.zero, new Vector3(2.6f, 2.2f, 0.1f), shoji);
-        Marker("House_Door", door.transform.position + new Vector3(0, -1.1f, -1.3f), 0f);
+            HouseC + new Vector3(0f, floorTop + 1.55f, -HouseD / 2f + 0.08f), Vector3.zero, new Vector3(3.4f, 3.1f, 0.1f), shoji);
+        Marker("House_Door", new Vector3(HouseC.x, floorTop, HouseC.z - HouseD / 2f - 1.3f), 0f);
 
         // Marches de pierre devant la porte (sol → engawa, 0,75 m)
         var stepM = Mat("PathStone", new Color(0.58f, 0.57f, 0.53f), 0.2f);

@@ -108,7 +108,7 @@ public static class BuildGameplay
     {
         var shelf = new GameObject("RuneOrbs").transform;
         shelf.SetParent(door, false);
-        shelf.localPosition = new Vector3(0, size.y * 0.5f + 0.1f, -0.16f);
+        shelf.localPosition = new Vector3(0, size.y * 0.5f + 0.13f, -0.34f);   // devant la porte de lune, au-dessus du cercle
         var wood = AssetDatabase.LoadAssetAtPath<Material>("Assets/_Project/Art/Materials/Blockout/M_WoodDark.mat");
         var softDot = AssetDatabase.LoadAssetAtPath<Material>(Gen + "/M_SoftDot.mat");
         var board = GameObject.CreatePrimitive(PrimitiveType.Cube); Object.DestroyImmediate(board.GetComponent<Collider>());

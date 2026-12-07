@@ -69,7 +69,9 @@ namespace KiriNoShima.Core
                 State.codes.sudoku = null;
                 State.codes.earthStart = null;
                 State.codes.coralCells = null; State.codes.coralShown = null;
+                State.codes.tango = null;
                 State.sudokuEntries = null;
+                State.tangoEntries = null;
                 State.coralMarks = null;
             }
             // Porte de la grotte : les blocs démarrent tournés au hasard à chaque partie (aucun bien orienté)
@@ -83,6 +85,15 @@ namespace KiriNoShima.Core
                 State.codes.coralCells = b.cells;
                 State.codes.coralShown = b.shown;
                 State.coralMarks = null; State.coralMistakes = 0;
+            }
+            // Rejouabilité : une nouvelle grille soleils/lunes pour le coffre de la maison
+            if (!State.codes.HasTango)
+            {
+                var t = TangoGenerator.Generate(rng);
+                State.codes.tango = t.givens;
+                State.codes.tangoSolution = t.solution;
+                State.codes.tangoSigns = t.signs;
+                State.tangoEntries = null;
             }
             // Rejouabilité : une nouvelle grille de sudoku à chaque partie (une sauvegarde d'avant le sudoku en reçoit une aussi)
             if (!State.codes.HasSudoku)
