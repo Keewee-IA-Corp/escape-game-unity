@@ -258545,6 +258545,8 @@ MonoBehaviour:
   bowFoam: {fileID: 595580674}
   sail: {fileID: 771186381670190326}
   sailBillow: 0.9
+  soraScale: 3.5
+  soraSide: 0
 --- !u!1 &1780348541
 GameObject:
   m_ObjectHideFlags: 0

@@ -1,5 +1,6 @@
 using System.Collections;
 using KiriNoShima.Core;
+using KiriNoShima.Narrative;
 using KiriNoShima.Player;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -26,7 +27,14 @@ namespace KiriNoShima.World
         [SerializeField] private Transform sail;
         [SerializeField] private float sailBillow = 0.9f;
 
+        [Header("Adieux de Sora (phase 38)")]
+        [Tooltip("Taille de l'esprit sur le ponton, en multiple de sa taille d'oiseau (0,3 m) : il doit rester visible depuis la barque.")]
+        [SerializeField] private float soraScale = 3.5f;
+        [Tooltip("Décalage latéral par rapport à l'axe du ponton (m).")]
+        [SerializeField] private float soraSide = 0f;
+
         public bool Running { get; private set; }
+        public Vector3 SoraSpot { get; private set; }
         public TrailRenderer Wake => wake;
         public Transform Sail => sail;
 
@@ -39,6 +47,9 @@ namespace KiriNoShima.World
 
         private IEnumerator Play(Transform boat, Transform dock)
         {
+            // Sora attend au bord du ponton et fait ses adieux pendant que la barque s'éloigne (voix non atténuée : source 2D)
+            var sora = SoraSpirit.Instance;
+            if (sora != null) { SoraSpot = DockEdge(boat, dock); sora.Anchor(SoraSpot, soraScale); }
             EventBus.Publish(new EndingStartedEvent());
             var player = FindAnyObjectByType<FirstPersonController>();
             var cam = Camera.main.transform;
@@ -85,7 +96,9 @@ namespace KiriNoShima.World
                 boat.position = new Vector3(pos.x, p0.y + 0.05f * Mathf.Sin(Time.time * 1.1f), pos.z);
                 boat.rotation = Quaternion.Slerp(startRot, Quaternion.LookRotation(tangent, Vector3.up), Mathf.Clamp01(t * 3f));
                 // Le regard se tourne vers l'île, puis vers la montagne qui se dévoile
-                var look = Quaternion.LookRotation((lookTarget - cam.position).normalized, Vector3.up);
+                // … sauf pendant les adieux : on regarde Sora sur le ponton
+                var target = sora != null && sora.Anchored && sora.Visible ? sora.transform.position + Vector3.up * 0.15f * soraScale : lookTarget;
+                var look = Quaternion.LookRotation((target - cam.position).normalized, Vector3.up);
                 cam.rotation = Quaternion.Slerp(cam.rotation, look, Time.deltaTime * 0.8f);
 
                 yield return null;
@@ -97,6 +110,39 @@ namespace KiriNoShima.World
             EventBus.Publish(new ScreenFadeEvent(Color.white, 1f, 2.5f));
             yield return new WaitForSeconds(2.8f);
             SceneManager.LoadScene(endingScene);
+        }
+
+        // Bout du ponton côté barque, sur l'axe des planches : on trouve le ponton sous la barque à quai,
+        // puis on marche de son centre vers la barque tant qu'il y a des planches.
+        private Vector3 DockEdge(Transform boat, Transform dock)
+        {
+            var outward = dock.forward; outward.y = 0f; outward.Normalize();
+            float water = dock.position.y;
+            Collider deck = null;
+            for (float d = 0f; d < 12f && deck == null; d += 0.2f)
+                foreach (var h in Physics.RaycastAll(dock.position - outward * d + Vector3.up * 4f, Vector3.down, 8f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
+                    if (!h.transform.IsChildOf(boat) && h.point.y > water + 0.15f) { deck = h.collider; break; }
+            if (deck == null) return dock.position - outward * 3f + Vector3.up * 0.5f;
+            var c = deck.bounds.center;
+            // Axe des planches : l'axe local du ponton (avant ou côté) le plus aligné avec la direction de la barque
+            var toBoat = dock.position - c; toBoat.y = 0f; toBoat.Normalize();
+            var axis = Vector3.zero; float best = -1f;
+            foreach (var v in new[] { deck.transform.forward, -deck.transform.forward, deck.transform.right, -deck.transform.right })
+            {
+                var f = v; f.y = 0f; f.Normalize();
+                float dot = Vector3.Dot(f, toBoat);
+                if (dot > best) { best = dot; axis = f; }
+            }
+            var side = Vector3.Cross(Vector3.up, axis);
+            var top = c; float last = 0f;
+            for (float d = 0f; d < 30f; d += 0.1f)
+            {
+                var p = c + axis * d + side * soraSide;
+                if (!deck.Raycast(new Ray(new Vector3(p.x, c.y + 6f, p.z), Vector3.down), out var hit, 12f)) break;
+                top = hit.point; last = d;
+            }
+            var spot = c + axis * Mathf.Max(0f, last - 0.6f) + side * soraSide;
+            return new Vector3(spot.x, top.y, spot.z);
         }
     }
 }

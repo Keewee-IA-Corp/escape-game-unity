@@ -61,6 +61,8 @@ namespace KiriNoShima.Narrative
                 mouthShape = face.sharedMesh.GetBlendShapeIndex("Expression.Fsup");
                 blinkShape = face.sharedMesh.GetBlendShapeIndex("Expression.Fhide");
             }
+            if (glow != null) glowRange = glow.range;
+            foreach (var ps in new[] { aura, burst }) if (ps != null) { var m = ps.main; m.scalingMode = ParticleSystemScalingMode.Hierarchy; }
             Hide();
         }
 
@@ -68,58 +70,106 @@ namespace KiriNoShima.Narrative
 
         private void Hide()
         {
-            fade = 0f; ApplyGlobals();
+            fade = 0f; state = State.Hidden; ApplyGlobals();
             if (body != null) body.SetActive(false);
             if (aura != null) aura.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
             if (glow != null) glow.enabled = false;
         }
 
-        /// <summary>Joue une séquence de dialogues avec l'esprit présent devant le joueur.</summary>
+        /// <summary>Joue une séquence de dialogues ; l'esprit apparaît de lui-même avec la première réplique de Sora.</summary>
         public void Accompany(string sequence)
         {
-            var dm = DialogueManager.Instance;
-            if (dm != null) dm.Play(sequence);
-            if (routine != null) StopCoroutine(routine);
-            routine = StartCoroutine(Run(dm));
+            if (DialogueManager.Instance != null) DialogueManager.Instance.Play(sequence);
         }
 
-        private IEnumerator Run(DialogueManager dm)
+        // Phase 38 : l'esprit suit les répliques de Sora. Il apparaît dès qu'une réplique dlg.* de Sora s'affiche,
+        // reste tant qu'il en reste dans la file, puis se dissout.
+        private enum State { Hidden, Appearing, Shown, Vanishing }
+        private State state;
+        private float quietTime;
+
+        private void Update()
         {
-            yield return Appear();
-            while (dm != null && dm.IsPlaying) yield return null;
-            yield return new WaitForSeconds(0.3f);
-            yield return Vanish();
-            routine = null;
+            var dm = DialogueManager.Instance;
+            if (dm == null) return;
+            if (dm.SoraLineShown)
+            {
+                quietTime = 0f;
+                if (state == State.Hidden || state == State.Vanishing) StartRoutine(Appear());
+            }
+            else if (state == State.Shown && !dm.SoraLinePending)
+            {
+                quietTime += Time.deltaTime;
+                if (quietTime > 0.3f) StartRoutine(Vanish());
+            }
         }
+
+        private void StartRoutine(IEnumerator r)
+        {
+            if (routine != null) StopCoroutine(routine);
+            routine = StartCoroutine(r);
+        }
+
+        /// <summary>Scène finale : l'esprit reste posé au bord du ponton (taille multipliée par <paramref name="scale"/>).</summary>
+        public void Anchor(Vector3 feet, float scale)
+        {
+            // L'esprit qui accompagnait le joueur disparaît d'un coup ; il réapparaîtra sur le ponton
+            if (routine != null) { StopCoroutine(routine); routine = null; }
+            Hide();
+            anchored = true; anchorPos = feet; anchorScale = Mathf.Max(0.1f, scale);
+            transform.localScale = Vector3.one * anchorScale;
+            if (glow != null) glow.range = glowRange * anchorScale;
+        }
+
+        public void Unanchor()
+        {
+            anchored = false; anchorScale = 1f;
+            transform.localScale = Vector3.one;
+            if (glow != null) glow.range = glowRange;
+        }
+
+        public bool Anchored => anchored;
+        private bool anchored;
+        private Vector3 anchorPos;
+        private float anchorScale = 1f, glowRange = 1f;
 
         /// <summary>Apparition : le corps se matérialise des pieds à la tête dans un nuage de paillettes.</summary>
         public IEnumerator Appear()
         {
+            bool fresh = !Visible;
+            state = State.Appearing;
             vanishLift = 0f;
-            Place(snap: true);
+            if (fresh) Place(snap: true);
             body.SetActive(true);
             if (glow != null) glow.enabled = true;
             if (aura != null) aura.Play(true);
-            if (burst != null) burst.Emit(24);
-            for (float t = 0f; t < 1f; t += Time.deltaTime / appearTime) { fade = Mathf.SmoothStep(0f, 1f, t); yield return null; }
+            if (burst != null && fresh) burst.Emit(24);
+            // Reprend là où en était le fondu (réplique arrivée pendant une disparition)
+            float t0 = fade;
+            for (float t = t0; t < 1f; t += Time.deltaTime / appearTime) { fade = Mathf.Max(fade, Mathf.SmoothStep(0f, 1f, t)); yield return null; }
             fade = 1f;
+            state = State.Shown;
+            routine = null;
         }
 
         /// <summary>Disparition : l'esprit s'élève un peu, se dissout en partant des pieds et éclate en paillettes.</summary>
         public IEnumerator Vanish()
         {
             if (!Visible) yield break;
+            state = State.Vanishing;
             if (aura != null) aura.Stop(true, ParticleSystemStopBehavior.StopEmitting);
+            float f0 = fade;
             bool burst1 = false;
             for (float t = 0f; t < 1f; t += Time.deltaTime / vanishTime)
             {
-                fade = 1f - Mathf.SmoothStep(0f, 1f, t);
+                fade = f0 * (1f - Mathf.SmoothStep(0f, 1f, t));
                 vanishLift = 0.18f * t * t;
                 if (!burst1 && t > 0.35f && burst != null) { burst.Emit(45); burst1 = true; }
                 if (burst != null && Random.value < 0.6f) burst.Emit(1);
                 yield return null;
             }
             Hide();
+            routine = null;
         }
 
         private void LateUpdate()
@@ -174,7 +224,7 @@ namespace KiriNoShima.Narrative
         {
             Shader.SetGlobalFloat(FadeId, fade);
             Shader.SetGlobalFloat(PulseId, pulse);
-            Shader.SetGlobalFloat(ScaleId, height);
+            Shader.SetGlobalFloat(ScaleId, height * anchorScale);
             Shader.SetGlobalVector(RootId, transform.position);
         }
 
@@ -185,6 +235,18 @@ namespace KiriNoShima.Narrative
             if (cam == null) return;
             var c = cam.transform;
             float tm = Time.time;
+            if (anchored)
+            {
+                // Posée au bord du ponton : flotte un peu au-dessus des planches et se tourne vers la barque
+                transform.position = anchorPos + Vector3.up * (anchorScale * (0.04f + 0.03f * Mathf.Sin(tm * 1.7f)) + vanishLift * anchorScale);
+                var dir = c.position - transform.position; dir.y = 0f;
+                if (dir.sqrMagnitude > 0.0004f)
+                {
+                    var r = Quaternion.LookRotation(dir.normalized) * Quaternion.Euler(0f, 0f, 3f * Mathf.Sin(tm * 1.1f));
+                    transform.rotation = snap ? r : Quaternion.Slerp(transform.rotation, r, Time.deltaTime * 3f);
+                }
+                return;
+            }
             var goal = c.position + c.forward * distance + c.right * side + c.up * lift - Vector3.up * height * 0.5f
                        + Vector3.up * (0.035f * Mathf.Sin(tm * 1.7f) + vanishLift) + c.right * (0.02f * Mathf.Sin(tm * 0.9f));
             transform.position = snap ? goal : Vector3.SmoothDamp(transform.position, goal, ref velocity, 0.45f);

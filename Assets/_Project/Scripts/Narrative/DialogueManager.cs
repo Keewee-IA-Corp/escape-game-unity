@@ -29,6 +29,23 @@ namespace KiriNoShima.Narrative
         private AudioSource voice;
 
         public bool IsPlaying => runner != null;
+        /// <summary>Clé et locuteur de la réplique affichée (null entre deux répliques).</summary>
+        public string CurrentKey { get; private set; }
+        public string CurrentSpeaker { get; private set; }
+        /// <summary>Phase 38 : une réplique écrite de Sora (dlg.*) est affichée → son esprit apparaît.</summary>
+        public bool SoraLineShown => IsSoraLine(CurrentSpeaker, CurrentKey);
+        /// <summary>Une réplique de Sora est affichée ou attend dans la file (l'esprit reste présent).</summary>
+        public bool SoraLinePending
+        {
+            get
+            {
+                if (SoraLineShown) return true;
+                foreach (var (sp, l) in queue) if (IsSoraLine(sp, l.textKey)) return true;
+                return pendingSora;
+            }
+        }
+        private bool pendingSora;   // réplique sortie de la file, pendant son délai d'attente
+        private static bool IsSoraLine(string speaker, string key) => speaker == "speaker.sora" && key != null && key.StartsWith("dlg.") && key != "dlg.skip";
         /// <summary>Vrai pendant qu'une réplique doublée est prononcée (l'esprit de Sora s'illumine).</summary>
         public bool Speaking => voice != null && voice.isPlaying;
 
@@ -113,6 +130,7 @@ namespace KiriNoShima.Narrative
         {
             queue.Clear();
             if (runner != null) { StopCoroutine(runner); runner = null; }
+            CurrentKey = CurrentSpeaker = null; pendingSora = false;
             if (voice != null) voice.Stop();
             group.alpha = 0f;
         }
@@ -123,7 +141,9 @@ namespace KiriNoShima.Narrative
             {
                 var (speaker, line) = queue.First.Value; queue.RemoveFirst();
                 skip = false;
+                pendingSora = IsSoraLine(speaker, line.textKey);
                 for (float t = 0; t < line.delay && !skip; t += Time.deltaTime) yield return null;
+                CurrentSpeaker = speaker; CurrentKey = line.textKey; pendingSora = false;
                 lineText.fontSize = GameSettings.LargeSubtitles ? 42f : 32f;
                 speakerText.text = Loc.T(speaker);
                 lineText.text = Loc.T(line.textKey);
@@ -136,6 +156,7 @@ namespace KiriNoShima.Narrative
                 if (skip && voice.isPlaying) voice.Stop();
                 for (float t = 1; t > 0f; t -= Time.unscaledDeltaTime / 0.35f) { group.alpha = t; yield return null; }
                 group.alpha = 0f;
+                CurrentKey = CurrentSpeaker = null;
             }
             runner = null;
         }

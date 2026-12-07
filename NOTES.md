@@ -515,3 +515,24 @@ Restructuration de l'est de l'île (demande : l'ancien étang du Vent et le coin
   - `ForceTalk` force la parole pour les tests.
 - Sonde `TestSoraTalk` : captures `Screenshots/sora_talk_*.png`, au repos, puis en parlant (corps et visage). Ouverture de la bouche relevée : de 0 à 68 sur 75, en moyenne 33.
 - Piège : en mode édition, `AnimationMode.SampleAnimationClip` fige les os et les formes de visage. Les réglages faits à la main n'apparaissent alors pas sur les captures : vérifier en Play mode.
+
+## Phase 38 — Sora apparaît à chacune de ses répliques ; adieux sur le ponton
+- **Voix** : `node AgentScripts/elevenlabs/speak-lines.mjs <préfixe> --lang fr,en` pour `dlg.rune.`, `dlg.door`, `dlg.final`, `dlg.boat`, `dlg.farewell.` et `dlg.rescue`, toujours avec Jessica. 1 427 caractères consommés, soit 28 clips au total avec l'intro. Import réglé par `ImportSora.Voices()`.
+- **Déclenchement automatique** :
+  - `DialogueManager` expose `CurrentKey`, `CurrentSpeaker`, `SoraLineShown` (réplique `dlg.*` de `speaker.sora` affichée) et `SoraLinePending` (en cours, en attente dans la file ou pendant son délai).
+  - `SoraSpirit.Update` lance l'apparition dès qu'une réplique de Sora s'affiche (après son délai) et la disparition 0,3 s après la dernière.
+  - Elle reste présente entre deux répliques de Sora qui se suivent.
+  - Une réplique qui arrive pendant la disparition la fait réapparaître à partir du fondu en cours.
+  - Les répliques de l'ours (`speaker.kuma`) et les indices ne la font pas apparaître.
+  - `Accompany` ne fait plus que lancer la séquence.
+- **Suivi** : elle suit le joueur qui marche ou tourne la tête (amortissement de 0,45 s). La sonde mesure 0,85 m de la caméra après 6 m de marche.
+- **Scène finale** (`EndingCinematic`) :
+  - `SoraSpirit.Anchor(point, 3.5)` la pose au bout du ponton `Dock_SouthEast`, sur l'axe des planches et à 0,6 m du bord (`DockEdge` : collider sous la barque à quai, puis on marche sur son axe local).
+  - Échelle ×3,5 (environ 1 m) pour rester lisible depuis la barque. Particules en `ScalingMode.Hierarchy`, portée de la lumière et `_SoraScale` adaptés.
+  - La caméra la regarde tant qu'elle est visible, puis se tourne vers la montagne.
+  - La voix reste en 2D (`spatialBlend` 0) : aucune atténuation avec la distance, vérifié de 7 à 49 m.
+  - Réglages `soraScale` et `soraSide` dans la scène (`AgentScripts/SetSoraEnding.cs`).
+- **Sondes** :
+  - `TestSoraLines` : ours, porte, marche, enchaînement de runes, fin ; captures `sora_end_*`.
+  - `TestSoraDock` : vues du ponton, `sora_dock_*`.
+- **Piège** : un nouveau champ `[SerializeField]` garde sur l'objet de scène la valeur lue au chargement, et non la nouvelle valeur par défaut du code. Le régler par `SerializedObject`, puis enregistrer la scène.
