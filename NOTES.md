@@ -462,3 +462,8 @@ Restructuration de l'est de l'île (demande : l'ancien étang du Vent et le coin
 - `BearController.snoreClip` : clip enregistré si présent, sinon `SynthAudio.Snore()` en secours. `BuildBear` le branche aussi.
 - Sonde `TestBearSnore` : le clip joue en boucle et avance.
 - Piège : `AudioClip.GetData` renvoie des zéros si le clip est en « load in background » et n'a pas été chargé (`LoadAudioData`).
+
+## Phase 35 — SDK ElevenLabs (outillage hors jeu)
+- Connexion faite avec `npx -y @elevenlabs/cli@latest onboard init`. La clé `ELEVENLABS_API_KEY` est dans `.env` à la racine (ignoré par Git, ne jamais l'afficher). Vérifier la clé : `npx -y @elevenlabs/cli@latest onboard check --env-path .env`.
+- SDK `@elevenlabs/elevenlabs-js` installé dans `AgentScripts/elevenlabs/` (hors `Assets/`, donc ignoré par Unity ; `node_modules/` ignoré par Git). Réinstaller : `cd AgentScripts/elevenlabs && npm install`.
+- `AgentScripts/elevenlabs/client.mjs` charge `.env` puis exporte `elevenlabs` (`import { elevenlabs } from "./client.mjs"`). Il sert à générer des sons ou des voix enregistrés comme fichiers dans `Assets/` ; jamais d'appel depuis le jeu WebGL, où la clé serait publique.

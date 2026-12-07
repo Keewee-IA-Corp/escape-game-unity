@@ -1,0 +1,9 @@
+{
+  "name": "kiri-elevenlabs-tools",
+  "private": true,
+  "type": "module",
+  "description": "Outillage hors jeu : génération de sons et de voix avec ElevenLabs (jamais inclus dans le build WebGL).",
+  "dependencies": {
+    "@elevenlabs/elevenlabs-js": "^2.81.0"
+  }
+}
