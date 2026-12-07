@@ -68,6 +68,7 @@ public static class BuildBear
         var so = new SerializedObject(bc);
         so.FindProperty("animator").objectReferenceValue = anim;
         so.FindProperty("snore").objectReferenceValue = src;
+        so.FindProperty("snoreClip").objectReferenceValue = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/_Project/Audio/SFX/BearSnore.mp3");
         var arr = so.FindProperty("patrol"); arr.arraySize = pts.Length;
         for (int i = 0; i < pts.Length; i++) arr.GetArrayElementAtIndex(i).objectReferenceValue = pts[i];
         so.ApplyModifiedPropertiesWithoutUndo();

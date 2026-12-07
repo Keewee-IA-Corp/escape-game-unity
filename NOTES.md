@@ -455,3 +455,10 @@ Restructuration de l'est de l'île (demande : l'ancien étang du Vent et le coin
   - `HouseShots` : captures en jeu (`Screenshots/house_play_*.png`). `HouseView.sh` : captures fixes (`Screenshots/house_*_vN.png`).
   - TestEnding, TestFullRun, TestPuzzles et TestHouseResume passent.
 - Piège : un saut de ligne réel (LF seul) dans `Localization.txt` coupe l'entrée. Le chargeur découpe sur « \n » : écrire « \n » littéral dans les cellules.
+
+## Phase 34 — Ronflement de l'ours enregistré
+- Son fourni par l'utilisateur (`References/BearSound.mp3`, généré avec ElevenLabs) copié dans `Assets/_Project/Audio/SFX/BearSnore.mp3`. L'original dans `References/` n'est pas commité.
+- Import (`AgentScripts/ImportBearSnore.cs`) : mono, Vorbis qualité 0,6, 22 050 Hz, compressé en mémoire, chargement en arrière-plan. Le clip dure 25 s, avec du silence au début et à la fin : la boucle ne claque pas.
+- `BearController.snoreClip` : clip enregistré si présent, sinon `SynthAudio.Snore()` en secours. `BuildBear` le branche aussi.
+- Sonde `TestBearSnore` : le clip joue en boucle et avance.
+- Piège : `AudioClip.GetData` renvoie des zéros si le clip est en « load in background » et n'a pas été chargé (`LoadAudioData`).

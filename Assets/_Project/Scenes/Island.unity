@@ -83237,6 +83237,7 @@ MonoBehaviour:
   - {fileID: 1853500664}
   - {fileID: 162857995}
   snore: {fileID: 421229850}
+  snoreClip: {fileID: 8300000, guid: b827b875bb215ab409fd346152522f7a, type: 3}
   interval: 120
   grace: 60
   walkSpeed: 1.15

@@ -26,6 +26,8 @@ namespace KiriNoShima.World
         [SerializeField] private Animator animator;
         [SerializeField] private Transform[] patrol;
         [SerializeField] private AudioSource snore;
+        [Tooltip("Ronflement enregistré (boucle). Sans clip, un ronflement synthétisé est utilisé.")]
+        [SerializeField] private AudioClip snoreClip;
         [Tooltip("Temps de jeu actif entre deux réveils (s).")]
         [SerializeField] private float interval = 120f;
         [Tooltip("Une rune allumée depuis moins longtemps (s) n'est pas éteinte : l'ours attend.")]
@@ -59,7 +61,7 @@ namespace KiriNoShima.World
             prologue = FindAnyObjectByType<Prologue>();
             terrain = Terrain.activeTerrain;
             Cross("Sleep", 0f);
-            if (snore != null) { snore.clip = SynthAudio.Snore(); snore.loop = true; snore.Play(); }
+            if (snore != null) { snore.clip = snoreClip != null ? snoreClip : SynthAudio.Snore(); snore.loop = true; snore.Play(); }
             if (State != null && State.doorOpened) Current = Mode.Done;
         }
 
