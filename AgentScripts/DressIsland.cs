@@ -678,6 +678,17 @@ public static class DressIsland
         // Cellule : -1 dehors ; sinon hauteur du plafond (au-dessus du sol)
         float[,] ceil = new float[nx, nz]; bool[,] covered = new bool[nx, nz], exposed = new bool[nx, nz];
         const float RoofT = 1.1f;    // épaisseur du toit de l'arche (> bruit des parois, sinon la voûte le traverse)
+        // Falaise refermée : le terrain enveloppe la grotte (sinon ses parois sortaient du flanc ouest et autour de l'entrée,
+        // avec des fentes à travers la colline). Seule l'arche de l'entrée reste en roche apparente.
+        var bridgeT = parent.Find("BrokenBridge");
+        var bridgePts = new List<Vector2>();   // empreinte réelle du pont (il est en biais : sa boîte englobante couvrait tout le flanc)
+        if (bridgeT != null)
+            foreach (var mf in bridgeT.GetComponentsInChildren<MeshFilter>())
+            {
+                if (mf.sharedMesh == null) continue; var vs = mf.sharedMesh.vertices; var mtx = mf.transform.localToWorldMatrix;
+                for (int k = 0; k < vs.Length; k += 7) { var w = mtx.MultiplyPoint3x4(vs[k]); bridgePts.Add(new Vector2(w.x, w.z)); }
+            }
+        int envelop = EnvelopCave(terrain, rects, floor, Lid + RoofT + 0.3f, pts.Select(t => t.position).ToList(), bridgePts);
         for (int i = 0; i < nx; i++)
             for (int j = 0; j < nz; j++)
             {
@@ -906,6 +917,7 @@ public static class DressIsland
             flank++;
         }
         int tufts = MossTufts(parent, mossy);
+        string cliff = CliffRocks(parent, terrain, rects, floor, pts.Select(t => t.position).ToList(), bridgePts, rockMats);
         // Rien devant ni dans la grotte
         for (float x = cr.xMin - 0.5f; x <= cr.xMax + 0.5f; x += 1f)
             for (float z = cr.yMin; z <= cr.yMax + 3.5f; z += 1f) cornerBlockers.Add((new Vector3(x, 0, z), 1.2f));
@@ -969,7 +981,7 @@ public static class DressIsland
             var l = lg.AddComponent<Light>(); l.type = LightType.Point; l.color = Color.Lerp(earthC, Color.white, 0.35f);
             l.range = 5f; l.intensity = 1.6f; l.shadows = LightShadows.None;
         }
-        return $"colline : {steps} marches, {tufts0} touffes entre les pavés, ravine sous le pont {ravine} points ; grotte : {holes} trous de terrain, coque {verts.Count} sommets, {pebbles} petites pierres, {tufts} touffes de mousse, {clusters.Count} amas de cristaux";
+        return $"colline : {steps} marches, {tufts0} touffes entre les pavés, ravine sous le pont {ravine} points ; grotte : {holes} trous de terrain, coque {verts.Count} sommets, {pebbles} petites pierres, {tufts} touffes de mousse, {clusters.Count} amas de cristaux ; falaise : {envelop} points de terrain remontés, {cliff}";
     }
 
     /// <summary>
@@ -977,6 +989,143 @@ public static class DressIsland
     /// de 1,5 m de chaque côté (fondu sur 1 m au-delà), et le terrain se creuse un peu sous le milieu du pont.
     /// Hauteur du tablier relevée par rayons sur la collision du pont (on marche toujours sur le pont).
     /// </summary>
+    /// <summary>
+    /// Remonte le terrain autour de la grotte pour qu'il recouvre la coque (toit + marge) et retombe en falaise raide
+    /// tout autour. Ni devant l'entrée, ni sur le chemin d'escaliers, ni sous le pont. Repeint en roche ce qui a changé.
+    /// </summary>
+    static int EnvelopCave(Terrain terrain, (Rect r, float hgt)[] rects, float floor, float extra, List<Vector3> path, List<Vector2> bridge)
+    {
+        const float Slope = 2.3f, Reach = 4.5f;
+        var td = terrain.terrainData; int res = td.heightmapResolution; var tp = terrain.transform.position; var size = td.size;
+        var hts = td.GetHeights(0, 0, res, res);
+        var cr = rects[0].r;
+        var changed = new bool[res, res]; int n = 0;
+        for (int j = 0; j < res; j++)
+            for (int i = 0; i < res; i++)
+            {
+                float x = tp.x + i / (float)(res - 1) * size.x, z = tp.z + j / (float)(res - 1) * size.z;
+                if (x < cr.xMin - 8f || x > rects.Max(r => r.r.xMax) + 8f || z < rects.Min(r => r.r.yMin) - 8f || z > cr.yMax + 8f) continue;
+                // Devant l'entrée : la bouche et l'arche restent ouvertes
+                if (x > cr.xMin - 0.25f && x < cr.xMax + 0.25f && z > cr.yMax - 1.4f) continue;
+                float T = float.MinValue;
+                foreach (var (r, hgt) in rects)
+                {
+                    float dx = Mathf.Max(0f, Mathf.Max(r.xMin - x, x - r.xMax)), dz = Mathf.Max(0f, Mathf.Max(r.yMin - z, z - r.yMax));
+                    float d = Mathf.Sqrt(dx * dx + dz * dz);
+                    if (d > Reach) continue;
+                    T = Mathf.Max(T, floor + hgt + extra - Slope * d);
+                }
+                if (T == float.MinValue) continue;
+                T += 0.5f * (Mathf.PerlinNoise(x * 0.45f + 13f, z * 0.45f + 5f) - 0.5f);   // arête irrégulière
+                float h = tp.y + hts[j, i] * size.y;
+                if (h >= T) continue;
+                float dp = path.Count == 0 ? 99f : path.Min(p => new Vector2(p.x - x, p.z - z).magnitude);
+                float w = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(1.5f, 2.8f, dp));
+                if (bridge.Count > 0)
+                {
+                    var q = new Vector2(x, z); float db = bridge.Min(b => (b - q).sqrMagnitude);
+                    w *= Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.12f, 0.7f, Mathf.Sqrt(db)));
+                }
+                if (w <= 0f) continue;
+                hts[j, i] = (Mathf.Lerp(h, T, w) - tp.y) / size.y; changed[j, i] = true; n++;
+            }
+        if (n == 0) return 0;
+        // Lissage de la zone remontée (et d'une bordure de 2 points) : sinon la protection du pont et du chemin
+        // laissait des dents de scie au bord de la falaise
+        var zone = new bool[res, res];
+        for (int j = 0; j < res; j++) for (int i = 0; i < res; i++)
+            if (changed[j, i]) for (int dj = -2; dj <= 2; dj++) for (int di = -2; di <= 2; di++)
+                { int a = i + di, b = j + dj; if (a >= 0 && b >= 0 && a < res && b < res) zone[b, a] = true; }
+        for (int pass = 0; pass < 2; pass++)
+        {
+            var src = (float[,])hts.Clone();
+            for (int j = 1; j < res - 1; j++) for (int i = 1; i < res - 1; i++)
+            {
+                if (!zone[j, i]) continue;
+                float sum = 0f; for (int dj = -1; dj <= 1; dj++) for (int di = -1; di <= 1; di++) sum += src[j + dj, i + di];
+                hts[j, i] = src[j, i] * 0.4f + sum / 9f * 0.6f;
+                changed[j, i] = true;
+            }
+        }
+        td.SetHeights(0, 0, hts);
+        // Repeinte : roche selon la pente, herbe sur le haut plat (couches : herbe, sous-bois, roche, sable)
+        int ar = td.alphamapResolution; var alpha = td.GetAlphamaps(0, 0, ar, ar);
+        for (int j = 0; j < ar; j++)
+            for (int i = 0; i < ar; i++)
+            {
+                int hi = Mathf.RoundToInt((i + 0.5f) / ar * (res - 1)), hj = Mathf.RoundToInt((j + 0.5f) / ar * (res - 1));
+                bool any = false;
+                for (int dj = -1; dj <= 1 && !any; dj++) for (int di = -1; di <= 1 && !any; di++)
+                    { int a = Mathf.Clamp(hi + di, 0, res - 1), b = Mathf.Clamp(hj + dj, 0, res - 1); any = changed[b, a]; }
+                if (!any) continue;
+                float steep = td.GetSteepness((i + 0.5f) / ar, (j + 0.5f) / ar);
+                float rock = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(22f, 34f, steep));
+                alpha[j, i, 0] = 1f - rock; alpha[j, i, 1] = 0f; alpha[j, i, 2] = rock; alpha[j, i, 3] = 0f;
+            }
+        td.SetAlphamaps(0, 0, alpha);
+        return n;
+    }
+
+    /// <summary>
+    /// Rochers enfoncés dans la falaise autour de la grotte (ils cassent la pente lisse et cachent les raccords),
+    /// coiffés de quelques touffes d'herbe. Tirage aléatoire séparé : le reste de l'île ne bouge pas.
+    /// </summary>
+    static string CliffRocks(Transform parent, Terrain terrain, (Rect r, float hgt)[] rects, float floor, List<Vector3> path, List<Vector2> bridge, Material[] rockMats)
+    {
+        var crng = new Random(71);
+        float Rn(float a, float b) => a + (float)crng.NextDouble() * (b - a);
+        var td = terrain.terrainData; var tp = terrain.transform.position;
+        float G(float x, float z) => terrain.SampleHeight(new Vector3(x, 0, z)) + tp.y;
+        Vector3 N(float x, float z) => td.GetInterpolatedNormal((x - tp.x) / td.size.x, (z - tp.z) / td.size.z);
+        var cr = rects[0].r;
+        var g = new GameObject("CliffRocks").transform; g.SetParent(parent, false);
+        var grassM = new[] { "Grass01A", "Grass01B", "Grass01C" }.Select(n => (n, m: KiriNoShima.EditorTools.HolotnaVegetation.Mat("M_H_" + n, n, KiriNoShima.EditorTools.HolotnaVegetation.TuneGrass))).ToArray();
+        var placed = new List<Vector3>(); int tufts = 0;
+        float xMin = rects.Min(r => r.r.xMin) - 3f, xMax = rects.Max(r => r.r.xMax) + 3f, zMin = rects.Min(r => r.r.yMin) - 3f, zMax = cr.yMax + 3f;
+        for (int tries = 0; tries < 4000 && placed.Count < 32; tries++)
+        {
+            float x = Rn(xMin, xMax), z = Rn(zMin, zMax);
+            float d = float.MaxValue;
+            foreach (var (r, _) in rects) { float dx = Mathf.Max(0f, Mathf.Max(r.xMin - x, x - r.xMax)), dz = Mathf.Max(0f, Mathf.Max(r.yMin - z, z - r.yMax)); d = Mathf.Min(d, Mathf.Sqrt(dx * dx + dz * dz)); }
+            if (d < 0.15f || d > 2.6f) continue;                                              // sur la falaise, juste au-dessus des parois
+            if (x > cr.xMin - 0.6f && x < cr.xMax + 0.6f && z > cr.yMax - 0.6f) continue;     // pas devant l'entrée
+            if (path.Any(p => new Vector2(p.x - x, p.z - z).sqrMagnitude < 1.9f * 1.9f)) continue;
+            if (bridge.Any(b => (b - new Vector2(x, z)).sqrMagnitude < 0.9f * 0.9f)) continue;
+            float y = G(x, z); var n = N(x, z);
+            if (y < floor + 0.9f || n.y > 0.85f) continue;                                     // seulement sur la pente
+            var pos = new Vector3(x, y, z);
+            if (placed.Any(q => (q - pos).sqrMagnitude < 1.5f * 1.5f)) continue;
+            float s = Rn(0.2f, 0.32f), sy = Rn(0.55f, 0.8f);
+            pos -= n * (s * 5f * 0.32f);                                                        // enfoncé : moins de la moitié dépasse
+            var m = rockMats[crng.Next(rockMats.Length)];
+            var go = KiriNoShima.EditorTools.HolotnaVegetation.Place("Rock01", g, "CliffRock", pos, Rn(0, 360), new Vector3(s * Rn(0.9f, 1.15f), s * sy, s * Rn(0.9f, 1.15f)),
+                new Dictionary<string, Material> { { "Rock01A", m }, { "Rock01B", m }, { "Rock01C", m } });
+            go.transform.rotation = Quaternion.FromToRotation(Vector3.up, Vector3.Slerp(Vector3.up, n, 0.55f)) * go.transform.rotation;
+            foreach (var t in go.GetComponentsInChildren<Transform>()) t.gameObject.isStatic = true;
+            placed.Add(new Vector3(x, y, z));
+            // Herbe sur le dessus du rocher
+            var lod0 = go.GetComponentsInChildren<MeshFilter>().FirstOrDefault(f => f.name.EndsWith("_LOD0"));
+            if (lod0 == null) continue;
+            var mc = lod0.gameObject.AddComponent<MeshCollider>(); mc.sharedMesh = lod0.sharedMesh;
+            Physics.SyncTransforms();
+            var rb = lod0.GetComponent<MeshRenderer>().bounds;
+            int want = crng.Next(2, 5), got = 0;
+            for (int k = 0; k < want * 10 && got < want; k++)
+            {
+                float px = Mathf.Lerp(rb.min.x, rb.max.x, (float)crng.NextDouble()), pz = Mathf.Lerp(rb.min.z, rb.max.z, (float)crng.NextDouble());
+                if (!mc.Raycast(new Ray(new Vector3(px, rb.max.y + 1f, pz), Vector3.down), out var hit, rb.size.y + 2f) || hit.normal.y < 0.6f) continue;
+                if (hit.point.y < G(px, pz) + 0.05f) continue;                                // pas sous le terrain
+                var (src, mat) = grassM[crng.Next(grassM.Length)];
+                float ts = Rn(0.28f, 0.5f);
+                KiriNoShima.EditorTools.HolotnaVegetation.Place(src, g, "CliffTuft", hit.point + Vector3.down * 0.04f, Rn(0, 360),
+                    new Vector3(ts, ts * Rn(0.55f, 0.9f), ts), new Dictionary<string, Material> { { src, mat } }, castShadows: false);
+                got++; tufts++;
+            }
+            Object.DestroyImmediate(mc);
+        }
+        return $"{placed.Count} rochers enchâssés, {tufts} touffes d'herbe";
+    }
+
     static int BridgeRavine(Terrain terrain, GameObject br, Vector3 basePt, Vector3 d0, float deck)
     {
         var col = br.GetComponentInChildren<Collider>(); if (col == null) return 0;

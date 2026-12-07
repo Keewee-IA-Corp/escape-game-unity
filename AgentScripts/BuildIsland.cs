@@ -773,8 +773,9 @@ public static class BuildIsland
         var outward = new Vector3(lc.x - HillC.x, 0, lc.z - HillC.z).normalized;
         var wp = lc + outward * (LandingHalfW - 0.55f);
         Rune("Wind", Ground(wp.x, wp.z), new Vector3(HillC.x, 0, HillC.z));
-        // Terre : sur la plage, à l'entrée de la grotte, tournée vers le chemin qui descend de la maison
-        Rune("Earth", Ground(CaveCorridor.xMin - 1.6f, CaveCorridor.yMax + 0.9f), new Vector3(14f, 0, 9.5f));
+        // Terre : sur la plage devant la grotte (au bout du chemin qui descend de la maison), en accès libre ;
+        // plus près de l'entrée, elle était prise dans le gros rocher d'angle
+        Rune("Earth", Ground(CaveCorridor.xMin - 0.5f, CaveCorridor.yMax + 4.6f), new Vector3(14f, 0, 8.5f));
         // Blocs pivotants : replacés par BuildPuzzles devant le point de visée (dans la salle)
         var right = Vector3.Cross(Vector3.up, ToriiFwd);
         var view = ToriiPos - ToriiFwd * 2.1f;
