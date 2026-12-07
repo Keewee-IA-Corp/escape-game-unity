@@ -194,6 +194,7 @@ public static class BuildGameplay
             // Collision sur le groupe pour la visée (le monolithe du blockout garde la sienne)
             var plate = g.Find("KanjiPlate");
             var k = NewText("Kanji", g, plate.localPosition + new Vector3(0, 0, 0.026f), Quaternion.Euler(0, 180f, 0), new Vector2(0.5f, 0.6f));
+            k.text = ElementInfo.Kanji(e);   // le bon kanji dès l'éditeur (RuneStone le remet aussi au lancement)
 
             var lgo = new GameObject("Glow");
             lgo.transform.SetParent(g, false);
