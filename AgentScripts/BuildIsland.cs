@@ -647,6 +647,8 @@ public static class BuildIsland
         Marker("Torii_ViewPoint", vp, yaw);
         // Stèle du sudoku : pied de la paroi du fond, face tournée vers la salle
         Marker("Earth_Stele", new Vector3(CaveX, CaveFloor, CaveChamber.yMin), yaw + 180f);
+        // Estampe (silhouette de la montagne, clé des blocs de la porte de pierre) : sur un socle, devant l'entrée à gauche
+        Marker("Earth_Print", Ground(CaveCorridor.xMin - 0.4f, CaveCorridor.yMax + 1.9f, 0.82f), 200f);
     }
 
     // =====================================================================

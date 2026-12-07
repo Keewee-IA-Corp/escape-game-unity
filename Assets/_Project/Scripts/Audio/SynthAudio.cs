@@ -324,6 +324,32 @@ namespace KiriNoShima.Audio
             return Store(key, data, LowRate);
         }
 
+        /// <summary>Porte de pierre qui s'enfonce : grondement sourd (≈ 5 s) et frottement granuleux, choc final.</summary>
+        public static AudioClip DoorRumble()
+        {
+            const string key = "doorrumble";
+            if (Cache.TryGetValue(key, out var c) && c != null) return c;
+            const float len = 5.2f;
+            int n = (int)(LowRate * len);
+            var data = new float[n]; double ph = 0, ph2 = 0;
+            var rnd = new System.Random(11); float lp = 0f, lp2 = 0f;
+            for (int i = 0; i < n; i++)
+            {
+                float t = i / (float)LowRate;
+                ph += 2 * Mathf.PI * (34f + 3f * Mathf.Sin(t * 1.7f)) / LowRate;
+                ph2 += 2 * Mathf.PI * 51f / LowRate;
+                float w = (float)(rnd.NextDouble() * 2 - 1);
+                lp = Mathf.Lerp(lp, w, 0.015f);          // grondement (bruit très filtré)
+                lp2 = Mathf.Lerp(lp2, w, 0.12f);         // frottement de la pierre
+                float body = Mathf.Clamp01(t / 0.35f) * Mathf.Clamp01((4.6f - t) / 0.8f);
+                float grit = body * (0.55f + 0.45f * Mathf.PerlinNoise(t * 9f, 0.5f));
+                float thud = t > 4.5f ? Mathf.Exp(-(t - 4.5f) * 6f) : 0f;   // la porte touche le fond
+                data[i] = ((float)System.Math.Sin(ph) * 0.55f + (float)System.Math.Sin(ph2) * 0.2f + lp * 3.2f) * body
+                          + lp2 * 0.45f * grit + ((float)System.Math.Sin(ph * 1.4f) * 0.9f + lp * 3f) * thud;
+            }
+            return Store(key, data, LowRate);
+        }
+
         /// <summary>Ronflement de l'ours (boucle de 4 s) : inspiration râpeuse, expiration soufflée.</summary>
         public static AudioClip Snore()
         {

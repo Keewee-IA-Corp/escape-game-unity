@@ -35,6 +35,7 @@ msg.fire.fail	Un souffle de vent traverse l'île… toutes les lanternes s'étei
 msg.wind.fail	Les lumières vacillent… la mélodie est rompue.	The lights flicker… the melody is broken.
 msg.earth.wrong	La grille est pleine, mais certains chiffres se répètent : la roche reste muette.	The grid is full, but some digits repeat: the rock stays silent.
 msg.earth.fixed	Ce chiffre est gravé depuis toujours dans la pierre.	This digit has always been carved into the stone.
+msg.earth.door	La montagne est reconstituée… la porte de pierre s'enfonce dans le sol.	The mountain is whole again… the stone door sinks into the ground.
 msg.altar.open	Un déclic sourd… le couvercle du coffret se soulève.	A muffled click… the casket lid lifts.
 msg.boat.gong	Un gong lointain répond à la clochette… Quelque chose approche sur le lac, au sud-est.	A distant gong answers the bell… Something is approaching across the lake, to the south-east.
 msg.boat.arrived	Une barque lumineuse attend au bout de la passerelle sud-est.	A glowing boat waits at the end of the south-east walkway.
@@ -45,6 +46,8 @@ insp.plate.desc	Trois lignes sont gravées dans la pierre :\n<i>« Huit mesures 
 insp.scroll.title	Rouleau (makimono)	Scroll (makimono)
 insp.scroll.intro	Un poème calligraphié à l'encre, signé d'un cercle rouge :	A poem brushed in ink, signed with a red circle:
 insp.scroll.motto	« Que chaque flamme s'éveille à son tour. »	“Let each flame awaken in its turn.”
+insp.print.title	Estampe usée	Worn print
+insp.print.desc	Une estampe délavée par les embruns. On y devine la silhouette d'une grande montagne au sommet enneigé. Le trait est vif, comme gravé dans la pierre.	A woodblock print faded by the sea spray. It shows the outline of a great snow-capped mountain. The line is sharp, as if carved in stone.
 fire.verse.0	sous son manteau de mousse, la vieille pierre veille	beneath its cloak of moss, the old stone keeps watch
 fire.verse.1	là où l'eau du lac vient effleurer la rive	where the lake water brushes the shore
 fire.verse.2	sous la pluie de fleurs roses qui ne tombe jamais	under the rain of pink blossoms that never falls
@@ -83,6 +86,7 @@ clue.plate	La plaque du ponton : partager les huit mesures de la grande vasque e
 clue.basins	Trois vasques au bout du ponton : 8, 5 et 3 mesures (les cupules de leur flanc). L'eau bondit de l'une à l'autre jusqu'à vider la source ou remplir la cible.	Three basins at the end of the dock: 8, 5 and 3 measures (the hollows on their sides). Water leaps from one to another until the source is empty or the target is full.
 clue.poem	Le poème du cerisier décrit cinq lanternes, une par vers.	The cherry tree poem describes five lanterns, one per line.
 clue.melody	Au sommet de la colline, le vent fait chanter trois lumières flottantes : une mélodie de cinq notes.	At the top of the hill, the wind makes three floating lights sing: a five-note melody.
+clue.print	L'estampe, près de la porte de pierre de la grotte, montre la silhouette de la montagne.	The print by the cave's stone door shows the mountain's outline.
 clue.sudoku	Au fond de la grotte, une grille de 9 × 9 cases est gravée dans la roche : chaque ligne, chaque colonne et chaque carré de 3 × 3 doit contenir une seule fois les chiffres de 1 à 9.	At the back of the cave, a 9 × 9 grid is carved into the rock: each row, each column and each 3 × 3 square must contain the digits 1 to 9 exactly once.
 clue.calligraphy	Calligraphie : « l'histoire se lit de droite à gauche ».	Calligraphy: “the story is read from right to left”.
 clue.screen	Le paravent : lanternes, pétales, lac, montagne (de gauche à droite).	The folding screen: lanterns, petals, lake, mountain (left to right).
@@ -99,6 +103,9 @@ hint.Wind.3	Touche les lumières dans l'ordre exact où le vent les a fait chant
 hint.Earth.1	Passe derrière la maison et descends jusqu'à la petite plage : une grotte s'ouvre au pied de la colline. Au fond, une grille est gravée dans la roche.	Go behind the house and down to the little beach: a cave opens at the foot of the hill. At the back, a grid is carved into the rock.
 hint.Earth.2	C'est un sudoku : chaque ligne, chaque colonne et chaque carré de 3 × 3 doit contenir les chiffres de 1 à 9, une seule fois.	It's a sudoku: each row, each column and each 3 × 3 square must contain the digits 1 to 9, once each.
 hint.Earth.3	Commence par les lignes, colonnes ou carrés presque pleins : il n'y manque qu'un ou deux chiffres. Un chiffre qui rougeoie est déjà présent dans sa ligne, sa colonne ou son carré.	Start with the rows, columns or squares that are almost full: only one or two digits are missing. A digit that glows red is already in its row, column or square.
+hint.EarthDoor.1	Passe derrière la maison et descends jusqu'à la petite plage : une porte de pierre massive ferme une grotte au pied de la colline.	Go behind the house and down to the little beach: a massive stone door closes a cave at the foot of the hill.
+hint.EarthDoor.2	Les lignes gravées sur les quatre blocs de la porte forment un dessin… celui de l'estampe posée près de l'entrée.	The lines carved on the door's four blocks form a drawing… the one on the print near the entrance.
+hint.EarthDoor.3	Tourne chaque bloc jusqu'à reconstituer la silhouette de la montagne enneigée, de gauche à droite.	Turn each block until they form the snow-capped mountain's outline, from left to right.
 hint.Final.1	Le paravent raconte une histoire en quatre scènes. Dans quel sens la lire ?	The folding screen tells a story in four scenes. In which direction should it be read?
 hint.Final.2	La calligraphie du tokonoma le dit : de droite à gauche. Chaque scène correspond à un élément.	The tokonoma calligraphy says it: from right to left. Each scene matches an element.
 hint.Final.3	Entre sur les roues, de gauche à droite, les chiffres de la Terre, de l'Eau, du Vent puis du Feu (voir ton carnet).	On the wheels, from left to right, enter the digits of Earth, Water, Wind, then Fire (see your notebook).

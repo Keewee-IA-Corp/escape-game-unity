@@ -106,13 +106,28 @@ try
     await Pause(1f);
     log.Add($"Vent — solution : frappés={string.Join(",", struck)} ; énigme résolue={wind.IsSolved}, rune={gm.IsSolved(Element.Wind)}");
 
-    // ---------------- TERRE ----------------
+    // ---------------- TERRE : porte de pierre (4 blocs) ----------------
+    var cave = Object.FindAnyObjectByType<CaveDoor>();
+    var dstand = cave.transform.position + cave.transform.forward * 2.3f;
+    log.Add($"Porte — départ : quarts={string.Join(",", cave.Blocks.Select(b => b.Quarter))} (codes {string.Join(",", codes.earthStart)}), ouverte={cave.IsOpen}");
+    float maxShake = 0f;
+    foreach (var b in cave.Blocks)
+        for (int k = 0; k < 6 && b.Quarter != 0; k++) { await Use(dstand + cave.transform.right * (b.transform.position - cave.transform.position).x * 0.5f, b.transform.position, "bloc " + b.Index); await Pause(0.5f); }
+    float tw = Time.realtimeSinceStartup;
+    await Wait.Until(() => { maxShake = Mathf.Max(maxShake, fpc.CameraOffset.magnitude); return (cave.IsOpen && !cave.IsMoving) || Time.realtimeSinceStartup - tw > 10f; });
+    log.Add($"Porte — blocs alignés : ouverte={cave.IsOpen}, enfoncée={!cave.IsMoving}, tremblement max={maxShake:F3} m, caméra revenue={fpc.CameraOffset.magnitude < 1e-4f}, rune déjà éveillée={gm.IsSolved(Element.Earth)} (attendu False)");
+
+    // ---------------- TERRE : sudoku ----------------
     var earth = Object.FindAnyObjectByType<EarthPuzzle>();
     var messages = new List<string>(); System.Action<ShowMessageEvent> onMsg = m => messages.Add(m.Text);
     EventBus.Subscribe(onMsg);
     try
     {
         var face = earth.transform.position; var outv = earth.transform.forward;
+        await AimAt(dstand + cave.transform.forward * 2f, face + Vector3.up * 1.3f);
+        await Pause(1.5f);
+        ScreenCapture.CaptureScreenshot("Screenshots/door_open.png");
+        await Pause(0.3f);
         await AimAt(face + outv * 3.6f, face + Vector3.up * 1.3f);
         await Pause(1.5f);
         ScreenCapture.CaptureScreenshot("Screenshots/sudoku_wall.png");
@@ -125,11 +140,15 @@ try
         // Clic souris sur une case vide
         int target = empties[empties.Count / 2];
         var sp = earth.CellScreen(target);
+        // Piège : si la vraie souris bouge pendant la sonde, sa position écrase la position simulée (clic ailleurs) ;
+        // la vue est aussi pilotée par la souris capturée → visées manquées. Ne pas toucher la souris pendant les sondes.
+        InputSystem.QueueStateEvent(Mouse.current, new MouseState { position = sp, buttons = 0 });
+        await Pause(0.15f);
         InputSystem.QueueStateEvent(Mouse.current, new MouseState { position = sp, buttons = 1 });
         await Pause(0.1f);
         InputSystem.QueueStateEvent(Mouse.current, new MouseState { position = sp, buttons = 0 });
         await Pause(0.1f);
-        log.Add($"Terre — clic sur la case {target} : sélection={earth.Selected}");
+        log.Add($"Terre — clic sur la case {target} : sélection={earth.Selected} (case calculée sous le pointeur {earth.CellAt(sp)})");
         // Flèche droite
         int before = earth.Selected;
         await Key1(Key.RightArrow);

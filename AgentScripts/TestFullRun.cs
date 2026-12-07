@@ -99,6 +99,13 @@ async System.Threading.Tasks.Task Solve(Element e)
         }
         case Element.Earth:
         {
+            // Porte de pierre : tourner les quatre blocs jusqu'à la silhouette, attendre que la porte s'enfonce
+            var cave = Object.FindAnyObjectByType<CaveDoor>();
+            var dstand = cave.transform.position + cave.transform.forward * 2.3f;
+            foreach (var b in cave.Blocks)
+                for (int k = 0; k < 6 && b.Quarter != 0; k++) { await Use(dstand, b.transform.position); await Pause(0.5f); }
+            await WaitFor(() => cave.IsOpen && !cave.IsMoving, 10f);
+            log.Add($"  porte de la grotte ouverte={cave.IsOpen}");
             // Sudoku gravé : viser la stèle, puis graver chaque case vide (flèches pour s'y rendre, chiffres du clavier)
             var earth = Object.FindAnyObjectByType<EarthPuzzle>();
             var face = earth.transform.position;

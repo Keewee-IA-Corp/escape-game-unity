@@ -43,7 +43,8 @@ namespace KiriNoShima.Puzzles
         private int enterFrame;
         private Transform cam;
         private Vector3 camLocalPos, camFromPos;
-        private Quaternion camLocalRot, camFromRot;
+        private Quaternion camLocalRot, camFromRot, camRot;
+        private Vector3 camPos;
         private FirstPersonController player;
         private CanvasGroup pad;
         private RectTransform padPanel;
@@ -150,13 +151,17 @@ namespace KiriNoShima.Puzzles
             blend = leaving ? blend - Time.unscaledDeltaTime / 0.4f : Mathf.Min(1f, blend + Time.unscaledDeltaTime / 0.5f);
             if (leaving && blend <= 0f) { Finish(); return; }
             float k = Mathf.SmoothStep(0f, 1f, blend);
-            cam.SetPositionAndRotation(Vector3.Lerp(camFromPos, ViewPos, k), Quaternion.Slerp(camFromRot, ViewRot, k));
+            camPos = Vector3.Lerp(camFromPos, ViewPos, k); camRot = Quaternion.Slerp(camFromRot, ViewRot, k);
+            cam.SetPositionAndRotation(camPos, camRot);
             if (pad != null) pad.alpha = leaving ? 0f : Mathf.Clamp01(blend * 2f - 0.6f);
         }
 
         private void Update()
         {
             if (!focused || leaving || celebrating || GamePause.IsPaused || Time.frameCount <= enterFrame + 1) return;
+            // Le contrôleur du joueur replace la caméra à hauteur de tête pendant son Update (balancement) : selon l'ordre
+            // des scripts, le clic serait projeté depuis la tête (une case trop bas). On remet d'abord la pose de la vue rapprochée.
+            if (cam != null) cam.SetPositionAndRotation(camPos, camRot);
             var input = GameInput.Instance;
             var kb = Keyboard.current; var gp = Gamepad.current;
             if (input != null && (input.CancelPressed || input.PausePressed)) { Leave(); return; }

@@ -109,6 +109,8 @@ namespace KiriNoShima.Narrative
 
         private static string KeyFor(GameManager gm, Zone zone, int lvl)
         {
+            // Terre : tant que la porte de la grotte est fermée, les indices portent sur les quatre blocs
+            if (zone == Zone.Earth && !gm.State.caveDoorOpen && Loc.Has($"hint.EarthDoor.{lvl}")) return $"hint.EarthDoor.{lvl}";
             if (zone < Zone.Final && gm.Config != null && gm.Config.hints != null && gm.Config.hints.Length > (int)zone)
             {
                 var h = gm.Config.hints[(int)zone];

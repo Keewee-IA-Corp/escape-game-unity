@@ -97,6 +97,9 @@ namespace KiriNoShima.Core
     /// <summary>La porte principale s'est ouverte.</summary>
     public readonly struct DoorOpenedEvent { }
 
+    /// <summary>La porte de pierre de la grotte de la Terre s'enfonce (énigme des quatre blocs résolue).</summary>
+    public readonly struct CaveDoorOpenedEvent { }
+
     /// <summary>Le brouillard a changé de palier (0 à 4 runes éveillées).</summary>
     public readonly struct FogStageChangedEvent
     {

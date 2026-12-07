@@ -42,7 +42,7 @@ public static class BuildPuzzles
         var root = new GameObject("Puzzles").transform;
         root.SetParent(GameObject.Find("Gameplay").transform, false);
 
-        var log = new List<string> { Water(root), Fire(root), Wind(root), Earth(root) };
+        var log = new List<string> { Water(root), Fire(root), Wind(root), Earth(root), CaveDoorBuild(root) };
 
         EditorSceneManager.MarkSceneDirty(scene);
         EditorSceneManager.SaveScene(scene);
@@ -708,6 +708,295 @@ public static class BuildPuzzles
             m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.RealtimeEmissive;
         }
         else m.SetTextureScale("_BaseMap", Vector2.one);
+        EditorUtility.SetDirty(m);
+        return m;
+    }
+
+    // =====================================================================
+    // Porte de pierre de la grotte de la Terre : quatre blocs pivotants (silhouette de la montagne de l'estampe)
+    // =====================================================================
+    static string CaveDoorBuild(Transform root)
+    {
+        var corr = GameObject.Find("Island_Blockout/Hill/Corridor").transform;
+        var shell = GameObject.Find("Dressing/Hill/CaveRock_Shell").GetComponent<MeshCollider>();
+        Physics.SyncTransforms();
+        float cx = corr.position.x, floor = corr.position.y, mouth = corr.position.z + corr.localScale.z / 2f;
+        const float T = 0.7f;
+        float zMid = mouth - 1.25f - T / 2f;
+        // Section du couloir à cet endroit : parois (rayons horizontaux) et voûte (rayons vers le haut)
+        float L = 0f, R = 0f, top = 0f;
+        for (float h = 0.2f; h < 4.6f; h += 0.25f)
+            foreach (float dz in new[] { -T / 2f, 0f, T / 2f })
+            {
+                var o = new Vector3(cx, floor + h, zMid + dz);
+                if (shell.Raycast(new Ray(o, Vector3.left), out var hl, 4f)) L = Mathf.Max(L, hl.distance);
+                if (shell.Raycast(new Ray(o, Vector3.right), out var hr, 4f)) R = Mathf.Max(R, hr.distance);
+            }
+        for (float dx = -1.8f; dx <= 1.8f; dx += 0.2f)
+            foreach (float dz in new[] { -T / 2f, 0f, T / 2f })
+                if (shell.Raycast(new Ray(new Vector3(cx + dx, floor + 0.5f, zMid + dz), Vector3.up), out var hu, 8f)) top = Mathf.Max(top, hu.point.y - floor);
+        if (L == 0f) L = 2.2f; if (R == 0f) R = 2.2f; if (top == 0f) top = 4.2f;
+        float W = L + R + 0.5f, H = top + 0.35f;   // enchâssée dans les parois et la voûte, 0,3 m sous le sol
+
+        var go = new GameObject("CaveDoor"); go.transform.SetParent(root, false);
+        go.transform.position = new Vector3(cx + (R - L) / 2f, floor, zMid);
+        var doorT = new GameObject("Door").transform; doorT.SetParent(go.transform, false);
+
+        var slab = GameObject.CreatePrimitive(PrimitiveType.Cube); slab.name = "Slab";
+        slab.transform.SetParent(doorT, false);
+        slab.transform.localPosition = new Vector3(0, H / 2f - 0.3f, 0); slab.transform.localScale = new Vector3(W, H, T);
+        slab.GetComponent<MeshRenderer>().sharedMaterial = DoorMaterial(W, H);
+
+        // Grand kanji 土 creusé au-dessus des blocs, dans un cercle gravé (le cercle est dans la texture)
+        var font = AssetDatabase.LoadAssetAtPath<TMPro.TMP_FontAsset>("Assets/_Project/Art/Fonts/NotoSerifJP SDF.asset");
+        var carvedTMP = AssetDatabase.LoadAssetAtPath<Material>(Gen + "/M_SudokuCarved.mat");
+        var kg = new GameObject("Kanji", typeof(RectTransform)); kg.transform.SetParent(doorT, false);
+        kg.transform.localPosition = new Vector3(0, KanjiY, T / 2f + 0.004f); kg.transform.localRotation = Quaternion.Euler(0, 180f, 0);
+        var kt = kg.AddComponent<TMPro.TextMeshPro>();
+        kt.font = font; kt.fontSharedMaterial = carvedTMP; kt.rectTransform.sizeDelta = new Vector2(1.2f, 1.2f);
+        kt.alignment = TMPro.TextAlignmentOptions.Center; kt.enableAutoSizing = false; kt.fontSize = 8.5f; kt.textWrappingMode = TMPro.TextWrappingModes.NoWrap;
+        kt.text = "土"; kt.color = new Color(0.16f, 0.13f, 0.1f);
+
+        // Quatre blocs enchâssés dans la porte, face gravée vers la plage
+        // Blocs plus clairs que la porte : les lignes gravées se lisent dans la pénombre de l'entrée
+        var blockM = Lit("M_DoorBlock", new Color(0.6f, 0.57f, 0.5f), 0.12f);
+        blockM.SetTexture("_BumpMap", AssetDatabase.LoadAssetAtPath<Texture2D>(Gen + "/T_SteleStone_N.png")); blockM.EnableKeyword("_NORMALMAP");
+        var puzzle = go.AddComponent<CaveDoor>();
+        var blocks = new EarthBlock[4]; var engr = new Renderer[4];
+        for (int i = 0; i < 4; i++)
+        {
+            var b = GameObject.CreatePrimitive(PrimitiveType.Cube); b.name = "Earth_Block_" + i;
+            b.transform.SetParent(doorT, false);
+            b.transform.localPosition = new Vector3((i - 1.5f) * 0.82f, BlockY, T / 2f + 0.2f);
+            b.transform.localScale = Vector3.one * 0.75f;
+            b.GetComponent<MeshRenderer>().sharedMaterial = blockM;
+            var pivot = new GameObject("Engraving").transform; pivot.SetParent(b.transform, false);
+            pivot.localPosition = new Vector3(0, 0, 0.503f);
+            var q = GameObject.CreatePrimitive(PrimitiveType.Quad);
+            UnityEngine.Object.DestroyImmediate(q.GetComponent<Collider>());
+            q.name = "Line"; q.transform.SetParent(pivot, false);
+            q.transform.localRotation = Quaternion.Euler(0, 180, 0);
+            q.transform.localScale = Vector3.one * 0.94f;
+            var r = q.GetComponent<MeshRenderer>(); r.sharedMaterial = SegmentMaterial(i); r.shadowCastingMode = ShadowCastingMode.Off;
+            var eb = b.AddComponent<EarthBlock>();
+            Set(eb, "index", i); Set(eb, "engraving", pivot); Set(eb, "door", puzzle);
+            blocks[i] = eb; engr[i] = r;
+        }
+
+        // Lumière douce devant la porte (sans ombres) : elle s'enfonce avec la porte
+        var lg = new GameObject("DoorLight"); lg.transform.SetParent(doorT, false);
+        lg.transform.localPosition = new Vector3(0, 2.2f, T / 2f + 2.2f);
+        var dl = lg.AddComponent<Light>(); dl.type = LightType.Point; dl.color = new Color(1f, 0.9f, 0.75f);
+        dl.intensity = 0.9f; dl.range = 5f; dl.shadows = LightShadows.None;
+
+        // Poussière soulevée au pied de la porte pendant qu'elle s'enfonce (devant et derrière)
+        var dustM = SoftDotMaterial("M_DoorDust", additive: false);
+        var dust = new[] { Dust(go.transform, new Vector3(0, 0.1f, T / 2f + 0.15f), W, dustM), Dust(go.transform, new Vector3(0, 0.1f, -T / 2f - 0.15f), W, dustM) };
+
+        Set(puzzle, "door", doorT);
+        Set(puzzle, "sinkDepth", H + 0.1f);
+        SetArray(puzzle, "blocks", blocks);
+        SetArray(puzzle, "engravings", engr);
+        SetArray(puzzle, "dust", dust);
+
+        // Estampe près de l'entrée, posée sur un socle de pierre
+        var print = GameObject.Find("Interactables/Earth_Print");
+        if (print != null)
+        {
+            print.GetComponent<MeshRenderer>().sharedMaterial = PrintMaterial();
+            print.GetComponent<InspectableObject>().SetDescription("insp.print.desc");
+            var pp = print.transform.position;
+            // Bloc de pierre brute (même granit que la porte), légèrement de biais
+            var ped = GameObject.CreatePrimitive(PrimitiveType.Cube); ped.name = "PrintPedestal";
+            ped.transform.SetParent(go.transform, true);
+            ped.transform.position = new Vector3(pp.x, (pp.y - 0.03f + floor - 0.4f) / 2f, pp.z);
+            ped.transform.localScale = new Vector3(0.66f, pp.y - 0.03f - (floor - 0.4f), 0.5f);
+            ped.transform.rotation = print.transform.rotation * Quaternion.Euler(0, 6f, 0);
+            ped.GetComponent<MeshRenderer>().sharedMaterial = AssetDatabase.LoadAssetAtPath<Material>(Gen + "/M_CaveDoor.mat");
+        }
+        return $"porte de la grotte : {W:F2} × {H:F2} m (parois {L:F2}/{R:F2}, voûte {top:F2}), 4 blocs, estampe sur socle={print != null}";
+    }
+
+    const float BlockY = 1.25f, KanjiY = 2.75f;
+
+    static ParticleSystem Dust(Transform parent, Vector3 localPos, float width, Material mat)
+    {
+        var go = new GameObject("Dust"); go.transform.SetParent(parent, false); go.transform.localPosition = localPos;
+        var ps = go.AddComponent<ParticleSystem>();
+        ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+        var main = ps.main;
+        main.playOnAwake = false; main.loop = false; main.duration = 4.2f;
+        main.startLifetime = new ParticleSystem.MinMaxCurve(1.6f, 3f);
+        main.startSpeed = new ParticleSystem.MinMaxCurve(0.1f, 0.5f);
+        main.startSize = new ParticleSystem.MinMaxCurve(0.35f, 0.8f);
+        main.startRotation = new ParticleSystem.MinMaxCurve(0f, 6.28f);
+        main.startColor = new Color(0.72f, 0.66f, 0.56f, 0.55f);
+        main.gravityModifier = -0.01f;
+        main.simulationSpace = ParticleSystemSimulationSpace.World;
+        main.maxParticles = 300;
+        var em = ps.emission; em.rateOverTime = new ParticleSystem.MinMaxCurve(55f);
+        var sh = ps.shape; sh.shapeType = ParticleSystemShapeType.Box; sh.scale = new Vector3(width - 0.4f, 0.1f, 0.2f);
+        var noise = ps.noise; noise.enabled = true; noise.strength = 0.25f; noise.frequency = 0.5f;
+        var sz = ps.sizeOverLifetime; sz.enabled = true; sz.size = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.Linear(0, 0.6f, 1, 1.6f));
+        var col = ps.colorOverLifetime; col.enabled = true;
+        var g = new Gradient(); g.SetKeys(new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(Color.white, 1f) }, new[] { new GradientAlphaKey(0f, 0f), new GradientAlphaKey(1f, 0.15f), new GradientAlphaKey(0.6f, 0.6f), new GradientAlphaKey(0f, 1f) });
+        col.color = g;
+        var r = go.GetComponent<ParticleSystemRenderer>(); r.sharedMaterial = mat; r.shadowCastingMode = ShadowCastingMode.Off;
+        return ps;
+    }
+
+    /// <summary>Pierre de la porte : granit gris-beige, liseré gravé en retrait du bord, cercle gravé autour du kanji.</summary>
+    static Material DoorMaterial(float W, float H)
+    {
+        string tA = Gen + "/T_CaveDoor.png", tN = Gen + "/T_CaveDoor_N.png";
+        const int N = 1024;
+        float Hh(float x, float y)   // x ∈ [-W/2, W/2], y depuis le bas de la porte (0,3 m sous le sol)
+        {
+            float h = 1f - 0.1f * Mathf.PerlinNoise(x * 3f + 4f, y * 3f) - 0.05f * Mathf.PerlinNoise(x * 25f, y * 25f);
+            // Quelques fissures fines, seulement là où un second bruit le permet
+            float crack = Mathf.Abs(Mathf.PerlinNoise(x * 1.1f + 9f, y * 1.1f + 2f) - 0.5f);
+            if (crack < 0.006f && Mathf.PerlinNoise(x * 0.7f + 50f, y * 0.7f) > 0.62f) h -= (0.006f - crack) * 60f;
+            float pit = Mathf.PerlinNoise(x * 11f + 30f, y * 11f + 3f); if (pit > 0.74f) h -= (pit - 0.74f) * 1.5f;
+            float G(float d, float w) => Mathf.Clamp01(1f - Mathf.Max(0f, d - w) / 0.006f);
+            float g = 0f;
+            float inset = 0.22f;
+            float ex = W / 2f - inset - Mathf.Abs(x), ey0 = y - (0.3f + inset), ey1 = (H - inset) - y;
+            float edge = Mathf.Min(ex, Mathf.Min(ey0, ey1));
+            if (edge > -0.02f) g = Mathf.Max(g, G(Mathf.Abs(edge), 0.012f));
+            if (edge > 0.1f) g = Mathf.Max(g, G(Mathf.Abs(edge - 0.09f), 0.005f));
+            float dk = new Vector2(x, y - (KanjiY + 0.3f)).magnitude;                        // cercle autour du kanji
+            g = Mathf.Max(g, G(Mathf.Abs(dk - 0.62f), 0.012f), G(Mathf.Abs(dk - 0.7f), 0.005f));
+            g = Mathf.Max(g, G(Mathf.Abs(y - (BlockY + 0.3f + 0.6f)), 0.006f) * (Mathf.Abs(x) < 1.9f && dk > 0.75f ? 1f : 0f));   // bandeau au-dessus des blocs
+            return Mathf.Lerp(h, h * 0.3f, g);
+        }
+        var hm = new float[N * N];
+        for (int y = 0; y < N; y++) for (int x = 0; x < N; x++) hm[y * N + x] = Hh(((x + 0.5f) / N - 0.5f) * W, (y + 0.5f) / N * H);
+        var alb = new Color32[N * N]; var nrm = new Color32[N * N];
+        float pxW = W / N, pxH = H / N;
+        for (int y = 0; y < N; y++)
+            for (int x = 0; x < N; x++)
+            {
+                float h = hm[y * N + x];
+                float hx = hm[y * N + Mathf.Min(x + 1, N - 1)] - hm[y * N + Mathf.Max(x - 1, 0)];
+                float hy = hm[Mathf.Min(y + 1, N - 1) * N + x] - hm[Mathf.Max(y - 1, 0) * N + x];
+                var nv = new Vector3(-hx * 0.004f / pxW, -hy * 0.004f / pxH, 1f).normalized;
+                nrm[y * N + x] = new Color32((byte)((nv.x * 0.5f + 0.5f) * 255), (byte)((nv.y * 0.5f + 0.5f) * 255), (byte)((nv.z * 0.5f + 0.5f) * 255), 255);
+                float tint = Mathf.PerlinNoise(x * 0.004f + 3f, y * 0.004f);
+                var c = Color.Lerp(new Color(0.42f, 0.4f, 0.37f), new Color(0.55f, 0.52f, 0.46f), tint);
+                float moss = Mathf.Clamp01((0.25f - (y + 0.5f) / N * H + 0.3f) * 2.5f) * Mathf.PerlinNoise(x * 0.03f, y * 0.03f);   // pied verdi
+                c = Color.Lerp(c, new Color(0.3f, 0.38f, 0.22f), moss * 0.7f);
+                c *= 0.35f + 0.65f * Mathf.Clamp01(h);
+                alb[y * N + x] = c; alb[y * N + x].a = 255;
+            }
+        void Save(string path, Color32[] data, bool normal)
+        {
+            var tex = new Texture2D(N, N, TextureFormat.RGBA32, true, normal); tex.SetPixels32(data); tex.Apply();
+            File.WriteAllBytes(path, tex.EncodeToPNG()); UnityEngine.Object.DestroyImmediate(tex);
+            AssetDatabase.ImportAsset(path);
+            var ti = (TextureImporter)AssetImporter.GetAtPath(path);
+            ti.maxTextureSize = 1024; ti.wrapMode = TextureWrapMode.Clamp;
+            if (normal) ti.textureType = TextureImporterType.NormalMap;
+            ti.SaveAndReimport();
+        }
+        Save(tA, alb, false); Save(tN, nrm, true);
+        string mPath = Gen + "/M_CaveDoor.mat";
+        var m = AssetDatabase.LoadAssetAtPath<Material>(mPath);
+        if (m == null) { m = new Material(Shader.Find("Universal Render Pipeline/Lit")); AssetDatabase.CreateAsset(m, mPath); }
+        m.SetTexture("_BaseMap", AssetDatabase.LoadAssetAtPath<Texture2D>(tA));
+        m.SetColor("_BaseColor", Color.white); m.SetFloat("_Smoothness", 0.1f);
+        m.SetTexture("_BumpMap", AssetDatabase.LoadAssetAtPath<Texture2D>(tN)); m.SetFloat("_BumpScale", 1f); m.EnableKeyword("_NORMALMAP");
+        EditorUtility.SetDirty(m);
+        return m;
+    }
+
+    /// <summary>Silhouette de la montagne sur x ∈ [0, 4] (4 blocs) : pentes concaves, sommet tronqué au centre.</summary>
+    static float Silhouette(float x)
+    {
+        float d = Mathf.Abs(x - 2f) / 2f;                    // 0 au sommet, 1 aux bords
+        float top = 0.82f, baseY = 0.18f;
+        float y = baseY + (top - baseY) * Mathf.Pow(Mathf.Clamp01(1f - Mathf.Max(0f, d - 0.05f) / 0.95f), 1.9f);
+        return y + 0.015f * Mathf.Sin(x * 9f) * (1f - d);   // petites aspérités, asymétriques
+    }
+
+    static Material SegmentMaterial(int i)
+    {
+        string tPath = Gen + $"/T_EarthSegment_{i}.png";
+        if (!File.Exists(tPath))
+        {
+            const int N = 256;
+            var px = new Color32[N * N];
+            for (int y = 0; y < N; y++)
+                for (int x = 0; x < N; x++)
+                {
+                    float fx = i + (x + 0.5f) / N, fy = (y + 0.5f) / N;
+                    // Distance verticale approximative à la courbe (gradient pour une épaisseur régulière)
+                    float sy = Silhouette(fx), slope = (Silhouette(fx + 0.01f) - Silhouette(fx - 0.01f)) / 0.02f;
+                    float dist = Mathf.Abs(fy - sy) / Mathf.Sqrt(1f + slope * slope * 0.0625f);
+                    float a = Mathf.Clamp01((0.028f - dist) * 120f);
+                    // Petite marque du sommet enneigé sur les deux blocs centraux : repère d'orientation
+                    if ((i == 1 || i == 2) && fy > sy - 0.13f && fy < sy - 0.06f && Mathf.Abs(fx - 2f) < 0.35f && ((int)(fx * 40f) % 2 == 0)) a = Mathf.Max(a, 0.9f);
+                    byte g = (byte)(40 + 25 * Mathf.PerlinNoise(x * 0.1f, y * 0.1f));
+                    px[y * N + x] = new Color32(g, g, (byte)(g - 5), (byte)(a * 255));
+                }
+            var tex = new Texture2D(N, N, TextureFormat.RGBA32, true);
+            tex.SetPixels32(px); tex.Apply();
+            File.WriteAllBytes(tPath, tex.EncodeToPNG());
+            UnityEngine.Object.DestroyImmediate(tex);
+            AssetDatabase.ImportAsset(tPath);
+            var ti = (TextureImporter)AssetImporter.GetAtPath(tPath);
+            ti.alphaIsTransparency = true; ti.wrapMode = TextureWrapMode.Clamp; ti.mipMapsPreserveCoverage = true; ti.alphaTestReferenceValue = 0.5f;
+            ti.SaveAndReimport();
+        }
+        string mPath = Gen + $"/M_EarthSegment_{i}.mat";
+        var m = AssetDatabase.LoadAssetAtPath<Material>(mPath);
+        if (m == null) { m = new Material(Shader.Find("Universal Render Pipeline/Lit")); AssetDatabase.CreateAsset(m, mPath); }
+        m.SetTexture("_BaseMap", AssetDatabase.LoadAssetAtPath<Texture2D>(tPath));
+        m.SetColor("_BaseColor", Color.white); m.SetFloat("_Smoothness", 0.2f);
+        m.SetFloat("_AlphaClip", 1f); m.SetFloat("_Cutoff", 0.5f); m.EnableKeyword("_ALPHATEST_ON");
+        // Émission : RealtimeEmissive (sans effet ici, pas de GI temps réel) et jamais une couleur noire.
+        // Avec None ou une émission noire, la revalidation URP des matériaux retire _EMISSION : la variante
+        // disparaît du build WebGL et rien ne brille (lanternes, fūrin, lueurs pilotées par script).
+        m.EnableKeyword("_EMISSION"); m.SetColor("_EmissionColor", new Color(0.002f, 0.002f, 0.002f));
+        m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.RealtimeEmissive;
+        m.renderQueue = (int)RenderQueue.AlphaTest;
+        EditorUtility.SetDirty(m);
+        return m;
+    }
+
+    static Material PrintMaterial()
+    {
+        string tPath = Gen + "/T_Estampe.png";
+        if (!File.Exists(tPath))
+        {
+            const int W = 512, H = 360;
+            var px = new Color32[W * H];
+            for (int y = 0; y < H; y++)
+                for (int x = 0; x < W; x++)
+                {
+                    float fx = x / (float)W * 4.4f - 0.2f, fy = y / (float)H * 1.1f - 0.05f;
+                    float n = Mathf.PerlinNoise(x * 0.05f, y * 0.05f);
+                    var c = new Color(0.86f + 0.05f * n, 0.8f + 0.05f * n, 0.66f + 0.04f * n);     // papier washi jauni
+                    float sy = Silhouette(Mathf.Clamp(fx, 0f, 4f));
+                    if (fx > 0 && fx < 4 && fy < sy) c = Color.Lerp(c, new Color(0.42f, 0.48f, 0.58f), 0.75f);     // montagne
+                    if (fx > 0 && fx < 4 && fy < sy && fy > sy - 0.14f && Mathf.Abs(fx - 2f) < 0.9f) c = Color.Lerp(c, Color.white, 0.8f); // neige
+                    if (Mathf.Abs(fy - sy) < 0.012f && fx > 0 && fx < 4) c = new Color(0.12f, 0.12f, 0.14f);   // trait
+                    if (fy < 0.12f) c = Color.Lerp(c, new Color(0.3f, 0.42f, 0.5f), 0.6f);                        // lac
+                    float dx = x - W * 0.88f, dy = y - H * 0.82f;
+                    if (dx * dx + dy * dy < 18 * 18) c = new Color(0.75f, 0.15f, 0.12f);                         // sceau rouge
+                    float fade = 0.85f + 0.15f * Mathf.PerlinNoise(x * 0.012f + 3f, y * 0.012f);                    // délavé
+                    px[(H - 1 - y) * W + x] = Color.Lerp(new Color(0.9f, 0.86f, 0.75f), c, fade);   // retournée : le haut de l'image en haut de l'estampe
+                }
+            var tex = new Texture2D(W, H, TextureFormat.RGBA32, true);
+            tex.SetPixels32(px); tex.Apply();
+            File.WriteAllBytes(tPath, tex.EncodeToPNG());
+            UnityEngine.Object.DestroyImmediate(tex);
+            AssetDatabase.ImportAsset(tPath);
+        }
+        string mPath = Gen + "/M_Estampe.mat";
+        var m = AssetDatabase.LoadAssetAtPath<Material>(mPath);
+        if (m == null) { m = new Material(Shader.Find("Universal Render Pipeline/Lit")); AssetDatabase.CreateAsset(m, mPath); }
+        m.SetTexture("_BaseMap", AssetDatabase.LoadAssetAtPath<Texture2D>(tPath));
+        m.SetColor("_BaseColor", Color.white); m.SetFloat("_Smoothness", 0.1f);
         EditorUtility.SetDirty(m);
         return m;
     }

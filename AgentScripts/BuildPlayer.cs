@@ -82,6 +82,12 @@ public static class BuildPlayer
         scroll.AddComponent<InspectableObject>().Configure("insp.scroll.title", "",
             0.5f, new Vector3(0f, 0f, 90f));
 
+        // Estampe devant la porte de pierre de la grotte (énigme des blocs ; socle construit par BuildPuzzles)
+        var print = Box("Earth_Print", root, Marker("Earth_Print"), new Vector3(0.5f, 0.02f, 0.35f), paper);
+        print.transform.position += Vector3.up * 0.02f;
+        print.AddComponent<InspectableObject>().Configure("insp.print.title", "insp.print.desc",
+            0.5f, new Vector3(-80f, 0f, 0f));
+
         // (Porte et runes : composants de jeu ajoutés par BuildGameplay, phase 5)
 
         EditorSceneManager.MarkSceneDirty(scene);

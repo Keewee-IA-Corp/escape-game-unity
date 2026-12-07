@@ -97,6 +97,12 @@ Check("jusque devant la lanterne runique de la Terre", new Vector2(p4.x - rp.x, 
 var corr = GameObject.Find("Island_Blockout/Hill/Corridor").transform;
 var mouth = G(corr.position.x, corr.position.z + corr.localScale.z / 2f + 1.5f);
 var vp = GameObject.Find("Markers/Torii_ViewPoint").transform.position;
+// Porte de pierre fermée : on ne passe pas
+var caveDoor = Object.FindAnyObjectByType<KiriNoShima.Puzzles.CaveDoor>();
+var p4b = await Follow(new[] { G(rp.x, rp.z), mouth, new Vector3(corr.position.x, vp.y + 0.1f, corr.position.z) }, 8f);
+Check("porte de pierre fermée : on reste dehors", p4b.z > caveDoor.transform.position.z + 0.3f, p4b);
+caveDoor.SetOpen(true);
+await Walk(p4b, mouth, 3f);
 var p5 = await Follow(new[] { G(rp.x, rp.z), mouth, new Vector3(corr.position.x, vp.y + 0.1f, corr.position.z), vp + Vector3.up * 0.1f }, 8f);
 Check("dans la grotte jusqu'au point de visée du torii", new Vector2(p5.x - vp.x, p5.z - vp.z).magnitude < 0.8f && Mathf.Abs(p5.y - vp.y) < 0.5f, p5);
 // Jusqu'au pied de la stèle du sudoku (au fond de la salle), on peut la déchiffrer

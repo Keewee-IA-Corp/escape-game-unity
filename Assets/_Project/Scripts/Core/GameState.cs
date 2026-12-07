@@ -41,6 +41,8 @@ namespace KiriNoShima.Core
         public int[] hintLevels = new int[6];
         /// <summary>Sudoku de la Terre : chiffres gravés par le joueur (81 cases, 0 = vide).</summary>
         public int[] sudokuEntries;
+        /// <summary>Porte de pierre de la grotte de la Terre ouverte (énigme des quatre blocs résolue).</summary>
+        public bool caveDoorOpen;
         /// <summary>Partie en mode Défi (30 minutes).</summary>
         public bool challenge;
 

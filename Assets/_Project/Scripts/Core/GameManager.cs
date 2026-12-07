@@ -67,8 +67,13 @@ namespace KiriNoShima.Core
                 // Rejouabilité : l'ordre des lanternes du Feu change à chaque nouvelle partie (jamais le même que la précédente)
                 State.codes.fireOrder = NewFireOrder(rng);
                 State.codes.sudoku = null;
+                State.codes.earthStart = null;
                 State.sudokuEntries = null;
             }
+            // Porte de la grotte : les blocs démarrent tournés au hasard à chaque partie (aucun bien orienté)
+            if (State.codes.earthStart == null || State.codes.earthStart.Length != 4)
+                do State.codes.earthStart = new[] { rng.Next(1, 4), rng.Next(1, 4), rng.Next(1, 4), rng.Next(1, 4) };
+                while (System.Array.TrueForAll(State.codes.earthStart, q => q == State.codes.earthStart[0]));   // pas quatre blocs tournés pareil
             // Rejouabilité : une nouvelle grille de sudoku à chaque partie (une sauvegarde d'avant le sudoku en reçoit une aussi)
             if (!State.codes.HasSudoku)
             {

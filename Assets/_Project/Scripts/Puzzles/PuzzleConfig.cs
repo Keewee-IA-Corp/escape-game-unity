@@ -78,6 +78,8 @@ namespace KiriNoShima.Puzzles
         public int[] fireOrder;
         public int[] windMelody;
         public int[] digits;
+        /// <summary>Porte de la grotte : quarts de tour de départ des 4 blocs (1 à 3 ; 0 = bonne position).</summary>
+        public int[] earthStart;
         /// <summary>Sudoku de la Terre : chiffres de départ (0 = case à remplir) et solution, 81 cases lues ligne par ligne.</summary>
         public int[] sudoku;
         public int[] sudokuSolution;
