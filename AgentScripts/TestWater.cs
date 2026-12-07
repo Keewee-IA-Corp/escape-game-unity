@@ -136,6 +136,17 @@ try
     var code = coral.Code;
     int cells = code.Count(c => c >= 0), pearls = code.Count(c => c == 1), shown = coral.Marks.Count(m => m == 2);
     Check($"grille : {cells} alvéoles, {pearls} perles, {shown} dévoilées au départ", cells >= 30 && pearls >= 6 && shown >= 1 && shown < cells - pearls);
+    // Clic droit réel sur une alvéole vide cachée : doit la marquer « vide » sans quitter la vue
+    int emptyCell = Enumerable.Range(0, code.Length).First(i => code[i] == 0 && coral.Marks[i] == 0);
+    var spc = coral.CellScreen(emptyCell);
+    InputSystem.QueueStateEvent(Mouse.current, new MouseState { position = spc, buttons = 0 });
+    await Pause(0.15f);
+    InputSystem.QueueStateEvent(Mouse.current, new MouseState { position = spc, buttons = 2 });
+    await Pause(0.1f);
+    InputSystem.QueueStateEvent(Mouse.current, new MouseState { position = spc, buttons = 0 });
+    await Pause(0.3f);
+    Check($"clic droit sur l'alvéole {emptyCell} (sous le pointeur {coral.CellAt(spc)}) : toujours dans la vue={coral.IsFocused}, alvéole dévoilée={coral.Marks[emptyCell] == 2}",
+          coral.IsFocused && coral.Marks[emptyCell] == 2);
     // Une erreur volontaire : une perle marquée vide
     int wrong = System.Array.FindIndex(code, c => c == 1);
     int m0 = coral.Mistakes; messages.Clear();

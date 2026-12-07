@@ -404,3 +404,7 @@ Restructuration de l'est de l'île (demande : l'ancien étang du Vent et le coin
   - Le point sûr du brouillard était enregistré sous l'eau (`isGrounded` reste vrai quand le contrôleur est désactivé) → après « Continuer », le joueur se retrouvait sur le fond. Corrigé dans `FogController.UpdatePlayer`.
 - Sondes : `TestWater` (vasques, tornade, sous l'eau, plaque visée + E, erreur volontaire, solution, retour à 0 m du départ et 0° de la lanterne, rune, carnet), `TestWaterResume` (reprise entre les vasques et le corail), `TestPuzzles`, `TestFullRun` (tout bon). Captures : `AgentScripts/UWView.cs` → `Screenshots/uw_tornado1-3.png`, `uw_view1-5.png`, `uw_coral1-3.png`, `uw_return1-3.png`. `BuildUnderwater` ajouté à `Rebuild.sh` (après `DressExtras`).
 - Reste connu : dans `TestPuzzles`, le clic souris simulé sur le sudoku est sensible à la vraie souris (case choisie variable d'une relance à l'autre) ; le reste du sudoku (clavier, solution) passe.
+
+### Correctif 31.1 — clic droit dans le corail
+- Le clic droit quittait la vue du corail : l'action `Cancel` de `GameInput` est liée au clic droit (et à (B) de la manette). La vue du corail ne s'appuie plus sur `CancelPressed` : on la quitte avec Échap, E ou (B) ; le clic droit sert uniquement à marquer « vide ».
+- TestWater simule un vrai clic droit (`MouseState.buttons = 2`) sur une alvéole vide et vérifie que la vue reste ouverte et que l'alvéole est dévoilée.

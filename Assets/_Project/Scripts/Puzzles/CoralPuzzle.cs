@@ -179,8 +179,10 @@ namespace KiriNoShima.Puzzles
             if (cam != null) cam.SetPositionAndRotation(camPos, camRot);
             var input = GameInput.Instance;
             var kb = Keyboard.current; var gp = Gamepad.current;
-            if (input != null && (input.CancelPressed || input.PausePressed)) { Leave(); return; }
+            // Pas de CancelPressed ici : il inclut le clic droit, qui sert à marquer « vide »
+            if (input != null && input.PausePressed) { Leave(); return; }
             if (kb != null && kb.eKey.wasPressedThisFrame) { Leave(); return; }
+            if (gp != null && gp.buttonEast.wasPressedThisFrame) { Leave(); return; }
             if (helpText != null) helpText.text = Loc.T(input != null && input.LastDevice == InputDeviceKind.Touch ? "ui.coral.help.touch"
                 : input != null && input.LastDevice == InputDeviceKind.Gamepad ? "ui.coral.help.pad" : "ui.coral.help");
 
