@@ -37,7 +37,6 @@ PlayerInteractor Inter() => Object.FindAnyObjectByType<PlayerInteractor>();
 async System.Threading.Tasks.Task<string> AimAt(Vector3 stand, Vector3 target)
 {
     var fpc = Fpc();
-    float yAfter = fpc.transform.position.y;
     Physics.Raycast(stand + Vector3.up * 1.2f, Vector3.down, out var g, 12f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
     var feet = g.point + Vector3.up * 0.03f; var d = target - (feet + Vector3.up * 1.62f);
     fpc.Teleport(feet, Mathf.Atan2(d.x, d.z) * Mathf.Rad2Deg, Mathf.Atan2(-d.y, new Vector2(d.x, d.z).magnitude) * Mathf.Rad2Deg);
@@ -162,6 +161,7 @@ try
     wp = Object.FindAnyObjectByType<WaterPuzzle>();
     bs = wp.Basins.OrderBy(b => b.Index).ToArray();
     var fpc = Fpc();
+    float yAfter = fpc.transform.position.y;
     log.Add($"continuer : restauré={GameManager.Instance.Restored}, vasques réussies={gs.waterBasinsDone}, vasques={string.Join(",", wp.Amounts)}, rune={gs.IsSolved(Element.Water)}, " +
             $"sous l'eau={UnderwaterDive.Active}, flotte={fpc.Floating}, joueur y={fpc.transform.position.y:F2}, même grille={GameManager.Instance.Codes.coralCells.SequenceEqual(grid)}");
     var pr = await AimAt(S(1), T(1));

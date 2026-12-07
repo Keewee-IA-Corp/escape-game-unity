@@ -408,3 +408,22 @@ Restructuration de l'est de l'île (demande : l'ancien étang du Vent et le coin
 ### Correctif 31.1 — clic droit dans le corail
 - Le clic droit quittait la vue du corail : l'action `Cancel` de `GameInput` est liée au clic droit (et à (B) de la manette). La vue du corail ne s'appuie plus sur `CancelPressed` : on la quitte avec Échap, E ou (B) ; le clic droit sert uniquement à marquer « vide ».
 - TestWater simule un vrai clic droit (`MouseState.buttons = 2`) sur une alvéole vide et vérifie que la vue reste ouverte et que l'alvéole est dévoilée.
+
+## Phase 32 — Porte de la grotte corrigée et en relief, poissons et plantes du fond marin
+- **Énigme de la porte cassée** : vu depuis la plage, le joueur regarde vers -z, donc +x est à **gauche**. Les blocs étaient placés en `(i - 1,5) × 0,82` : le bloc 0 (début de la silhouette) se retrouvait à droite et les deux blocs centraux dessinaient un « V » au lieu du sommet. Placement corrigé en `(1,5 - i) × 0,82` dans `BuildPuzzles.CaveDoorBuild` : la position résolue (quarts 0) redonne la montagne de l'estampe.
+- **Porte en pierre taillée, avec du relief** : la dalle n'est plus un cube texturé mais un maillage généré (`DoorMesh`, grille de 2,8 cm) en appareil polygonal :
+  - diagramme de puissance (centres à poids variés) pour des pierres inégales ;
+  - pierres bombées avec biseaux et joints creusés ;
+  - médaillon taillé autour du 土, avec un anneau gravé ;
+  - niche plane pour les blocs.
+  - Texture assortie (`DoorMaterial`) : nuance propre à chaque pierre, joints assombris, traces d'outil, piqûres, lichen, pied moussu. La carte de normales ne porte que le détail fin, le relief vient du maillage.
+  - Les blocs sont des cubes aux arêtes arrondies (`RoundedBox`) en granit texturé (`BlockMaterial`), légèrement de biais. Le socle de l'estampe passe en `M_SteleStone`.
+  - `BuildPuzzles.DoorOnly` reconstruit seulement la porte, sans toucher au reste.
+  - Piège : en sens antihoraire vu de face, la dalle était invisible. Les triangles doivent tourner dans le sens horaire vu de +z.
+- **Poissons Fish Alive** (poisson-clown, guppy) : 4 bancs sur 6 (les bancs corail et rouge restent construits par code). `FishMotion` est retiré des instances ; `FishSchool` pilote l'orbite et lance l'animation `Swim` (`swimSpeed`, `turn` = 0,5). La queue procédurale n'est plus cherchée que sous un enfant « Tail ».
+- **Plantes Splash of Color** : 117 pieds de 11 espèces colorées (massifs et premier plan de part et d'autre de la plaque), qui ondulent avec `UnderwaterLife`.
+  - Matériaux du pack (Standard, spéculaire) → copies URP/Lit (spéculaire, alpha découpé, recto-verso, couleur ×1,35) dans `Assets/_Project/Art/Plants`.
+  - Pack réduit de 331 Mo à 28 Mo par `ImportPlants.All` : textures 1024 px (512 pour normales et spéculaires) en crunch, maillages compressés.
+  - `ImportPlants.Preview` rend une planche des espèces (`Screenshots/plants_species.png`).
+- `TestWaterResume` réparé (une ligne `yAfter` avait été insérée dans `AimAt`). Tests : TestWater, TestPuzzles (sauf le clic souris du sudoku, instable, voir Phase 30), TestFullRun et TestWaterResume passent.
+- `Assets/Hocker/` (caisse en bois importée par l'utilisateur) n'est toujours pas utilisé ni commité.

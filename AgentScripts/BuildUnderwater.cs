@@ -71,6 +71,7 @@ public static class BuildUnderwater
         log.Add(Rays(content, rays));
         log.Add(Corals(content, sway));
         log.Add(Kelp(content, sway));
+        log.Add(Plants(content, sway));
         log.Add(Fish(content));
         log.Add(Bubbles(content));
         log.Add(Rope(content));
@@ -481,6 +482,68 @@ public static class BuildUnderwater
     }
 
     // =====================================================================
+    // Plantes colorées « Splash of Color » (photogrammétrie) : massifs au pied des pieux et sur le fond
+    // =====================================================================
+    static string Plants(Transform content, List<Transform> sway)
+    {
+        const string Dir = "Assets/Splash of Color - Unique Photogrammetry Plants/Prefabs/Medium Resolution Prefabs";
+        if (!AssetDatabase.IsValidFolder(Dir)) return "plantes : pack absent";
+        var mats = new[] { ImportPlantsAtlas(1), ImportPlantsAtlas(2) };
+        var bySpecies = AssetDatabase.GetSubFolders(Dir).Select(d => AssetDatabase.FindAssets("t:Prefab", new[] { d }).Select(AssetDatabase.GUIDToAssetPath)
+            .Where(p => !p.Contains("Leaf ")).Select(p => AssetDatabase.LoadAssetAtPath<GameObject>(p)).ToArray()).Where(a => a.Length > 0).ToArray();
+        var g = new GameObject("Plants").transform; g.SetParent(content, false);
+        var c = new Vector3(plateC.x, 0f, 3f);
+        int n = 0;
+        GameObject Place(GameObject pf, Vector3 p, float size)
+        {
+            var inst = (GameObject)PrefabUtility.InstantiatePrefab(pf);
+            PrefabUtility.UnpackPrefabInstance(inst, PrefabUnpackMode.Completely, InteractionMode.AutomatedAction);
+            foreach (var r in inst.GetComponentsInChildren<Renderer>(true))
+            {
+                r.sharedMaterials = r.sharedMaterials.Select(m => m == null ? null : m.name.Contains("Atlas 2") ? mats[1] : mats[0]).ToArray();
+                r.shadowCastingMode = ShadowCastingMode.Off;
+            }
+            var b = new Bounds(inst.transform.position, Vector3.zero); foreach (var r in inst.GetComponentsInChildren<Renderer>()) b.Encapsulate(r.bounds);
+            float k = size / Mathf.Max(0.05f, Mathf.Max(b.size.x, b.size.y, b.size.z));
+            inst.transform.SetParent(g, false);
+            inst.transform.localScale *= k;
+            inst.transform.SetPositionAndRotation(p, Quaternion.Euler(Rn(-6f, 6f), Rn(0, 360), Rn(-6f, 6f)));
+            sway.Add(inst.transform); n++;
+            return inst;
+        }
+        // Massifs : une espèce par massif, 3 à 6 pieds
+        for (int k = 0; k < 24; k++)
+        {
+            var center = RandomFloorPoint(c, 11f, 2.2f); if (!center.HasValue) continue;
+            var sp = bySpecies[rng.Next(bySpecies.Length)];
+            for (int j = rng.Next(3, 7); j > 0; j--)
+            {
+                var p = center.Value + new Vector3(Rn(-0.7f, 0.7f), 0f, Rn(-0.7f, 0.7f)); p.y = Floor(p.x, p.z) - 0.03f;
+                if (Mathf.Abs(p.x - plateC.x) < 1.9f && p.z > postZ - 0.6f && p.z < viewC.z + 1.2f) continue;
+                Place(sp[rng.Next(sp.Length)], p, Rn(0.8f, 1.6f));
+            }
+        }
+        // Quelques pieds au premier plan, de part et d'autre de la plaque (champ de vision du joueur)
+        foreach (var side in new[] { -1f, 1f })
+            for (int j = 0; j < 7; j++)
+            {
+                var p = new Vector3(plateC.x + side * Rn(1.9f, 4.2f), 0f, postZ + Rn(-0.6f, 2.4f)); p.y = Floor(p.x, p.z) - 0.03f;
+                var sp = bySpecies[rng.Next(bySpecies.Length)];
+                Place(sp[rng.Next(sp.Length)], p, Rn(0.7f, 1.3f));
+            }
+        return $"{n} plantes ({bySpecies.Length} espèces)";
+    }
+
+    /// <summary>Matériau URP de l'atlas du pack de plantes (même réglage que AgentScripts/ImportPlants.cs).</summary>
+    static Material ImportPlantsAtlas(int atlas)
+    {
+        string path = $"Assets/_Project/Art/Plants/M_Plant_Atlas{atlas}.mat";
+        var m = AssetDatabase.LoadAssetAtPath<Material>(path);
+        if (m == null) throw new Exception("Lancer d'abord ImportPlants.All (matériaux URP des plantes)");
+        return m;
+    }
+
+    // =====================================================================
     // Poissons (couleurs chaudes)
     // =====================================================================
     /// <summary>Recalcule les normales et répare les nulles (faces recto-verso qui partagent leurs sommets) :
@@ -506,13 +569,17 @@ public static class BuildUnderwater
     {
         var mat = FishMaterial();
         var g = new GameObject("Fish").transform; g.SetParent(content, false);
-        var schools = new (string name, Vector3 c, Vector3 radii, int n, float s, int pattern, float speed)[]
+        // Modèles « Fish Alive » (poisson-clown, guppy) animés ; deux bancs gardent les poissons construits par code (corail, rouge)
+        const string Clown = "Assets/DenysAlmaral/FishAlive/Prefabs/FishMarine/marine_clownfish.prefab";
+        const string Guppy = "Assets/DenysAlmaral/FishAlive/Prefabs/FishFreshwater/freshWater_guppy.prefab";
+        var schools = new (string name, Vector3 c, Vector3 radii, int n, float s, int pattern, float speed, string model)[]
         {
-            ("Orange", new Vector3(plateC.x + 3.2f, -1.6f, postZ + 1.4f), new Vector3(1.1f, 0.35f, 0.9f), 9, 0.3f, 0, 0.45f),   // à gauche de la plaque
-            ("Yellow", new Vector3(plateC.x - 3.3f, -2.0f, postZ + 1.6f), new Vector3(1.2f, 0.4f, 1.0f), 11, 0.26f, 1, 0.5f),   // à droite
-            ("Coral", new Vector3(plateC.x, -2.1f, postZ - 2.2f), new Vector3(3.2f, 0.4f, 1.1f), 10, 0.3f, 2, 0.3f),          // derrière le ponton
-            ("Red", new Vector3(plateC.x - 1f, -0.9f, postZ + 6.5f), new Vector3(4f, 0.5f, 2.2f), 5, 0.5f, 3, 0.22f),          // derrière le joueur
-            ("Orange2", new Vector3(plateC.x + 1.5f, -0.8f, postZ - 4.5f), new Vector3(2.5f, 0.3f, 1.3f), 8, 0.3f, 0, 0.38f),
+            ("Clown", new Vector3(plateC.x + 3.2f, -1.6f, postZ + 1.4f), new Vector3(1.1f, 0.35f, 0.9f), 9, 0.22f, 0, 0.45f, Clown),   // à gauche de la plaque
+            ("Guppy", new Vector3(plateC.x - 3.3f, -2.0f, postZ + 1.6f), new Vector3(1.2f, 0.4f, 1.0f), 12, 0.2f, 1, 0.5f, Guppy),    // à droite
+            ("Coral", new Vector3(plateC.x, -2.1f, postZ - 2.2f), new Vector3(3.2f, 0.4f, 1.1f), 10, 0.3f, 2, 0.3f, null),           // derrière le ponton
+            ("Red", new Vector3(plateC.x - 1f, -0.9f, postZ + 6.5f), new Vector3(4f, 0.5f, 2.2f), 5, 0.5f, 3, 0.22f, null),           // derrière le joueur
+            ("Clown2", new Vector3(plateC.x + 1.5f, -0.8f, postZ - 4.5f), new Vector3(2.5f, 0.3f, 1.3f), 8, 0.24f, 0, 0.38f, Clown),
+            ("Guppy2", new Vector3(plateC.x - 1.8f, -2.5f, postZ + 4.6f), new Vector3(1.6f, 0.3f, 1.0f), 9, 0.18f, 1, -0.42f, Guppy), // en bas, vers le joueur
         };
         var body = Store(FishBody()); var tail = Store(FishTail());
         int total = 0;
@@ -525,6 +592,20 @@ public static class BuildUnderwater
             for (int i = 0; i < s.n; i++)
             {
                 var f = new GameObject("Fish_" + i); f.transform.SetParent(sg.transform, false);
+                if (s.model != null)
+                {
+                    var inst = (GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>(s.model));
+                    PrefabUtility.UnpackPrefabInstance(inst, PrefabUnpackMode.Completely, InteractionMode.AutomatedAction);
+                    foreach (var mb in inst.GetComponents<MonoBehaviour>()) Object.DestroyImmediate(mb);   // FishMotion : la nage est pilotée par FishSchool
+                    inst.transform.SetParent(f.transform, false);
+                    var smr = inst.GetComponentInChildren<SkinnedMeshRenderer>();
+                    float len = Mathf.Max(smr.bounds.size.z, 0.01f);
+                    f.transform.localScale = Vector3.one * (s.s / len) * Rn(0.85f, 1.15f);
+                    foreach (var r in inst.GetComponentsInChildren<Renderer>()) r.shadowCastingMode = ShadowCastingMode.Off;
+                    smr.updateWhenOffscreen = false;
+                    total++;
+                    continue;
+                }
                 f.transform.localScale = Vector3.one * s.s * Rn(0.85f, 1.15f);
                 var tg = new GameObject("Tail"); tg.transform.SetParent(f.transform, false);
                 tg.transform.localPosition = new Vector3(0, 0, -0.5f);
