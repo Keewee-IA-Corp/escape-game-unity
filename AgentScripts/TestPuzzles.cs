@@ -70,6 +70,17 @@ try
     var wlog = new List<string>();
     foreach (var (a, b) in new[] { (0, 1), (1, 2), (2, 0), (1, 2), (0, 1), (1, 2), (2, 0) }) { await PourW(a, b); wlog.Add(string.Join(",", water.Amounts)); }
     log.Add("  détail vasques " + string.Join(" ", wlog));
+    {
+        var dive = KiriNoShima.World.UnderwaterDive.Instance;
+        float tDive = Time.realtimeSinceStartup;
+        await Wait.Until(() => (KiriNoShima.World.UnderwaterDive.Active && !dive.Busy) || Time.realtimeSinceStartup - tDive > 25f);
+        log.Add($"Eau — vasques réussies, plongée sous le ponton={KiriNoShima.World.UnderwaterDive.Active}");
+        var coral = Object.FindAnyObjectByType<CoralPuzzle>();
+        coral.Enter(); await Pause(1f);
+        for (int i = 0; i < coral.Code.Length; i++) if (coral.Code[i] >= 0 && coral.Marks[i] == 0) { coral.Mark(i, coral.Code[i] == 1); await Pause(0.02f); }
+        tDive = Time.realtimeSinceStartup;
+        await Wait.Until(() => (gm.IsSolved(Element.Water) && !KiriNoShima.World.UnderwaterDive.Active && !dive.Busy) || Time.realtimeSinceStartup - tDive > 25f);
+    }
     await Pause(1f);
     log.Add($"Eau — solution : énigme résolue={water.IsSolved}, rune={gm.IsSolved(Element.Water)}");
 

@@ -74,10 +74,17 @@ async System.Threading.Tasks.Task Solve(Element e)
             Vector3 S(int i) => new Vector3(bs[i].transform.position.x, 0.7f, -0.85f);
             foreach (var (a, b) in new[] { (0, 1), (1, 2), (2, 0), (1, 2), (0, 1), (1, 2), (2, 0) })
             {
-                if (GameManager.Instance.IsSolved(e)) break;
+                if (wp.BasinsDone) break;
                 await Use(S(a), T(a)); await Use(S(b), T(b));
                 await WaitFor(() => !wp.Busy, 8f); await Pause(0.2f);
             }
+            // Tornade → sous le ponton → corail aux perles (solution par l'API) → retour sur le ponton
+            var dive = KiriNoShima.World.UnderwaterDive.Instance;
+            await WaitFor(() => KiriNoShima.World.UnderwaterDive.Active && !dive.Busy, 25f);
+            var coral = Object.FindAnyObjectByType<CoralPuzzle>();
+            coral.Enter(); await Pause(1f);
+            for (int i = 0; i < coral.Code.Length; i++) if (coral.Code[i] >= 0 && coral.Marks[i] == 0) { coral.Mark(i, coral.Code[i] == 1); await Pause(0.02f); }
+            await WaitFor(() => GameManager.Instance.IsSolved(e) && !KiriNoShima.World.UnderwaterDive.Active && !dive.Busy, 25f);
             break;
         }
         case Element.Fire:

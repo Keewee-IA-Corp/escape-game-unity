@@ -100,6 +100,9 @@ namespace KiriNoShima.Core
     /// <summary>La porte de pierre de la grotte de la Terre s'enfonce (énigme des quatre blocs résolue).</summary>
     public readonly struct CaveDoorOpenedEvent { }
 
+    /// <summary>Les vasques de l'Eau sont partagées 4 et 4 (sauvegarde).</summary>
+    public readonly struct WaterBasinsDoneEvent { }
+
     /// <summary>Le brouillard a changé de palier (0 à 4 runes éveillées).</summary>
     public readonly struct FogStageChangedEvent
     {

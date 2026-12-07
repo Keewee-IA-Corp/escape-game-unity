@@ -72,7 +72,7 @@ namespace KiriNoShima.World
         /// <summary>Le temps de l'ours ne s'écoule que lorsque le joueur joue vraiment.</summary>
         private bool Counting =>
             !FrozenForTests && !GamePause.IsPaused && !GameSession.InMenu && !UIState.ModalOpen
-            && (prologue == null || !prologue.Running) && player != null && !player.IsBlocked;
+            && (prologue == null || !prologue.Running) && player != null && !player.IsBlocked && !UnderwaterDive.Active;
 
         private void Update()
         {

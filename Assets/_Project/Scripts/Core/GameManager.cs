@@ -68,12 +68,22 @@ namespace KiriNoShima.Core
                 State.codes.fireOrder = NewFireOrder(rng);
                 State.codes.sudoku = null;
                 State.codes.earthStart = null;
+                State.codes.coralCells = null; State.codes.coralShown = null;
                 State.sudokuEntries = null;
+                State.coralMarks = null;
             }
             // Porte de la grotte : les blocs démarrent tournés au hasard à chaque partie (aucun bien orienté)
             if (State.codes.earthStart == null || State.codes.earthStart.Length != 4)
                 do State.codes.earthStart = new[] { rng.Next(1, 4), rng.Next(1, 4), rng.Next(1, 4), rng.Next(1, 4) };
                 while (System.Array.TrueForAll(State.codes.earthStart, q => q == State.codes.earthStart[0]));   // pas quatre blocs tournés pareil
+            // Rejouabilité : un nouveau corail (démineur hexagonal) à chaque partie
+            if (!State.codes.HasCoral)
+            {
+                var b = CoralGenerator.Generate(rng);
+                State.codes.coralCells = b.cells;
+                State.codes.coralShown = b.shown;
+                State.coralMarks = null; State.coralMistakes = 0;
+            }
             // Rejouabilité : une nouvelle grille de sudoku à chaque partie (une sauvegarde d'avant le sudoku en reçoit une aussi)
             if (!State.codes.HasSudoku)
             {

@@ -43,6 +43,11 @@ namespace KiriNoShima.Core
         public int[] sudokuEntries;
         /// <summary>Porte de pierre de la grotte de la Terre ouverte (énigme des quatre blocs résolue).</summary>
         public bool caveDoorOpen;
+        /// <summary>Épreuve de l'Eau : les vasques sont partagées 4 et 4 (la tornade emmène le joueur sous l'eau).</summary>
+        public bool waterBasinsDone;
+        /// <summary>Corail de l'Eau : état des alvéoles trouvées par le joueur (0 cachée, 1 perle marquée, 2 vide dévoilée).</summary>
+        public int[] coralMarks;
+        public int coralMistakes;
         /// <summary>Partie en mode Défi (30 minutes).</summary>
         public bool challenge;
 

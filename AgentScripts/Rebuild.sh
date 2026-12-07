@@ -18,6 +18,7 @@ unity command script run --file AgentScripts/BuildFox.cs --entry BuildFox.All --
 unity command script run --file AgentScripts/BuildLanterns.cs --entry BuildLanterns.All --timeout 300 $C 2>&1 | grep -E "^result|error:|Exception|line [0-9]" | cut -c1-300
 unity command script run --file AgentScripts/DressCave.cs --entry DressCave.All --timeout 300 $C 2>&1 | grep -E "^result|error:|Exception|line [0-9]" | cut -c1-300
 unity command script run --file AgentScripts/DressExtras.cs --entry DressExtras.All --timeout 300 $C 2>&1 | grep -E "^result|error:|Exception|line [0-9]" | cut -c1-300
+unity command script run --file AgentScripts/BuildUnderwater.cs --entry BuildUnderwater.All --timeout 600 $C 2>&1 | grep -E "^result|error:|Exception|line [0-9]" | cut -c1-300
 unity command script run --file AgentScripts/BuildAudio.cs --entry BuildAudio.All --timeout 300 $C 2>&1 | grep -E "^result|error:|Exception|line [0-9]" | cut -c1-300
 unity command script run --file AgentScripts/BakeLighting.cs --entry BakeLighting.All --timeout 600 $C 2>&1 | grep -E "^result|error:" | cut -c1-200
 if [ -n "$1" ]; then

@@ -87,6 +87,10 @@ namespace KiriNoShima.Puzzles
         public bool IsValid => fireOrder != null && fireOrder.Length == 5
                                && windMelody != null && windMelody.Length == 5
                                && digits != null && digits.Length == 4;
+        /// <summary>Corail de l'Eau : alvéoles (-1 absente, 0 vide, 1 perle) et alvéoles vides dévoilées au départ.</summary>
+        public int[] coralCells;
+        public int[] coralShown;
+        public bool HasCoral => coralCells != null && coralCells.Length == CoralGenerator.Count && coralShown != null && coralShown.Length == CoralGenerator.Count;
         public bool HasSudoku => sudoku != null && sudoku.Length == 81 && sudokuSolution != null && sudokuSolution.Length == 81;
     }
 

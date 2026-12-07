@@ -80,9 +80,16 @@ namespace KiriNoShima.Audio
 
         public static float CategoryVolume(SoundCategory cat) => cat == SoundCategory.Music ? GameSettings.MusicVolume : GameSettings.SfxVolume;
 
+        /// <summary>Atténuation des sons du monde (sous l'eau, tout paraît lointain et étouffé).</summary>
+        public static float WorldDuck = 1f;
+        public static float MusicDuck = 1f;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetStatics() { WorldDuck = 1f; MusicDuck = 1f; }
+
         private void LateUpdate()
         {
-            float music = CategoryVolume(SoundCategory.Music), fx = CategoryVolume(SoundCategory.Sfx);
+            float music = CategoryVolume(SoundCategory.Music) * MusicDuck, fx = CategoryVolume(SoundCategory.Sfx) * WorldDuck;
             foreach (var (s, cat, v) in registered)
                 if (s != null) s.volume = v * (cat == SoundCategory.Music ? music : fx);
         }

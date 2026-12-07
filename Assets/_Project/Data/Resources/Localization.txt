@@ -179,3 +179,24 @@ ui.sudoku.leave	Quitter la grille	Leave the grid
 ui.sudoku.help	Clic ou flèches / ZQSD : choisir une case  ·  1 à 9 : graver  ·  Retour : effacer  ·  Échap, clic droit ou E : quitter	Click or arrows / WASD: pick a cell  ·  1 to 9: carve  ·  Backspace: erase  ·  Esc, right-click or E: leave
 ui.sudoku.help.touch	Touche une case, puis un chiffre du pavé	Tap a cell, then a digit on the pad
 ui.sudoku.help.pad	Croix : choisir une case  ·  (A) : changer le chiffre  ·  (X) : effacer  ·  (B) : quitter	D-pad: pick a cell  ·  (A): change the digit  ·  (X): erase  ·  (B): leave
+prompt.basin.dive	Plonger vers le corail	Dive down to the coral
+prompt.coral	Déchiffrer le corail aux perles	Read the pearl coral
+prompt.rope.surface	Remonter à la surface	Swim back to the surface
+msg.water.basins	Quatre et quatre… l'eau du lac se met à tourner !	Four and four… the lake water starts to swirl!
+msg.water.under	Sous le ponton, une grande plaque de corail scintille entre deux pieux.	Under the dock, a large coral plate glimmers between two piles.
+msg.water.surface	Tu remontes le long de l'amarre. Viser une vasque permet de replonger.	You climb back up the mooring rope. Aim at a basin to dive again.
+msg.water.coral.notpearl	Aucune perle ici : l'alvéole reste close.	No pearl here: the cell stays shut.
+msg.water.coral.pearl	Une perle se cache sous cette alvéole !	A pearl hides under this cell!
+msg.water.coral.solved	Toutes les perles brillent… le courant te ramène vers la surface.	Every pearl shines… the current carries you back to the surface.
+clue.coral	Le corail aux perles, sous le ponton : chaque alvéole vide indique combien de perles touchent ses six côtés. Marque les perles, dévoile les alvéoles vides.	The pearl coral under the dock: each empty cell tells how many pearls touch its six sides. Mark the pearls, uncover the empty cells.
+hint.WaterCoral.1	Sous le ponton, vise la plaque de corail. Chaque alvéole vide indique le nombre de perles parmi ses six voisines.	Under the dock, aim at the coral plate. Each empty cell shows how many pearls are among its six neighbours.
+hint.WaterCoral.2	Un « 0 » : toutes ses voisines sont vides. Si une alvéole a autant de voisines cachées que son nombre, ce sont toutes des perles.	A “0”: all its neighbours are empty. If a cell has as many hidden neighbours as its number, they are all pearls.
+hint.WaterCoral.3	Compare deux alvéoles voisines : les cachées de l'une sont souvent comprises dans l'autre, la différence de leurs nombres porte sur le reste. Le compteur donne aussi les perles restantes.	Compare two nearby cells: one's hidden neighbours are often inside the other's, and the difference of their numbers applies to the rest. The counter also gives the pearls left.
+ui.coral.title	Corail aux perles	Pearl coral
+ui.coral.count	Perles à trouver : {0}\nErreurs : {1}	Pearls left: {0}\nMistakes: {1}
+ui.coral.pearl	Perle	Pearl
+ui.coral.empty	Vide	Empty
+ui.coral.leave	Quitter le corail	Leave the coral
+ui.coral.help	Clic gauche : perle  ·  Clic droit : vide  ·  Flèches / ZQSD + Espace (perle) ou X (vide)  ·  Échap ou E : quitter	Left click: pearl  ·  Right click: empty  ·  Arrows / WASD + Space (pearl) or X (empty)  ·  Esc or E: leave
+ui.coral.help.touch	Touche une alvéole, puis « Perle » ou « Vide »	Tap a cell, then “Pearl” or “Empty”
+ui.coral.help.pad	Croix : choisir  ·  (A) : perle  ·  (X) : vide  ·  (B) : quitter	D-pad: pick  ·  (A): pearl  ·  (X): empty  ·  (B): leave

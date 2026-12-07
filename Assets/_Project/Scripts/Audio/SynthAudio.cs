@@ -324,6 +324,107 @@ namespace KiriNoShima.Audio
             return Store(key, data, LowRate);
         }
 
+        /// <summary>Tornade d'eau : rugissement d'eau tourbillonnante qui enfle (≈ 6 s), sifflement qui tourne.</summary>
+        public static AudioClip Vortex()
+        {
+            const string key = "vortex";
+            if (Cache.TryGetValue(key, out var c) && c != null) return c;
+            const float len = 6f;
+            int n = (int)(LowRate * len);
+            var data = new float[n];
+            var rnd = new System.Random(41); float lp = 0f, lp2 = 0f, bp = 0f;
+            for (int i = 0; i < n; i++)
+            {
+                float t = i / (float)LowRate;
+                float w = (float)(rnd.NextDouble() * 2 - 1);
+                float swirl = 0.5f + 0.5f * Mathf.Sin(t * Mathf.Lerp(5f, 11f, t / len));
+                lp = Mathf.Lerp(lp, w, 0.03f + 0.05f * swirl);       // grondement de l'eau
+                lp2 = Mathf.Lerp(lp2, w, 0.25f + 0.2f * swirl);      // sifflement qui tourne
+                bp = lp2 - Mathf.Lerp(bp, lp2, 0.2f);
+                float env = Mathf.Clamp01(t / 1.6f) * Mathf.Clamp01((len - t) / 1.2f);
+                data[i] = (lp * 2.6f + bp * 0.9f * swirl) * env;
+            }
+            return Store(key, data, LowRate);
+        }
+
+        /// <summary>Grande gerbe : le joueur tombe dans l'eau (choc, puis bulles qui remontent).</summary>
+        public static AudioClip BigSplash()
+        {
+            const string key = "bigsplash";
+            if (Cache.TryGetValue(key, out var c) && c != null) return c;
+            const float len = 2.4f;
+            int n = (int)(LowRate * len);
+            var data = new float[n];
+            var rnd = new System.Random(5); float lp = 0f, lp2 = 0f; double ph = 0; float bub = 0f, bubF = 0f;
+            for (int i = 0; i < n; i++)
+            {
+                float t = i / (float)LowRate;
+                float w = (float)(rnd.NextDouble() * 2 - 1);
+                lp = Mathf.Lerp(lp, w, Mathf.Lerp(0.5f, 0.05f, Mathf.Clamp01(t / 0.6f)));
+                lp2 = Mathf.Lerp(lp2, w, 0.02f);
+                float crash = Mathf.Exp(-t * 4.5f) * Mathf.Clamp01(t / 0.01f);
+                if (t > 0.25f && rnd.NextDouble() < 0.0009) { bub = 0.6f; bubF = 300f + (float)rnd.NextDouble() * 700f; }
+                bubF *= 1.00006f; ph += 2 * Mathf.PI * bubF / LowRate; bub *= 0.9988f;
+                data[i] = lp * 1.3f * crash + lp2 * 4f * Mathf.Exp(-t * 1.6f) + (float)System.Math.Sin(ph) * bub * 0.25f;
+            }
+            return Store(key, data, LowRate);
+        }
+
+        /// <summary>Sous l'eau : grondement sourd et lent, bulles qui éclosent de temps en temps. Bouclable.</summary>
+        public static AudioClip UnderwaterLoop(float seconds = 16f)
+        {
+            const string key = "underwater";
+            if (Cache.TryGetValue(key, out var c) && c != null) return c;
+            var rnd = new System.Random(97);
+            int n = (int)(LowRate * seconds);
+            var data = new float[n];
+            float lp = 0f, lp2 = 0f, bub = 0f, bubF = 0f; double ph = 0, hum = 0;
+            for (int i = 0; i < n; i++)
+            {
+                float t = i / (float)LowRate;
+                float w = (float)(rnd.NextDouble() * 2 - 1);
+                lp = Mathf.Lerp(lp, w, 0.012f);
+                lp2 = Mathf.Lerp(lp2, lp, 0.1f);
+                float swell = 0.65f + 0.35f * Mathf.Sin(t * 0.7f) * Mathf.Sin(t * 0.23f + 1f);
+                if (rnd.NextDouble() < 0.00045) { bub = 0.5f + (float)rnd.NextDouble() * 0.5f; bubF = 250f + (float)rnd.NextDouble() * 500f; }
+                bubF *= 1.00008f; ph += 2 * Mathf.PI * bubF / LowRate; bub *= 0.9993f;
+                hum += 2 * Mathf.PI * 46f / LowRate;
+                data[i] = lp2 * 9f * swell + (float)System.Math.Sin(hum) * 0.05f + (float)System.Math.Sin(ph) * bub * 0.16f;
+            }
+            return Store(key, Seamless(data, LowRate, 1.5f), LowRate);
+        }
+
+        /// <summary>Bulles qui remontent en gerbe (retour à la surface).</summary>
+        public static AudioClip BubbleRise()
+        {
+            const string key = "bubblerise";
+            if (Cache.TryGetValue(key, out var c) && c != null) return c;
+            const float len = 2.2f;
+            int n = (int)(LowRate * len);
+            var data = new float[n];
+            var rnd = new System.Random(77);
+            var bubs = new List<(float t0, float f, float a)>();
+            for (int k = 0; k < 40; k++) bubs.Add(((float)rnd.NextDouble() * 1.7f, 300f + (float)rnd.NextDouble() * 900f, 0.3f + (float)rnd.NextDouble() * 0.7f));
+            float lp = 0f;
+            for (int i = 0; i < n; i++)
+            {
+                float t = i / (float)LowRate;
+                float v = 0f;
+                foreach (var b in bubs)
+                {
+                    float dt = t - b.t0; if (dt < 0f || dt > 0.12f) continue;
+                    v += Mathf.Sin(2f * Mathf.PI * b.f * (1f + dt * 4f) * dt) * Mathf.Exp(-dt * 35f) * b.a;
+                }
+                lp = Mathf.Lerp(lp, (float)(rnd.NextDouble() * 2 - 1), 0.03f);
+                data[i] = v * 0.35f + lp * 1.5f * Mathf.Clamp01(t / 0.3f) * Mathf.Clamp01((len - t) / 0.8f);
+            }
+            return Store(key, data, LowRate);
+        }
+
+        /// <summary>Erreur sur le corail : petit choc sourd et mat.</summary>
+        public static AudioClip Thud() =>
+            Partials("thud", 0.5f, new[] { 1f, 1.5f, 2.3f }, new[] { 0.7f, 0.25f, 0.1f }, new[] { 14f, 20f, 30f }, 130f, 0.8f, attack: 0.002f);
+
         /// <summary>Porte de pierre qui s'enfonce : grondement sourd (≈ 5 s) et frottement granuleux, choc final.</summary>
         public static AudioClip DoorRumble()
         {

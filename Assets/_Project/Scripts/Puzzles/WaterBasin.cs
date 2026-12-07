@@ -29,7 +29,7 @@ namespace KiriNoShima.Puzzles
         public bool IsFull => Amount >= capacity;
 
         public string Prompt => puzzle != null ? puzzle.PromptFor(this) : "";
-        public bool CanInteract => puzzle != null && !puzzle.IsSolved && !puzzle.Busy && isActiveAndEnabled;
+        public bool CanInteract => puzzle != null && !puzzle.IsSolved && !puzzle.Busy && !KiriNoShima.World.UnderwaterDive.Active && (KiriNoShima.World.UnderwaterDive.Instance == null || !KiriNoShima.World.UnderwaterDive.Instance.Busy) && isActiveAndEnabled;
         public void Interact(PlayerInteractor interactor) => puzzle.OnBasinUsed(this);
 
         /// <param name="seconds">Durée de l'animation du niveau (sinon vitesse par défaut).</param>

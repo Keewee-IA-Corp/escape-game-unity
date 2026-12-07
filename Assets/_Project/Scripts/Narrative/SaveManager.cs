@@ -27,6 +27,7 @@ namespace KiriNoShima.Narrative
             EventBus.Subscribe<RuneResetEvent>(OnRuneReset);
             EventBus.Subscribe<DoorOpenedEvent>(OnDoor);
             EventBus.Subscribe<CaveDoorOpenedEvent>(OnCaveDoor);
+            EventBus.Subscribe<WaterBasinsDoneEvent>(OnBasins);
             EventBus.Subscribe<FinalPuzzleSolvedEvent>(OnFinal);
             EventBus.Subscribe<PauseChangedEvent>(OnPause);
             EventBus.Subscribe<EndingStartedEvent>(OnEnding);
@@ -38,6 +39,7 @@ namespace KiriNoShima.Narrative
             EventBus.Unsubscribe<RuneResetEvent>(OnRuneReset);
             EventBus.Unsubscribe<DoorOpenedEvent>(OnDoor);
             EventBus.Unsubscribe<CaveDoorOpenedEvent>(OnCaveDoor);
+            EventBus.Unsubscribe<WaterBasinsDoneEvent>(OnBasins);
             EventBus.Unsubscribe<FinalPuzzleSolvedEvent>(OnFinal);
             EventBus.Unsubscribe<PauseChangedEvent>(OnPause);
             EventBus.Unsubscribe<EndingStartedEvent>(OnEnding);
@@ -56,6 +58,7 @@ namespace KiriNoShima.Narrative
         private void OnRuneReset(RuneResetEvent e) { if (e.ByBear) Save(announce: false); }
         private void OnDoor(DoorOpenedEvent e) => Save(announce: false);
         private void OnCaveDoor(CaveDoorOpenedEvent e) => Save(announce: false);
+        private void OnBasins(WaterBasinsDoneEvent e) => Save(announce: false);
         private void OnFinal(FinalPuzzleSolvedEvent e) => Save(announce: false);
         private void OnPause(PauseChangedEvent e) { if (e.Paused) Save(announce: false); }
 

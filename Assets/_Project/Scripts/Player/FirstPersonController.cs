@@ -62,6 +62,29 @@ namespace KiriNoShima.Player
         /// <summary>Inclinaison latérale de la caméra (degrés).</summary>
         [System.NonSerialized] public float CameraRoll;
 
+        /// <summary>Sous l'eau : le joueur flotte sur place (ni marche, ni gravité, ni collisions), il peut regarder autour de lui.</summary>
+        public bool Floating { get; private set; }
+
+        /// <summary>Passe en flottaison à cette position, ou revient à la marche (voir <see cref="Teleport"/>).</summary>
+        public void SetFloating(bool on)
+        {
+            Floating = on;
+            controller.enabled = !on;
+            horizontalVelocity = Vector3.zero; verticalVelocity = 0f;
+        }
+
+        /// <summary>Déplace le joueur sans tenir compte des collisions (cinématiques, flottaison).</summary>
+        public void Place(Vector3 position, float newYaw, float newPitch)
+        {
+            bool c = controller.enabled;
+            controller.enabled = false;
+            transform.position = position;
+            controller.enabled = c;
+            yaw = newYaw;
+            pitch = Mathf.Clamp(newPitch, minPitch, maxPitch);
+            ApplyRotation();
+        }
+
         /// <summary>Oriente la vue sans déplacer le joueur (cinématiques).</summary>
         public void SetView(float newYaw, float newPitch)
         {
@@ -86,6 +109,7 @@ namespace KiriNoShima.Player
             controller.enabled = false;
             transform.position = position;
             controller.enabled = true;
+            Floating = false;
             yaw = newYaw;
             pitch = Mathf.Clamp(newPitch, minPitch, maxPitch);
             horizontalVelocity = Vector3.zero;
@@ -99,6 +123,7 @@ namespace KiriNoShima.Player
             bool canControl = input != null && !IsBlocked && !GamePause.IsPaused;
 
             if (canControl) Look(input);
+            if (Floating) { horizontalVelocity = Vector3.zero; HeadBob(); return; }
             Move(canControl ? input.Move : Vector2.zero, canControl && input.RunHeld);
             HeadBob();
         }
@@ -159,7 +184,7 @@ namespace KiriNoShima.Player
         private void HeadBob()
         {
             float speed = new Vector3(horizontalVelocity.x, 0f, horizontalVelocity.z).magnitude;
-            if (controller.isGrounded && speed > 0.2f)
+            if (!Floating && controller.isGrounded && speed > 0.2f)
                 bobPhase += Time.deltaTime * bobFrequency * Mathf.PI * 2f * (speed / walkSpeed);
             else
                 bobPhase = Mathf.Lerp(bobPhase, Mathf.Round(bobPhase / Mathf.PI) * Mathf.PI, Time.deltaTime * 4f);

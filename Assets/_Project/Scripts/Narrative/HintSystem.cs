@@ -111,6 +111,8 @@ namespace KiriNoShima.Narrative
         {
             // Terre : tant que la porte de la grotte est fermée, les indices portent sur les quatre blocs
             if (zone == Zone.Earth && !gm.State.caveDoorOpen && Loc.Has($"hint.EarthDoor.{lvl}")) return $"hint.EarthDoor.{lvl}";
+            // Eau : une fois les vasques partagées, les indices portent sur le corail sous le ponton
+            if (zone == Zone.Water && gm.State.waterBasinsDone && Loc.Has($"hint.WaterCoral.{lvl}")) return $"hint.WaterCoral.{lvl}";
             if (zone < Zone.Final && gm.Config != null && gm.Config.hints != null && gm.Config.hints.Length > (int)zone)
             {
                 var h = gm.Config.hints[(int)zone];

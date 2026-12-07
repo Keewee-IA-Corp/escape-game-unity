@@ -207,7 +207,7 @@ namespace KiriNoShima.World
             ground = Mathf.MoveTowards(ground, groundTarget, dt / Mathf.Max(0.1f, groundFade));
             if (groundFog != null)
             {
-                groundFog.enabled = ground > 0.002f;
+                groundFog.enabled = ground > 0.002f && !UnderwaterDive.Active;
                 if (groundMat != null) groundMat.SetFloat(GroundDensityId, groundDensity * ground);
             }
 
@@ -234,7 +234,7 @@ namespace KiriNoShima.World
                 float grow = (islandSemiAxes.x + m) / (islandSemiAxes.x + startMargin + off);
                 w.transform.position = new Vector3(islandCenter.x, -2f, islandCenter.y);
                 w.transform.localScale = new Vector3(islandSemiAxes.x + m, wallHeights[Mathf.Min(i, wallHeights.Length - 1)] * Mathf.Max(1f, grow), islandSemiAxes.y + m);
-                w.enabled = opacity > 0.005f;
+                w.enabled = opacity > 0.005f && !UnderwaterDive.Active;   // vu d'en dessous, le banc ferait des taches blanches
                 wallMats[i].SetFloat(OpacityId, opacity);
                 wallMats[i].SetFloat(PhaseId, phase);
             }
@@ -243,7 +243,7 @@ namespace KiriNoShima.World
             {
                 skirt.transform.position = new Vector3(islandCenter.x, skirtHeight, islandCenter.y);
                 skirt.transform.localScale = new Vector3(islandSemiAxes.x + visualMargin, 1f, islandSemiAxes.y + visualMargin);
-                skirt.enabled = opacity > 0.005f;
+                skirt.enabled = opacity > 0.005f && !UnderwaterDive.Active;
                 skirtMat.SetFloat(OpacityId, opacity);
                 skirtMat.SetFloat(PhaseId, phase);
             }
@@ -268,6 +268,12 @@ namespace KiriNoShima.World
         private void UpdatePlayer(float dt)
         {
             if (player == null || rescuing) return;
+            // Plongée de l'épreuve de l'Eau (tornade, flottaison) : ni immersion dans le mur, ni point sûr sous l'eau
+            if (UnderwaterDive.Active || (UnderwaterDive.Instance != null && UnderwaterDive.Instance.Busy) || player.Floating)
+            {
+                immersion = Mathf.MoveTowards(immersion, 0f, dt * 1.5f); inFogTime = 0f; safeTimer = 0f;
+                return;
+            }
             float d = NormalizedDistance(player.transform.position);
             bool active = Stage < 4;
             float target = active ? Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.94f, 1.02f, d)) : 0f;

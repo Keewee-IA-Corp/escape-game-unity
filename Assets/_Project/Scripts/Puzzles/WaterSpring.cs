@@ -17,7 +17,7 @@ namespace KiriNoShima.Puzzles
 
         public Vector3 Mouth => mouth != null ? mouth.position : transform.position;
         public string Prompt => Loc.T("prompt.water.spring");
-        public bool CanInteract => puzzle != null && !puzzle.IsSolved && !puzzle.Busy && isActiveAndEnabled;
+        public bool CanInteract => puzzle != null && !puzzle.BasinsDone && !puzzle.Busy && isActiveAndEnabled;
         public void Interact(PlayerInteractor interactor) => puzzle.OnSpring();
     }
 }
