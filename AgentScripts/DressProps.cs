@@ -55,7 +55,7 @@ public static class DressProps
         merged += Combine(GameObject.Find("Island_Blockout/Path").transform);
         merged += Combine(GameObject.Find("Island_Blockout/Rocks").transform);
         merged += Combine(GameObject.Find("Island_Blockout/Docks").transform);
-        merged += Combine(GameObject.Find("Dressing/Props/Torii").transform);
+        var toriiG = GameObject.Find("Dressing/Props/Torii"); if (toriiG) merged += Combine(toriiG.transform);
         // Végétation basse Holotna : pas de fusion (LODGroup et vent du shader, calculé dans l espace de chaque objet)
         foreach (Transform l in GameObject.Find("Island_Blockout/Lanterns").transform) merged += Combine(l.Find("Model"));
 
@@ -554,6 +554,7 @@ public static class DressProps
         var bt = GameObject.Find("Island_Blockout/Torii").transform;
         var pillars = new List<Transform>();
         foreach (Transform c in bt) { c.GetComponent<MeshRenderer>().enabled = false; if (c.name == "Pillar") pillars.Add(c); }
+        if (pillars.Count < 2) return;   // plus de torii dans la grotte (stèle du sudoku)
         var a = pillars[0].position; var b = pillars[1].position;
         float k = pillars[0].localScale.y / 1.7f;                    // petit torii du sanctuaire de la grotte (échelle du blockout)
         var center = (a + b) / 2f; center.y = a.y - 1.7f * k;      // pied des poteaux

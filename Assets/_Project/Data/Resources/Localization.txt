@@ -9,6 +9,7 @@ prompt.light	Allumer	Light
 prompt.strike_chime	Toucher la lumière	Touch the light
 prompt.turn_stone	Tourner la pierre	Turn the stone
 prompt.turn_wheel	Tourner la roue	Turn the wheel
+prompt.stele	Déchiffrer la grille gravée	Study the carved grid
 prompt.ring_bell	Faire sonner la clochette	Ring the bell
 prompt.board	Monter à bord	Board the boat
 element.of.Water	de l'Eau	of Water
@@ -32,6 +33,8 @@ msg.water.empty	Cette vasque est vide.	This basin is empty.
 msg.water.full	Cette vasque est déjà pleine.	This basin is already full.
 msg.fire.fail	Un souffle de vent traverse l'île… toutes les lanternes s'éteignent.	A gust sweeps across the island… every lantern goes out.
 msg.wind.fail	Les lumières vacillent… la mélodie est rompue.	The lights flicker… the melody is broken.
+msg.earth.wrong	La grille est pleine, mais certains chiffres se répètent : la roche reste muette.	The grid is full, but some digits repeat: the rock stays silent.
+msg.earth.fixed	Ce chiffre est gravé depuis toujours dans la pierre.	This digit has always been carved into the stone.
 msg.altar.open	Un déclic sourd… le couvercle du coffret se soulève.	A muffled click… the casket lid lifts.
 msg.boat.gong	Un gong lointain répond à la clochette… Quelque chose approche sur le lac, au sud-est.	A distant gong answers the bell… Something is approaching across the lake, to the south-east.
 msg.boat.arrived	Une barque lumineuse attend au bout de la passerelle sud-est.	A glowing boat waits at the end of the south-east walkway.
@@ -47,8 +50,6 @@ fire.verse.1	là où l'eau du lac vient effleurer la rive	where the lake water b
 fire.verse.2	sous la pluie de fleurs roses qui ne tombe jamais	under the rain of pink blossoms that never falls
 fire.verse.3	la lanterne qui penche salue le vent qui passe	the leaning lantern bows to the passing wind
 fire.verse.4	au pied du grand arbre, l'ombre attend sa flamme	at the foot of the great tree, the shadow awaits its flame
-insp.print.title	Estampe usée	Worn print
-insp.print.desc	Une estampe délavée par l'humidité de la grotte. On y devine la silhouette d'une grande montagne au sommet enneigé. Le trait est vif, comme gravé dans la pierre.	A woodblock print faded by the cave's damp. It shows the outline of a great snow-capped mountain. The line is sharp, as if carved in stone.
 insp.kakejiku.title	Calligraphie (kakejiku)	Calligraphy (kakejiku)
 insp.kakejiku.desc	Une calligraphie à l'encre, d'une main sûre :\n\n<size=130%>物語は右から左へ</size>\n\n<i>« L'histoire se lit de droite à gauche. »</i>	Ink calligraphy, written by a steady hand:\n\n<size=130%>物語は右から左へ</size>\n\n<i>“The story is read from right to left.”</i>
 insp.screen.title	Paravent (byōbu)	Folding screen (byōbu)
@@ -82,7 +83,7 @@ clue.plate	La plaque du ponton : partager les huit mesures de la grande vasque e
 clue.basins	Trois vasques au bout du ponton : 8, 5 et 3 mesures (les cupules de leur flanc). L'eau bondit de l'une à l'autre jusqu'à vider la source ou remplir la cible.	Three basins at the end of the dock: 8, 5 and 3 measures (the hollows on their sides). Water leaps from one to another until the source is empty or the target is full.
 clue.poem	Le poème du cerisier décrit cinq lanternes, une par vers.	The cherry tree poem describes five lanterns, one per line.
 clue.melody	Au sommet de la colline, le vent fait chanter trois lumières flottantes : une mélodie de cinq notes.	At the top of the hill, the wind makes three floating lights sing: a five-note melody.
-clue.print	L'estampe, au pied du torii de la grotte, montre la silhouette de la montagne.	The print at the foot of the cave's torii shows the mountain's outline.
+clue.sudoku	Au fond de la grotte, une grille de 9 × 9 cases est gravée dans la roche : chaque ligne, chaque colonne et chaque carré de 3 × 3 doit contenir une seule fois les chiffres de 1 à 9.	At the back of the cave, a 9 × 9 grid is carved into the rock: each row, each column and each 3 × 3 square must contain the digits 1 to 9 exactly once.
 clue.calligraphy	Calligraphie : « l'histoire se lit de droite à gauche ».	Calligraphy: “the story is read from right to left”.
 clue.screen	Le paravent : lanternes, pétales, lac, montagne (de gauche à droite).	The folding screen: lanterns, petals, lake, mountain (left to right).
 clue.altar	Le coffret de l'autel : quatre roues chiffrées, quatre emplacements vides.	The altar casket: four numbered wheels, four empty slots.
@@ -95,9 +96,9 @@ hint.Fire.3	Allume les cinq lanternes exactement dans l'ordre des vers du poème
 hint.Wind.1	Le vent souffle plus fort en hauteur : monte les marches de pierre jusqu'au sommet de la colline, près du cerisier.	The wind blows harder up high: climb the stone steps to the top of the hill, by the cherry tree.
 hint.Wind.2	Quand la rafale passe, observe quelle lumière s'embrase, et dans quel ordre.	When the gust passes, watch which light flares up, and in what order.
 hint.Wind.3	Touche les lumières dans l'ordre exact où le vent les a fait chanter : cinq notes.	Touch the lights in the exact order the wind made them sing: five notes.
-hint.Earth.1	Passe derrière la maison et descends jusqu'à la petite plage : une grotte s'ouvre au pied de la colline. Au fond, un torii.	Go behind the house and down to the little beach: a cave opens at the foot of the hill. At the back, a torii.
-hint.Earth.2	Les lignes gravées sur les blocs forment un dessin… celui de l'estampe posée au pied du torii.	The lines carved on the blocks form a drawing… the one on the print at the foot of the torii.
-hint.Earth.3	Tourne chaque bloc jusqu'à reconstituer la silhouette de la montagne enneigée, de gauche à droite.	Turn each block until they form the snow-capped mountain's outline, from left to right.
+hint.Earth.1	Passe derrière la maison et descends jusqu'à la petite plage : une grotte s'ouvre au pied de la colline. Au fond, une grille est gravée dans la roche.	Go behind the house and down to the little beach: a cave opens at the foot of the hill. At the back, a grid is carved into the rock.
+hint.Earth.2	C'est un sudoku : chaque ligne, chaque colonne et chaque carré de 3 × 3 doit contenir les chiffres de 1 à 9, une seule fois.	It's a sudoku: each row, each column and each 3 × 3 square must contain the digits 1 to 9, once each.
+hint.Earth.3	Commence par les lignes, colonnes ou carrés presque pleins : il n'y manque qu'un ou deux chiffres. Un chiffre qui rougeoie est déjà présent dans sa ligne, sa colonne ou son carré.	Start with the rows, columns or squares that are almost full: only one or two digits are missing. A digit that glows red is already in its row, column or square.
 hint.Final.1	Le paravent raconte une histoire en quatre scènes. Dans quel sens la lire ?	The folding screen tells a story in four scenes. In which direction should it be read?
 hint.Final.2	La calligraphie du tokonoma le dit : de droite à gauche. Chaque scène correspond à un élément.	The tokonoma calligraphy says it: from right to left. Each scene matches an element.
 hint.Final.3	Entre sur les roues, de gauche à droite, les chiffres de la Terre, de l'Eau, du Vent puis du Feu (voir ton carnet).	On the wheels, from left to right, enter the digits of Earth, Water, Wind, then Fire (see your notebook).
@@ -164,3 +165,10 @@ bear.warn.2	« Écoute bien, petit : si tes runes me réveillent encore, je les 
 bear.warn.3	« …Bon. Je me rendors. »	“…Right. Back to sleep.”
 bear.extinguish	« Trop de lumière ! Je souffle la pierre {0}. Rallume-la si tu y tiens… »	“Too much light! I am snuffing out the stone {0}. Relight it if you must…”
 bear.patrol	« Hmm… Aucune pierre ne brille. Un petit tour, et au lit. »	“Hmm… No stone is glowing. A little stroll, then back to bed.”
+
+ui.sudoku.title	Graver un chiffre	Carve a digit
+ui.sudoku.clear	Effacer	Erase
+ui.sudoku.leave	Quitter la grille	Leave the grid
+ui.sudoku.help	Clic ou flèches / ZQSD : choisir une case  ·  1 à 9 : graver  ·  Retour : effacer  ·  Échap, clic droit ou E : quitter	Click or arrows / WASD: pick a cell  ·  1 to 9: carve  ·  Backspace: erase  ·  Esc, right-click or E: leave
+ui.sudoku.help.touch	Touche une case, puis un chiffre du pavé	Tap a cell, then a digit on the pad
+ui.sudoku.help.pad	Croix : choisir une case  ·  (A) : changer le chiffre  ·  (X) : effacer  ·  (B) : quitter	D-pad: pick a cell  ·  (A): change the digit  ·  (X): erase  ·  (B): leave

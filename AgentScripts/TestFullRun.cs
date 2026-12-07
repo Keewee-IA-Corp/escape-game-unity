@@ -99,10 +99,23 @@ async System.Threading.Tasks.Task Solve(Element e)
         }
         case Element.Earth:
         {
-            var blocks = Object.FindObjectsByType<EarthBlock>(FindObjectsInactive.Include).OrderBy(b => b.Index).ToArray();
-            var vp = GameObject.Find("Markers/Torii_ViewPoint").transform.position;
-            foreach (var b in blocks)
-                for (int k = 0; k < 6 && b.Quarter != 0; k++) { await Use(vp, b.transform.position + Vector3.up * 0.1f); await Pause(0.5f); }
+            // Sudoku gravé : viser la stèle, puis graver chaque case vide (flèches pour s'y rendre, chiffres du clavier)
+            var earth = Object.FindAnyObjectByType<EarthPuzzle>();
+            var face = earth.transform.position;
+            for (int pass = 0; pass < 3 && !earth.IsFocused; pass++) { await Use(face + earth.transform.forward * 1.9f, face + Vector3.up * 1.5f); await Pause(1f); }
+            for (int pass = 0; pass < 2 && !GameManager.Instance.IsSolved(e); pass++)
+                for (int i = 0; i < 81 && !GameManager.Instance.IsSolved(e); i++)
+                {
+                    if (earth.Givens[i] != 0 || earth.ValueAt(i) == earth.Solution[i]) continue;
+                    // déplacement à la flèche depuis la case sélectionnée
+                    for (int k = 0; k < 12 && earth.Selected != i; k++)
+                    {
+                        int r = earth.Selected / 9, c = earth.Selected % 9;
+                        await Key1(r < i / 9 ? Key.DownArrow : r > i / 9 ? Key.UpArrow : c < i % 9 ? Key.RightArrow : Key.LeftArrow);
+                    }
+                    await Key1(Key.Digit1 + earth.Solution[i] - 1);
+                }
+            await WaitFor(() => !UIState.ModalOpen, 6f);
             break;
         }
     }

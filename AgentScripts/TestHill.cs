@@ -99,6 +99,12 @@ var mouth = G(corr.position.x, corr.position.z + corr.localScale.z / 2f + 1.5f);
 var vp = GameObject.Find("Markers/Torii_ViewPoint").transform.position;
 var p5 = await Follow(new[] { G(rp.x, rp.z), mouth, new Vector3(corr.position.x, vp.y + 0.1f, corr.position.z), vp + Vector3.up * 0.1f }, 8f);
 Check("dans la grotte jusqu'au point de visée du torii", new Vector2(p5.x - vp.x, p5.z - vp.z).magnitude < 0.8f && Mathf.Abs(p5.y - vp.y) < 0.5f, p5);
+// Jusqu'au pied de la stèle du sudoku (au fond de la salle), on peut la déchiffrer
+var stele = GameObject.Find("Gameplay/Puzzles/EarthPuzzle").transform;
+var sf = stele.position + stele.forward * 1.2f;
+var p5b = await Walk(vp + Vector3.up * 0.1f, new Vector3(sf.x, vp.y + 0.1f, sf.z), 5f);
+Check("jusqu'au pied de la stèle du sudoku", new Vector2(p5b.x - sf.x, p5b.z - sf.z).magnitude < 0.8f, p5b);
+var p5c = await Walk(p5b, vp + Vector3.up * 0.1f, 5f);
 var p6 = await Follow(new[] { vp + Vector3.up * 0.1f, new Vector3(corr.position.x, vp.y + 0.1f, corr.position.z), mouth }, 8f);
 Check("ressortie de la grotte sur la plage", new Vector2(p6.x - mouth.x, p6.z - mouth.z).magnitude < 0.8f, p6);
 // Les parois de la salle tiennent (on ne sort pas par le côté)

@@ -6,10 +6,12 @@ using Random = System.Random;
 namespace KiriNoShima.Puzzles
 {
     /// <summary>
-    /// Toutes les valeurs des énigmes : ordre des lanternes, mélodie des carillons,
-    /// rotations de départ des blocs, chiffres des fragments, et les 3 niveaux d'indices de chaque énigme.
+    /// Toutes les valeurs des énigmes : ordre des lanternes, mélodie des carillons, grille du sudoku,
+    /// chiffres des fragments, et les 3 niveaux d'indices de chaque énigme.
     /// Avec <see cref="randomCodes"/>, de nouvelles valeurs cohérentes sont tirées à chaque nouvelle partie ;
     /// les indices dans le monde (plaque, poème, mélodie…) sont construits à partir des valeurs en vigueur.
+    /// L'ordre des lanternes et la grille du sudoku changent à chaque nouvelle partie dans tous les cas
+    /// (rejouabilité, voir <see cref="KiriNoShima.Core.GameManager.EnsureCodes"/>).
     /// </summary>
     [CreateAssetMenu(menuName = "Kiri no Shima/Configuration des énigmes", fileName = "PuzzleConfig")]
     public class PuzzleConfig : ScriptableObject
@@ -23,8 +25,8 @@ namespace KiriNoShima.Puzzles
         [Header("Vent — mélodie de 5 notes (0 rouge, 1 bleu, 2 or)")]
         public int[] windMelody = { 0, 2, 1, 2, 0 };
 
-        [Header("Terre — quarts de tour de départ des 4 blocs (1 à 3 ; 0 = bonne position)")]
-        public int[] earthStart = { 1, 3, 2, 1 };
+        [Header("Terre — sudoku gravé : nombre de chiffres de départ (sur 81 ; plus il y en a, plus c'est facile)")]
+        [Range(30, 70)] public int sudokuClues = 50;
 
         [Header("Chiffres des fragments (Eau, Feu, Vent, Terre)")]
         public int[] digits = { 3, 7, 1, 9 };
@@ -37,7 +39,6 @@ namespace KiriNoShima.Puzzles
         {
             fireOrder = (int[])fireOrder.Clone(),
             windMelody = (int[])windMelody.Clone(),
-            earthStart = (int[])earthStart.Clone(),
             digits = (int[])digits.Clone(),
         };
 
@@ -62,8 +63,7 @@ namespace KiriNoShima.Puzzles
                 }
             } while (c.windMelody.Distinct().Count() < 3);
 
-            // Terre : aucun bloc ne démarre bien orienté
-            c.earthStart = Enumerable.Range(0, 4).Select(_ => r.Next(1, 4)).ToArray();
+            // Terre : la grille du sudoku est tirée à chaque partie (GameManager.EnsureCodes)
 
             // Chiffres : 4 chiffres distincts de 1 à 9
             c.digits = Enumerable.Range(1, 9).OrderBy(_ => r.Next()).Take(4).ToArray();
@@ -77,12 +77,15 @@ namespace KiriNoShima.Puzzles
     {
         public int[] fireOrder;
         public int[] windMelody;
-        public int[] earthStart;
         public int[] digits;
+        /// <summary>Sudoku de la Terre : chiffres de départ (0 = case à remplir) et solution, 81 cases lues ligne par ligne.</summary>
+        public int[] sudoku;
+        public int[] sudokuSolution;
 
         public bool IsValid => fireOrder != null && fireOrder.Length == 5
-                               && windMelody != null && windMelody.Length == 5 && earthStart != null && earthStart.Length == 4
+                               && windMelody != null && windMelody.Length == 5
                                && digits != null && digits.Length == 4;
+        public bool HasSudoku => sudoku != null && sudoku.Length == 81 && sudokuSolution != null && sudokuSolution.Length == 81;
     }
 
     /// <summary>Trois niveaux d'indices progressifs pour une énigme.</summary>

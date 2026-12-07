@@ -236,6 +236,9 @@ public static class DressCave
             Flame(g.transform, new Vector3(p.x, bnd.max.y + 0.03f, p.z), flameM);
         }
 
+        // ---------------- Stèle du sudoku : enchâssée dans la roche ----------------
+        int nFrame = SteleFrame(wallG, tall, small);
+
         // ---------------- Poussière lumineuse ----------------
         Motes(root, new Vector3(ch.center.x, floor + 1.8f, ch.center.y), new Vector3(ch.width - 1f, 2.6f, ch.height - 1f), 9f);
         Motes(root, new Vector3(cr.center.x, floor + 1.7f, cr.center.y - 0.5f), new Vector3(cr.width - 1f, 2.2f, cr.height - 1.5f), 4f);
@@ -254,7 +257,19 @@ public static class DressCave
         EditorSceneManager.MarkSceneDirty(scene);
         EditorSceneManager.SaveScene(scene);
         AssetDatabase.SaveAssets();
-        return $"grotte : {nRocks} rochers de paroi, {nSmall} petites pierres, {nStal} stalactites, {nCryst} cristaux bleus, {nPlants} plantes, {nDec} décalques, {nRoots} touffes de racines, {candles.Length} bougies";
+        return $"grotte : {nRocks} rochers de paroi, {nSmall} petites pierres, {nStal} stalactites, {nCryst} cristaux bleus, {nPlants} plantes, {nDec} décalques, {nRoots} touffes de racines, {candles.Length} bougies, {nFrame} pierres au pied de la stèle";
+    }
+
+    /// <summary>Quelques pierres au pied de la stèle du sudoku (son rebord de roche est généré par BuildPuzzles).</summary>
+    static int SteleFrame(Transform parent, string[] tall, string[] small)
+    {
+        var st = GameObject.Find("Gameplay/Puzzles/EarthPuzzle"); if (!st) return 0;
+        var outv = st.transform.forward; var right = st.transform.right;
+        var c = new Vector3(st.transform.position.x, floor, st.transform.position.z);
+        int n = 0;
+        foreach (float s in new[] { -1f, 1f })
+            for (int k = 0; k < 3; k++) { SmallRock(parent, small, c + right * s * Rn(0.5f, 1.6f) + outv * Rn(0.15f, 0.4f)); n++; }
+        return n;
     }
 
     const string ImportCaveKitDir = Gen + "/CaveKit";

@@ -24,6 +24,7 @@ int fails = 0; System.Action<PuzzleFailedEvent> onFail = _ => fails++;
 EventBus.Subscribe(onFail);
 
 async System.Threading.Tasks.Task Pause(float s) { float e = Time.realtimeSinceStartup + s; await Wait.Until(() => Time.realtimeSinceStartup >= e); }
+async System.Threading.Tasks.Task Key1(Key k) { InputSystem.QueueStateEvent(Keyboard.current, new KeyboardState(k)); int f = Time.frameCount + 3; await Wait.Until(() => Time.frameCount >= f); InputSystem.QueueStateEvent(Keyboard.current, new KeyboardState()); f = Time.frameCount + 3; await Wait.Until(() => Time.frameCount >= f); }
 async System.Threading.Tasks.Task Tap() { InputSystem.QueueStateEvent(Keyboard.current, new KeyboardState(Key.E)); int f = Time.frameCount + 3; await Wait.Until(() => Time.frameCount >= f); InputSystem.QueueStateEvent(Keyboard.current, new KeyboardState()); f = Time.frameCount + 3; await Wait.Until(() => Time.frameCount >= f); }   // 3 images : un appui de 2 images était parfois perdu
 // Place le joueur debout en « stand » et vise « target » ; renvoie l'invite affichée (ou null si rien n'est visé)
 async System.Threading.Tasks.Task<string> AimAt(Vector3 stand, Vector3 target)
@@ -50,7 +51,7 @@ async System.Threading.Tasks.Task<bool> Use(Vector3 stand, Vector3 target, strin
 try
 {
     await Pause(1f);
-    log.Add($"Codes : feu={string.Join(",", codes.fireOrder)} vent={string.Join(",", codes.windMelody)} terre={string.Join(",", codes.earthStart)} chiffres={string.Join(",", codes.digits)}");
+    log.Add($"Codes : feu={string.Join(",", codes.fireOrder)} vent={string.Join(",", codes.windMelody)} sudoku={codes.sudoku.Count(v => v != 0)} chiffres de départ chiffres={string.Join(",", codes.digits)}");
 
     // ---------------- EAU ----------------
     var water = Object.FindAnyObjectByType<WaterPuzzle>();
@@ -107,16 +108,55 @@ try
 
     // ---------------- TERRE ----------------
     var earth = Object.FindAnyObjectByType<EarthPuzzle>();
-    var blocks = Object.FindObjectsByType<EarthBlock>(FindObjectsInactive.Include).OrderBy(b => b.Index).ToArray();
-    var vp = GameObject.Find("Markers/Torii_ViewPoint").transform.position;
-    log.Add($"Terre — départ : quarts={string.Join(",", blocks.Select(b => b.Quarter))}");
-    foreach (var b in blocks)
+    var messages = new List<string>(); System.Action<ShowMessageEvent> onMsg = m => messages.Add(m.Text);
+    EventBus.Subscribe(onMsg);
+    try
     {
-        // Tant que le bloc n'est pas droit (un appui simulé peut se perdre : on vérifie l'état, pas le nombre d'appuis)
-        for (int k = 0; k < 6 && b.Quarter != 0; k++) { await Use(vp, b.transform.position + Vector3.up * 0.1f, "bloc " + b.Index); await Pause(0.5f); }
+        var face = earth.transform.position; var outv = earth.transform.forward;
+        await AimAt(face + outv * 3.6f, face + Vector3.up * 1.3f);
+        await Pause(1.5f);
+        ScreenCapture.CaptureScreenshot("Screenshots/sudoku_wall.png");
+        await Pause(0.3f);
+        var pr = await AimAt(face + outv * 1.9f, face + Vector3.up * 1.5f);
+        await Tap();
+        await Pause(1.2f);
+        log.Add($"Terre — invite « {pr} », vue rapprochée={earth.IsFocused}, souris libre={Cursor.lockState != CursorLockMode.Locked}, modal={UIState.ModalOpen}");
+        var empties = Enumerable.Range(0, 81).Where(i => earth.Givens[i] == 0).ToList();
+        // Clic souris sur une case vide
+        int target = empties[empties.Count / 2];
+        var sp = earth.CellScreen(target);
+        InputSystem.QueueStateEvent(Mouse.current, new MouseState { position = sp, buttons = 1 });
+        await Pause(0.1f);
+        InputSystem.QueueStateEvent(Mouse.current, new MouseState { position = sp, buttons = 0 });
+        await Pause(0.1f);
+        log.Add($"Terre — clic sur la case {target} : sélection={earth.Selected}");
+        // Flèche droite
+        int before = earth.Selected;
+        await Key1(Key.RightArrow);
+        log.Add($"Terre — flèche droite : {before} → {earth.Selected} (attendu {before / 9 * 9 + (before % 9 + 1) % 9})");
+        // Remplir toutes les cases sauf la dernière avec la solution (sélection directe + touche chiffre)
+        foreach (var i in empties.Take(empties.Count - 1))
+        {
+            earth.Select(i);
+            for (int k = 0; k < 3 && earth.ValueAt(i) != earth.Solution[i]; k++) await Key1(Key.Digit1 + earth.Solution[i] - 1);
+        }
+        int last = empties[empties.Count - 1];
+        int wrong = earth.Solution[last] % 9 + 1;
+        earth.Select(last);
+        for (int k = 0; k < 3 && earth.ValueAt(last) != wrong; k++) await Key1(Key.Numpad1 + wrong - 1);
+        await Pause(0.3f);
+        log.Add($"Terre — grille pleine avec une erreur : message={messages.Contains("msg.earth.wrong")}, résolue={earth.IsSolved}");
+        ScreenCapture.CaptureScreenshot("Screenshots/sudoku_focus.png");
+        await Pause(0.5f);
+        await Key1(Key.Backspace);
+        log.Add($"Terre — effacée : case {last} = {earth.ValueAt(last)}");
+        for (int k = 0; k < 3 && earth.ValueAt(last) != earth.Solution[last]; k++) await Key1(Key.Digit1 + earth.Solution[last] - 1);
+        float t0 = Time.realtimeSinceStartup;
+        await Wait.Until(() => (earth.IsSolved && !UIState.ModalOpen) || Time.realtimeSinceStartup - t0 > 8f);
+        await Pause(0.5f);
+        log.Add($"Terre — solution : énigme résolue={earth.IsSolved}, rune={gm.IsSolved(Element.Earth)}, vue rendue={!earth.IsFocused && !UIState.ModalOpen && !fpc.IsBlocked}");
     }
-    await Pause(1f);
-    log.Add($"Terre — solution : quarts={string.Join(",", blocks.Select(b => b.Quarter))}, énigme résolue={earth.IsSolved}, rune={gm.IsSolved(Element.Earth)}");
+    finally { EventBus.Unsubscribe(onMsg); }
 
     await Pause(8f);
     var door = Object.FindAnyObjectByType<KiriNoShima.World.MainDoor>();

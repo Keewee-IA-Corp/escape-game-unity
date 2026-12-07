@@ -26,12 +26,12 @@ public static class BuildNarrative
     {
         { "Examiner", "prompt.examine" }, { "Ouvrir", "prompt.open" },
         { "Plaque de pierre", "insp.plate.title" }, { "Rouleau (makimono)", "insp.scroll.title" },
-        { "Estampe usée", "insp.print.title" }, { "Paravent (byōbu)", "insp.screen.title" },
+        { "Paravent (byōbu)", "insp.screen.title" },
         { "Calligraphie (kakejiku)", "insp.kakejiku.title" },
     };
     static readonly Dictionary<string, string> TitleToDesc = new Dictionary<string, string>
     {
-        { "insp.print.title", "insp.print.desc" }, { "insp.kakejiku.title", "insp.kakejiku.desc" },
+        { "insp.kakejiku.title", "insp.kakejiku.desc" },
         { "insp.screen.title", "insp.screen.desc" }, { "insp.plate.title", "" }, { "insp.scroll.title", "" },
     };
 

@@ -58,10 +58,42 @@ namespace KiriNoShima.Core
         /// <summary>Choisit les codes de la partie : ceux de la configuration, ou un tirage aléatoire.</summary>
         public void EnsureCodes(bool forceNew = false)
         {
-            if (!forceNew && State.codes != null && State.codes.IsValid) return;
             if (puzzleConfig == null) { Debug.LogError("[GameManager] PuzzleConfig manquant"); return; }
-            bool random = puzzleConfig.randomCodes || PlayerPrefs.GetInt("settings.randomCodes", 0) == 1;
-            State.codes = random ? PuzzleConfig.Generate(new System.Random()) : puzzleConfig.Defaults();
+            var rng = new System.Random();
+            if (forceNew || State.codes == null || !State.codes.IsValid)
+            {
+                bool random = puzzleConfig.randomCodes || PlayerPrefs.GetInt("settings.randomCodes", 0) == 1;
+                State.codes = random ? PuzzleConfig.Generate(rng) : puzzleConfig.Defaults();
+                // Rejouabilité : l'ordre des lanternes du Feu change à chaque nouvelle partie (jamais le même que la précédente)
+                State.codes.fireOrder = NewFireOrder(rng);
+                State.codes.sudoku = null;
+                State.sudokuEntries = null;
+            }
+            // Rejouabilité : une nouvelle grille de sudoku à chaque partie (une sauvegarde d'avant le sudoku en reçoit une aussi)
+            if (!State.codes.HasSudoku)
+            {
+                var p = SudokuGenerator.Generate(puzzleConfig.sudokuClues, rng);
+                State.codes.sudoku = p.givens;
+                State.codes.sudokuSolution = p.solution;
+                State.sudokuEntries = null;
+            }
+        }
+
+        private const string LastFireOrderKey = "fire.lastOrder";
+
+        /// <summary>Permutation des 5 lanternes, différente de celle de la partie précédente.</summary>
+        private static int[] NewFireOrder(System.Random rng)
+        {
+            string last = PlayerPrefs.GetString(LastFireOrderKey, "");
+            int[] order;
+            do
+            {
+                order = new[] { 0, 1, 2, 3, 4 };
+                for (int i = order.Length - 1; i > 0; i--) { int j = rng.Next(i + 1); (order[i], order[j]) = (order[j], order[i]); }
+            } while (string.Join("", order) == last);
+            PlayerPrefs.SetString(LastFireOrderKey, string.Join("", order));
+            PlayerPrefs.Save();
+            return order;
         }
 
         private void OnDestroy()

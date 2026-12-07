@@ -631,32 +631,22 @@ public static class BuildIsland
     }
 
     // =====================================================================
-    // Torii : petit sanctuaire au fond de la grotte (épreuve de la Terre). « ToriiFwd » va du point de visée
-    // (entrée de la salle) vers le torii, contre la paroi du fond.
+    // Sanctuaire de la Terre au fond de la grotte : une stèle gravée d'un sudoku contre la paroi du fond
+    // (construite par BuildPuzzles.Earth). Le groupe « Torii » reste (vide) : les habillages le lisent.
+    // « ToriiFwd » va du point de visée (entrée de la salle) vers la paroi du fond.
     // =====================================================================
     static Vector3 ToriiPos, ToriiFwd;
-    public const float ToriiScale = 0.6f;
 
     static void Torii()
     {
-        var parent = Group("Torii", root);
-        var red = Mat("ToriiRed", new Color(0.72f, 0.12f, 0.08f), 0.3f);
-        var black = Mat("ToriiBlack", new Color(0.08f, 0.07f, 0.07f), 0.3f);
+        Group("Torii", root);
         ToriiPos = new Vector3(CaveX, CaveFloor, CaveChamber.yMin + 0.75f);
         ToriiFwd = Vector3.back;
         float yaw = Mathf.Atan2(ToriiFwd.x, ToriiFwd.z) * Mathf.Rad2Deg;
-        var rot = Quaternion.Euler(0, yaw, 0);
-        var right = rot * Vector3.right;
-        float k = ToriiScale;
-        foreach (float s in new[] { -1f, 1f })
-            Prim(PrimitiveType.Cylinder, "Pillar", parent, ToriiPos + right * s * 1.4f * k + Vector3.up * 1.7f * k, rot.eulerAngles,
-                new Vector3(0.28f * k, 1.7f * k, 0.28f * k), red);
-        Prim(PrimitiveType.Cube, "Nuki", parent, ToriiPos + Vector3.up * 2.6f * k, rot.eulerAngles, new Vector3(3.6f * k, 0.18f * k, 0.16f * k), red);
-        Prim(PrimitiveType.Cube, "Kasagi", parent, ToriiPos + Vector3.up * 3.45f * k, rot.eulerAngles, new Vector3(4.4f * k, 0.22f * k, 0.32f * k), red);
-        Prim(PrimitiveType.Cube, "Kasagi_Top", parent, ToriiPos + Vector3.up * 3.62f * k, rot.eulerAngles, new Vector3(4.8f * k, 0.14f * k, 0.36f * k), black);
         var vp = ToriiPos - ToriiFwd * 4f; vp.y = CaveFloor;
         Marker("Torii_ViewPoint", vp, yaw);
-        Marker("Earth_Print", ToriiPos + right * 1.45f * k * 1.6f + Vector3.up * 0.05f, yaw);
+        // Stèle du sudoku : pied de la paroi du fond, face tournée vers la salle
+        Marker("Earth_Stele", new Vector3(CaveX, CaveFloor, CaveChamber.yMin), yaw + 180f);
     }
 
     // =====================================================================
@@ -776,17 +766,6 @@ public static class BuildIsland
         // Terre : sur la plage devant la grotte (au bout du chemin qui descend de la maison), en accès libre ;
         // plus près de l'entrée, elle était prise dans le gros rocher d'angle
         Rune("Earth", Ground(CaveCorridor.xMin - 0.5f, CaveCorridor.yMax + 4.6f), new Vector3(14f, 0, 8.5f));
-        // Blocs pivotants : replacés par BuildPuzzles devant le point de visée (dans la salle)
-        var right = Vector3.Cross(Vector3.up, ToriiFwd);
-        var view = ToriiPos - ToriiFwd * 2.1f;
-        var blockM = Mat("EarthBlock", new Color(0.5f, 0.48f, 0.43f), 0.15f);
-        for (int i = 0; i < 4; i++)
-        {
-            var p = view + right * (i - 1.5f) * 0.82f;
-            var g = Prim(PrimitiveType.Cube, "Earth_Block_" + i, parent, new Vector3(p.x, CaveFloor + 0.4f, p.z), new Vector3(0, R(0, 4) * 90f, 0),
-                Vector3.one * 0.75f, blockM);
-            Marker("Earth_Block_" + i, g.transform.position, 0f);
-        }
     }
 
     // =====================================================================

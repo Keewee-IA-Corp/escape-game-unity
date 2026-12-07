@@ -39,6 +39,8 @@ namespace KiriNoShima.Core
         public System.Collections.Generic.List<string> clues = new System.Collections.Generic.List<string>();
         /// <summary>Dernier niveau d'indice donné par zone (Eau, Feu, Vent, Terre, Autel, Barque).</summary>
         public int[] hintLevels = new int[6];
+        /// <summary>Sudoku de la Terre : chiffres gravés par le joueur (81 cases, 0 = vide).</summary>
+        public int[] sudokuEntries;
         /// <summary>Partie en mode Défi (30 minutes).</summary>
         public bool challenge;
 
