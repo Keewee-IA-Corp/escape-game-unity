@@ -292,7 +292,10 @@ public static class BuildHouse
         var model = (GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>(ChestFbx));
         PrefabUtility.UnpackPrefabInstance(model, PrefabUnpackMode.Completely, InteractionMode.AutomatedAction);
         model.name = "Model"; model.transform.SetParent(chestT, false);
-        foreach (var an in model.GetComponentsInChildren<Animator>(true)) Object.DestroyImmediate(an);
+        // Animator gardé, sans contrôleur : hors de l'éditeur, AnimationClip.SampleAnimation exige un Animator sur le modèle
+        foreach (var an in model.GetComponentsInChildren<Animator>(true)) { an.runtimeAnimatorController = null; an.applyRootMotion = false; }
+        var chestAn = model.GetComponent<Animator>(); if (chestAn == null) chestAn = model.AddComponent<Animator>();
+        if (chestAn.avatar == null) chestAn.avatar = AssetDatabase.LoadAllAssetsAtPath(ChestFbx).OfType<Avatar>().FirstOrDefault();
         var smr = model.GetComponentInChildren<SkinnedMeshRenderer>();
         smr.sharedMaterial = ChestMaterial();
         var clip = AssetDatabase.LoadAssetAtPath<AnimationClip>(ChestClip);

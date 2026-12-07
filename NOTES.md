@@ -493,3 +493,13 @@ Restructuration de l'est de l'île (demande : l'ancien étang du Vent et le coin
   - `TestFullRun` passe. Sa vérification de l'écran de fin cherche maintenant le texte « Indices utilisés » lui-même.
 - Piège : sur un système de particules, les courbes de vitesse orbitale X, Y et Z doivent être dans le même mode (constante ou intervalle), sinon une erreur s'affiche à chaque image.
 - **Build WebGL cassé par SpringBone** : l'assembly Editor du paquet local `com.unity.springbone` n'est pas limitée à l'éditeur, donc compilée dans le build (erreurs CS0246 `SerializedProperty`, `CustomEditor`…). Correction sans toucher au paquet : le paquet est retiré du manifeste, et son dossier `Runtime` (MIT) copié avec ses .meta dans `Assets/_Project/ThirdParty/SpringBone`. Les composants de Sora restent reliés (mêmes GUID). Sauvegarde du paquet complet : dossier temporaire de session.
+
+## Phase 36 bis — Plantage au démarrage en ligne, coffre figé dans le build
+- **Symptôme** : « RangeError: Maximum call stack size exceeded » au chargement de la page publiée.
+  - Les mêmes fichiers servis en local démarrent normalement, et la page en ligne aussi après rechargement.
+  - Cause probable : juste après une publication, le cache (CDN de GitHub Pages, cache Unity du navigateur) mélangeait anciens et nouveaux fichiers, qui portaient les mêmes noms (`WebGL.wasm.unityweb`…).
+  - Correction : `PlayerSettings.WebGL.nameFilesAsHashes = true` (`BuildScript.ApplyWebGLSettings`), donc des noms uniques à chaque build. Le modèle `index.html` utilise déjà les marqueurs `{{{ … }}}`, et `deploy-webgl.sh` vide `gh-pages` avant de copier.
+- **Diagnostic** : `AgentScripts/RunWebGLDebugBuild.cs` fait un build de développement (`Builds/WebGLDebug`, symboles dans le wasm, sans compression) ; le servir avec `python -m http.server --directory Builds/WebGLDebug` et lire la console de Chrome. Arrêter le serveur avant de reconstruire, sinon le dossier est verrouillé.
+- **Coffre** : en build, `AnimationClip.SampleAnimation` refuse un clip non « legacy » sans composant Animator (« Non-Legacy animations cannot be sampled outside the Editor without an Animator »). Le coffre restait donc fermé, quelle que soit la grille.
+  - Correction : Animator sans contrôleur, avec l'avatar du FBX, sur le modèle du coffre (`BuildHouse`, et `AgentScripts/FixChestAnimator.cs` pour la scène existante).
+  - Vérifié : `TestEnding` passe dans l'éditeur, et la console du build de développement ne montre plus l'erreur au démarrage.
