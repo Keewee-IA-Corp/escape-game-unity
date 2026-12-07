@@ -20,6 +20,23 @@ public static class BuildPuzzles
     static Material softDot, petalMat;
     static System.Random rng = new System.Random(3);
 
+    /// <summary>Reconstruit seulement la porte de la grotte (sans toucher aux autres énigmes ni à l'habillage posé ensuite).</summary>
+    public static string DoorOnly()
+    {
+        AssetDatabase.Refresh();
+        var scene = EditorSceneManager.OpenScene("Assets/_Project/Scenes/Island.unity", OpenSceneMode.Single);
+        bank = AssetDatabase.LoadAssetAtPath<Mesh>(Bank);
+        foreach (var o in AssetDatabase.LoadAllAssetRepresentationsAtPath(Bank))
+            if (o is Mesh mm && mm.name == "CaveDoorSlab") UnityEngine.Object.DestroyImmediate(mm, true);
+        var root = GameObject.Find("Gameplay/Puzzles").transform;
+        var old = root.Find("CaveDoor"); int sib = old.GetSiblingIndex(); UnityEngine.Object.DestroyImmediate(old.gameObject);
+        string r = CaveDoorBuild(root);
+        root.Find("CaveDoor").SetSiblingIndex(sib);
+        EditorUtility.SetDirty(bank); AssetDatabase.SaveAssets();
+        EditorSceneManager.MarkSceneDirty(scene); EditorSceneManager.SaveScene(scene);
+        return r;
+    }
+
     public static string All()
     {
         AssetDatabase.Refresh();
@@ -742,16 +759,19 @@ public static class BuildPuzzles
         go.transform.position = new Vector3(cx + (R - L) / 2f, floor, zMid);
         var doorT = new GameObject("Door").transform; doorT.SetParent(go.transform, false);
 
-        var slab = GameObject.CreatePrimitive(PrimitiveType.Cube); slab.name = "Slab";
+        // Dalle en appareil polygonal : pierres taillées bombées, joints creusés, médaillon du kanji, niche des blocs (vrai relief)
+        var slab = new GameObject("Slab", typeof(MeshFilter), typeof(MeshRenderer), typeof(BoxCollider));
         slab.transform.SetParent(doorT, false);
-        slab.transform.localPosition = new Vector3(0, H / 2f - 0.3f, 0); slab.transform.localScale = new Vector3(W, H, T);
+        slab.transform.localPosition = new Vector3(0, -0.3f, 0);
+        slab.GetComponent<MeshFilter>().sharedMesh = DoorMesh(W, H, T);
+        var sbc = slab.GetComponent<BoxCollider>(); sbc.center = new Vector3(0, H / 2f, 0); sbc.size = new Vector3(W, H, T);
         slab.GetComponent<MeshRenderer>().sharedMaterial = DoorMaterial(W, H);
 
         // Grand kanji 土 creusé au-dessus des blocs, dans un cercle gravé (le cercle est dans la texture)
         var font = AssetDatabase.LoadAssetAtPath<TMPro.TMP_FontAsset>("Assets/_Project/Art/Fonts/NotoSerifJP SDF.asset");
         var carvedTMP = AssetDatabase.LoadAssetAtPath<Material>(Gen + "/M_SudokuCarved.mat");
         var kg = new GameObject("Kanji", typeof(RectTransform)); kg.transform.SetParent(doorT, false);
-        kg.transform.localPosition = new Vector3(0, KanjiY, T / 2f + 0.004f); kg.transform.localRotation = Quaternion.Euler(0, 180f, 0);
+        kg.transform.localPosition = new Vector3(0, KanjiY, T / 2f + MedallionH + 0.004f); kg.transform.localRotation = Quaternion.Euler(0, 180f, 0);
         var kt = kg.AddComponent<TMPro.TextMeshPro>();
         kt.font = font; kt.fontSharedMaterial = carvedTMP; kt.rectTransform.sizeDelta = new Vector2(1.2f, 1.2f);
         kt.alignment = TMPro.TextAlignmentOptions.Center; kt.enableAutoSizing = false; kt.fontSize = 8.5f; kt.textWrappingMode = TMPro.TextWrappingModes.NoWrap;
@@ -759,17 +779,19 @@ public static class BuildPuzzles
 
         // Quatre blocs enchâssés dans la porte, face gravée vers la plage
         // Blocs plus clairs que la porte : les lignes gravées se lisent dans la pénombre de l'entrée
-        var blockM = Lit("M_DoorBlock", new Color(0.6f, 0.57f, 0.5f), 0.12f);
-        blockM.SetTexture("_BumpMap", AssetDatabase.LoadAssetAtPath<Texture2D>(Gen + "/T_SteleStone_N.png")); blockM.EnableKeyword("_NORMALMAP");
+        var blockM = BlockMaterial();
+        var blockMesh = RoundedBox("DoorBlock", 0.06f, 10);
         var puzzle = go.AddComponent<CaveDoor>();
         var blocks = new EarthBlock[4]; var engr = new Renderer[4];
         for (int i = 0; i < 4; i++)
         {
             var b = GameObject.CreatePrimitive(PrimitiveType.Cube); b.name = "Earth_Block_" + i;
             b.transform.SetParent(doorT, false);
-            b.transform.localPosition = new Vector3((i - 1.5f) * 0.82f, BlockY, T / 2f + 0.2f);
+            // Vu depuis la plage (le joueur regarde vers -z), +x est à gauche : le bloc 0 (début de la silhouette) doit être à gauche
+            b.transform.localPosition = new Vector3((1.5f - i) * 0.82f, BlockY, T / 2f + 0.2f);
             b.transform.localScale = Vector3.one * 0.75f;
-            b.GetComponent<MeshRenderer>().sharedMaterial = blockM;
+            b.GetComponent<MeshRenderer>().sharedMaterial = blockM; b.GetComponent<MeshFilter>().sharedMesh = blockMesh;
+            b.transform.localRotation = Quaternion.Euler(0, 0, (DHash(i, 3, 3) - 0.5f) * 2.5f);   // pierres taillées à la main : pas tout à fait d'équerre
             var pivot = new GameObject("Engraving").transform; pivot.SetParent(b.transform, false);
             pivot.localPosition = new Vector3(0, 0, 0.503f);
             var q = GameObject.CreatePrimitive(PrimitiveType.Quad);
@@ -812,7 +834,7 @@ public static class BuildPuzzles
             ped.transform.position = new Vector3(pp.x, (pp.y - 0.03f + floor - 0.4f) / 2f, pp.z);
             ped.transform.localScale = new Vector3(0.66f, pp.y - 0.03f - (floor - 0.4f), 0.5f);
             ped.transform.rotation = print.transform.rotation * Quaternion.Euler(0, 6f, 0);
-            ped.GetComponent<MeshRenderer>().sharedMaterial = AssetDatabase.LoadAssetAtPath<Material>(Gen + "/M_CaveDoor.mat");
+            ped.GetComponent<MeshRenderer>().sharedMaterial = AssetDatabase.LoadAssetAtPath<Material>(Gen + "/M_SteleStone.mat");
         }
         return $"porte de la grotte : {W:F2} × {H:F2} m (parois {L:F2}/{R:F2}, voûte {top:F2}), 4 blocs, estampe sur socle={print != null}";
     }
@@ -845,48 +867,242 @@ public static class BuildPuzzles
         return ps;
     }
 
-    /// <summary>Pierre de la porte : granit gris-beige, liseré gravé en retrait du bord, cercle gravé autour du kanji.</summary>
+    // ------------------------------------------------------------------ relief de la porte
+    const float MedallionH = 0.085f, MedallionR = 0.78f;
+    static float DHash(int a, int b, int s)
+    {
+        unchecked { uint h = (uint)(a * 73856093 ^ b * 19349663 ^ s * 83492791); h ^= h >> 13; h *= 0x5bd1e995; h ^= h >> 15; return (h & 0xffffff) / 16777215f; }
+    }
+
+    /// <summary>Appareil polygonal : distance au joint le plus proche (m) et identifiant de la pierre. x ∈ [-W/2, W/2], y depuis le bas de la dalle.</summary>
+    static (float edge, int id, float f1) Masonry(float x, float y)
+    {
+        // Diagramme de puissance (centres poids variés) : pierres de tailles et de formes inégales, pas d'alvéoles régulières
+        const float cw = 0.95f, ch = 0.72f;
+        var p = new Vector2(x, y);
+        var cs = new List<(Vector2 c, float w2, int id)>(30);
+        int ry = Mathf.FloorToInt(y / ch);
+        for (int j = ry - 2; j <= ry + 2; j++)
+        {
+            float off = DHash(j, 0, 9) * cw; int rx = Mathf.FloorToInt((x - off) / cw);
+            for (int i = rx - 2; i <= rx + 2; i++)
+            {
+                float w = 0.5f * Mathf.Pow(DHash(i, j, 4), 1.5f);
+                cs.Add((new Vector2(off + (i + 0.05f + 0.9f * DHash(i, j, 1)) * cw, (j + 0.1f + 0.8f * DHash(i, j, 2)) * ch), w * w, i * 1000 + j));
+            }
+        }
+        int bi = 0; float bd = float.MaxValue;
+        for (int k = 0; k < cs.Count; k++) { float d = (p - cs[k].c).sqrMagnitude - cs[k].w2; if (d < bd) { bd = d; bi = k; } }
+        var c1 = cs[bi].c; float e = float.MaxValue;
+        for (int k = 0; k < cs.Count; k++)
+        {
+            if (k == bi) continue;
+            var dc = cs[k].c - c1; float L = dc.magnitude; if (L < 1e-4f) continue;
+            var n = dc / L;
+            float tb = (L * L + cs[bi].w2 - cs[k].w2) / (2f * L);   // position de la frontière le long de n
+            e = Mathf.Min(e, tb - Vector2.Dot(p - c1, n));
+        }
+        bd = (p - c1).sqrMagnitude;
+        return (e, cs[bi].id, Mathf.Sqrt(bd));
+    }
+
+    static float NicheMask(float x, float y)
+    {
+        float dx = Mathf.Abs(x) - 1.74f, dy = Mathf.Abs(y - (BlockY + 0.3f)) - 0.47f;
+        return 1f - Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(Mathf.Max(dx, dy) / 0.05f));
+    }
+
+    /// <summary>Hauteur du relief (m, vers l'avant) : pierres bombées, biseaux, joints à 0 ; médaillon du kanji ; niche plane des blocs.</summary>
+    static float DoorRelief(float x, float y)
+    {
+        var (e, id, f1) = Masonry(x, y);
+        float hid = DHash(id, 7, 3);
+        float bevel = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((e - 0.01f) / 0.11f));
+        float h = bevel * (0.045f + 0.02f * hid) + 0.03f * Mathf.Clamp01(e / 0.45f) * (0.5f + hid);
+        h += 0.012f * (Mathf.PerlinNoise(x * 1.9f + hid * 40f, y * 1.9f) - 0.5f) * bevel;
+        // Médaillon du kanji : disque taillé, légèrement bombé, anneau gravé
+        float dk = new Vector2(x, y - (KanjiY + 0.3f)).magnitude;
+        float inner = MedallionH - 0.012f * (dk / MedallionR) * (dk / MedallionR);
+        inner -= 0.012f * Mathf.Clamp01(1f - Mathf.Abs(dk - (MedallionR - 0.09f)) / 0.014f);
+        float w = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((dk - MedallionR) / 0.07f));
+        h = dk < MedallionR + 0.07f ? Mathf.Lerp(inner, Mathf.Min(h, inner), w) : h;
+        // Niche des blocs : panneau plan, légèrement en retrait
+        h = Mathf.Lerp(h, 0.004f, NicheMask(x, y));
+        return h;
+    }
+
+    static Mesh DoorMesh(float W, float H, float T)
+    {
+        int nx = Mathf.CeilToInt(W / 0.028f), ny = Mathf.CeilToInt(H / 0.028f);
+        var v = new List<Vector3>(); var uv = new List<Vector2>(); var t = new List<int>();
+        for (int j = 0; j <= ny; j++)
+            for (int i = 0; i <= nx; i++)
+            {
+                float x = (i / (float)nx - 0.5f) * W, y = j / (float)ny * H;
+                v.Add(new Vector3(x, y, T / 2f + DoorRelief(x, y))); uv.Add(new Vector2(i / (float)nx, j / (float)ny));
+            }
+        for (int j = 0; j < ny; j++)
+            for (int i = 0; i < nx; i++)
+            {
+                int a = j * (nx + 1) + i, b = a + 1, c = a + nx + 1, d = c + 1;
+                t.Add(a); t.Add(b); t.Add(c); t.Add(b); t.Add(d); t.Add(c);   // face vers +z (sens horaire vu de +z)
+            }
+        // Dos et tranches (cachés dans la roche ou derrière la porte) : faces planes
+        void Quad(Vector3 p0, Vector3 p1, Vector3 p2, Vector3 p3)
+        {
+            int s = v.Count; v.AddRange(new[] { p0, p1, p2, p3 });
+            uv.AddRange(new[] { new Vector2(0, 0), new Vector2(1, 0), new Vector2(1, 1), new Vector2(0, 1) });
+            t.Add(s); t.Add(s + 1); t.Add(s + 2); t.Add(s); t.Add(s + 2); t.Add(s + 3);
+        }
+        float hw = W / 2f, z0 = -T / 2f, z1 = T / 2f;
+        Quad(new Vector3(hw, 0, z0), new Vector3(-hw, 0, z0), new Vector3(-hw, H, z0), new Vector3(hw, H, z0));   // dos (vers -z)
+        Quad(new Vector3(-hw, H, z0), new Vector3(-hw, H, z1), new Vector3(hw, H, z1), new Vector3(hw, H, z0));   // dessus
+        Quad(new Vector3(-hw, 0, z0), new Vector3(-hw, 0, z1), new Vector3(-hw, H, z1), new Vector3(-hw, H, z0)); // côté -x
+        Quad(new Vector3(hw, 0, z1), new Vector3(hw, 0, z0), new Vector3(hw, H, z0), new Vector3(hw, H, z1));     // côté +x
+        var m = new Mesh { name = "CaveDoorSlab", indexFormat = v.Count > 65000 ? IndexFormat.UInt32 : IndexFormat.UInt16 };
+        m.SetVertices(v); m.SetUVs(0, uv); m.SetTriangles(t, 0);
+        m.RecalculateNormals(); m.RecalculateTangents(); m.RecalculateBounds();
+        AssetDatabase.AddObjectToAsset(m, bank);
+        return m;
+    }
+
+    /// <summary>Cube unité aux arêtes arrondies (rayon r), normales exactes ; UV 0..1 par face.</summary>
+    static Mesh RoundedBox(string name, float r, int n)
+    {
+        var v = new List<Vector3>(); var nm = new List<Vector3>(); var uv = new List<Vector2>(); var t = new List<int>();
+        var dirs = new[] { Vector3.forward, Vector3.back, Vector3.right, Vector3.left, Vector3.up, Vector3.down };
+        float h = 0.5f - r;
+        foreach (var f in dirs)
+        {
+            var u = Mathf.Abs(f.y) > 0.5f ? Vector3.right : Vector3.Cross(Vector3.up, f).normalized * -1f;
+            if (Mathf.Abs(f.y) > 0.5f) u = Vector3.right;
+            var w = Vector3.Cross(f, u);
+            int s0 = v.Count;
+            for (int j = 0; j <= n; j++)
+                for (int i = 0; i <= n; i++)
+                {
+                    float a = i / (float)n, b = j / (float)n;
+                    var q = f * 0.5f + u * (a - 0.5f) + w * (b - 0.5f);
+                    var inner = new Vector3(Mathf.Clamp(q.x, -h, h), Mathf.Clamp(q.y, -h, h), Mathf.Clamp(q.z, -h, h));
+                    var d = q - inner; var nn = d.sqrMagnitude > 1e-8f ? d.normalized : f;
+                    v.Add(inner + nn * r); nm.Add(nn); uv.Add(new Vector2(a, b));
+                }
+            for (int j = 0; j < n; j++)
+                for (int i = 0; i < n; i++)
+                {
+                    int A = s0 + j * (n + 1) + i, B = A + 1, Cc = A + n + 1, D = Cc + 1;
+                    // sens horaire vu de l'extérieur (vérifié par le produit vectoriel)
+                    var cr = Vector3.Cross(v[B] - v[A], v[Cc] - v[A]);
+                    if (Vector3.Dot(cr, f) > 0) { t.Add(A); t.Add(B); t.Add(Cc); t.Add(B); t.Add(D); t.Add(Cc); }
+                    else { t.Add(A); t.Add(Cc); t.Add(B); t.Add(B); t.Add(Cc); t.Add(D); }
+                }
+        }
+        var m = new Mesh { name = name }; m.SetVertices(v); m.SetNormals(nm); m.SetUVs(0, uv); m.SetTriangles(t, 0);
+        m.RecalculateTangents(); m.RecalculateBounds();
+        AssetDatabase.AddObjectToAsset(m, bank);
+        return m;
+    }
+
+    /// <summary>Granit des blocs pivotants : un peu plus clair que la porte (les lignes gravées restent lisibles), grain, traces d'outil, bords usés.</summary>
+    static Material BlockMaterial()
+    {
+        string tA = Gen + "/T_DoorBlock.png", tN = Gen + "/T_DoorBlock_N.png";
+        const int N = 512;
+        var hm = new float[N * N]; var alb = new Color32[N * N]; var nrm = new Color32[N * N];
+        for (int y = 0; y < N; y++)
+            for (int x = 0; x < N; x++)
+            {
+                float u = (x + 0.5f) / N, w = (y + 0.5f) / N;
+                float edge = Mathf.Min(Mathf.Min(u, 1f - u), Mathf.Min(w, 1f - w));
+                float tool = Mathf.Sin((u * 0.8f + w * 0.6f) * 70f + Mathf.PerlinNoise(u * 4f, w * 4f) * 5f);
+                float f = 0.5f * Mathf.PerlinNoise(u * 18f, w * 18f + 3f) + 0.25f * Mathf.PerlinNoise(u * 50f + 7f, w * 50f) + 0.1f * tool;
+                float pit = Mathf.PerlinNoise(u * 12f + 30f, w * 12f); if (pit > 0.72f) f -= (pit - 0.72f) * 3f;
+                float chip = Mathf.PerlinNoise(u * 9f + 50f, w * 9f + 5f); if (edge < 0.06f && chip > 0.6f) f -= (0.06f - edge) * 8f * (chip - 0.6f) * 4f;
+                hm[y * N + x] = f;
+                var c = Color.Lerp(new Color(0.55f, 0.52f, 0.46f), new Color(0.66f, 0.62f, 0.54f), Mathf.PerlinNoise(u * 3f + 11f, w * 3f));
+                float sp = Mathf.PerlinNoise(u * 45f + 3f, w * 45f);
+                if (sp > 0.72f) c *= Mathf.Lerp(1f, 0.78f, (sp - 0.72f) * 6f); else if (sp < 0.2f) c = Color.Lerp(c, new Color(0.8f, 0.78f, 0.74f), (0.2f - sp) * 2.5f);
+                c *= Mathf.Lerp(0.7f, 1f, Mathf.Clamp01(edge / 0.08f));   // arêtes patinées, plus sombres
+                float moss = Mathf.Clamp01((0.18f - w) * 5f) * Mathf.PerlinNoise(u * 8f, w * 8f);
+                c = Color.Lerp(c, new Color(0.32f, 0.38f, 0.24f), moss * 0.6f);
+                alb[y * N + x] = c; alb[y * N + x].a = 255;
+            }
+        for (int y = 0; y < N; y++)
+            for (int x = 0; x < N; x++)
+            {
+                float hx = hm[y * N + Mathf.Min(x + 1, N - 1)] - hm[y * N + Mathf.Max(x - 1, 0)];
+                float hy = hm[Mathf.Min(y + 1, N - 1) * N + x] - hm[Mathf.Max(y - 1, 0) * N + x];
+                var nv = new Vector3(-hx * 2.2f, -hy * 2.2f, 1f).normalized;
+                nrm[y * N + x] = new Color32((byte)((nv.x * 0.5f + 0.5f) * 255), (byte)((nv.y * 0.5f + 0.5f) * 255), (byte)((nv.z * 0.5f + 0.5f) * 255), 255);
+            }
+        void Save(string path, Color32[] data, bool normal)
+        {
+            var tex = new Texture2D(N, N, TextureFormat.RGBA32, true, normal); tex.SetPixels32(data); tex.Apply();
+            File.WriteAllBytes(path, tex.EncodeToPNG()); UnityEngine.Object.DestroyImmediate(tex);
+            AssetDatabase.ImportAsset(path);
+            var ti = (TextureImporter)AssetImporter.GetAtPath(path);
+            ti.maxTextureSize = 512; ti.wrapMode = TextureWrapMode.Clamp;
+            if (normal) ti.textureType = TextureImporterType.NormalMap;
+            ti.SaveAndReimport();
+        }
+        Save(tA, alb, false); Save(tN, nrm, true);
+        string mPath = Gen + "/M_DoorBlock.mat";
+        var m = AssetDatabase.LoadAssetAtPath<Material>(mPath);
+        if (m == null) { m = new Material(Shader.Find("Universal Render Pipeline/Lit")); AssetDatabase.CreateAsset(m, mPath); }
+        m.SetTexture("_BaseMap", AssetDatabase.LoadAssetAtPath<Texture2D>(tA)); m.SetColor("_BaseColor", Color.white);
+        m.SetFloat("_Smoothness", 0.12f); m.SetFloat("_Cull", 2f);
+        m.SetTexture("_BumpMap", AssetDatabase.LoadAssetAtPath<Texture2D>(tN)); m.SetFloat("_BumpScale", 1f); m.EnableKeyword("_NORMALMAP");
+        EditorUtility.SetDirty(m);
+        return m;
+    }
+
+    /// <summary>Pierre de la porte : granit, teinte propre à chaque pierre, joints assombris, pied verdi ; normales fines (taille, piqûres).</summary>
     static Material DoorMaterial(float W, float H)
     {
         string tA = Gen + "/T_CaveDoor.png", tN = Gen + "/T_CaveDoor_N.png";
         const int N = 1024;
-        float Hh(float x, float y)   // x ∈ [-W/2, W/2], y depuis le bas de la porte (0,3 m sous le sol)
-        {
-            float h = 1f - 0.1f * Mathf.PerlinNoise(x * 3f + 4f, y * 3f) - 0.05f * Mathf.PerlinNoise(x * 25f, y * 25f);
-            // Quelques fissures fines, seulement là où un second bruit le permet
-            float crack = Mathf.Abs(Mathf.PerlinNoise(x * 1.1f + 9f, y * 1.1f + 2f) - 0.5f);
-            if (crack < 0.006f && Mathf.PerlinNoise(x * 0.7f + 50f, y * 0.7f) > 0.62f) h -= (0.006f - crack) * 60f;
-            float pit = Mathf.PerlinNoise(x * 11f + 30f, y * 11f + 3f); if (pit > 0.74f) h -= (pit - 0.74f) * 1.5f;
-            float G(float d, float w) => Mathf.Clamp01(1f - Mathf.Max(0f, d - w) / 0.006f);
-            float g = 0f;
-            float inset = 0.22f;
-            float ex = W / 2f - inset - Mathf.Abs(x), ey0 = y - (0.3f + inset), ey1 = (H - inset) - y;
-            float edge = Mathf.Min(ex, Mathf.Min(ey0, ey1));
-            if (edge > -0.02f) g = Mathf.Max(g, G(Mathf.Abs(edge), 0.012f));
-            if (edge > 0.1f) g = Mathf.Max(g, G(Mathf.Abs(edge - 0.09f), 0.005f));
-            float dk = new Vector2(x, y - (KanjiY + 0.3f)).magnitude;                        // cercle autour du kanji
-            g = Mathf.Max(g, G(Mathf.Abs(dk - 0.62f), 0.012f), G(Mathf.Abs(dk - 0.7f), 0.005f));
-            g = Mathf.Max(g, G(Mathf.Abs(y - (BlockY + 0.3f + 0.6f)), 0.006f) * (Mathf.Abs(x) < 1.9f && dk > 0.75f ? 1f : 0f));   // bandeau au-dessus des blocs
-            return Mathf.Lerp(h, h * 0.3f, g);
-        }
-        var hm = new float[N * N];
-        for (int y = 0; y < N; y++) for (int x = 0; x < N; x++) hm[y * N + x] = Hh(((x + 0.5f) / N - 0.5f) * W, (y + 0.5f) / N * H);
+        var fine = new float[N * N];
         var alb = new Color32[N * N]; var nrm = new Color32[N * N];
+        for (int y = 0; y < N; y++)
+            for (int x = 0; x < N; x++)
+            {
+                float wx = ((x + 0.5f) / N - 0.5f) * W, wy = (y + 0.5f) / N * H;
+                var (e, id, f1) = Masonry(wx, wy);
+                float hid = DHash(id, 7, 3), hid2 = DHash(id, 11, 5);
+                float niche = NicheMask(wx, wy);
+                float dk = new Vector2(wx, wy - (KanjiY + 0.3f)).magnitude;
+                bool med = dk < MedallionR + 0.03f;
+                // Détail fin : grain, traces d'outil en diagonale (orientation propre à chaque pierre), piqûres
+                float ang = hid2 * 3.14f, tool = Mathf.Sin((wx * Mathf.Cos(ang) + wy * Mathf.Sin(ang)) * 90f + Mathf.PerlinNoise(wx * 3f, wy * 3f) * 6f);
+                float f = 0.5f * Mathf.PerlinNoise(wx * 22f + 5f, wy * 22f) + 0.25f * Mathf.PerlinNoise(wx * 60f, wy * 60f + 9f) + 0.12f * tool * (med || niche > 0.5f ? 0.3f : 1f);
+                float pit = Mathf.PerlinNoise(wx * 14f + 30f, wy * 14f + 3f); if (pit > 0.72f) f -= (pit - 0.72f) * 3f;
+                float crack = Mathf.Abs(Mathf.PerlinNoise(wx * 1.3f + 9f + hid * 7f, wy * 1.3f + 2f) - 0.5f);
+                if (crack < 0.007f && hid > 0.55f && e > 0.08f) f -= (0.007f - crack) * 140f;
+                fine[y * N + x] = f;
+                // Couleur : granit gris-beige, chaque pierre sa nuance
+                var baseC = Color.Lerp(new Color(0.46f, 0.44f, 0.4f), new Color(0.6f, 0.55f, 0.47f), hid);
+                baseC = Color.Lerp(baseC, new Color(0.5f, 0.5f, 0.5f), hid2 * 0.35f);
+                if (med) baseC = new Color(0.58f, 0.55f, 0.5f);
+                if (niche > 0.5f) baseC = Color.Lerp(baseC, new Color(0.4f, 0.38f, 0.35f), 0.5f);
+                float sp = Mathf.PerlinNoise(wx * 38f + 3f, wy * 38f);
+                var c = baseC * (0.86f + 0.22f * Mathf.PerlinNoise(wx * 6f + hid * 20f, wy * 6f));
+                if (sp > 0.72f) c *= Mathf.Lerp(1f, 0.78f, (sp - 0.72f) * 6f); else if (sp < 0.2f) c = Color.Lerp(c, new Color(0.74f, 0.72f, 0.68f), (0.2f - sp) * 2.5f);
+                // Joints sombres (ombre portée, terre), biseaux un peu plus sombres
+                if (!med && niche < 0.5f) c *= Mathf.Lerp(0.32f, 1f, Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((e - 0.004f) / 0.07f)));
+                float moss = Mathf.Clamp01((0.75f - wy) * 1.6f) * Mathf.PerlinNoise(wx * 2.5f, wy * 2.5f) + (e < 0.05f ? 0.25f * Mathf.PerlinNoise(wx * 4f + 7f, wy * 4f) : 0f);
+                c = Color.Lerp(c, new Color(0.28f, 0.36f, 0.2f), Mathf.Clamp01(moss) * 0.75f);
+                float lichen = Mathf.PerlinNoise(wx * 3.5f + 70f, wy * 3.5f);
+                if (lichen > 0.74f && !med) c = Color.Lerp(c, new Color(0.66f, 0.64f, 0.46f), (lichen - 0.74f) * 2.5f);
+                alb[y * N + x] = c; alb[y * N + x].a = 255;
+            }
         float pxW = W / N, pxH = H / N;
         for (int y = 0; y < N; y++)
             for (int x = 0; x < N; x++)
             {
-                float h = hm[y * N + x];
-                float hx = hm[y * N + Mathf.Min(x + 1, N - 1)] - hm[y * N + Mathf.Max(x - 1, 0)];
-                float hy = hm[Mathf.Min(y + 1, N - 1) * N + x] - hm[Mathf.Max(y - 1, 0) * N + x];
-                var nv = new Vector3(-hx * 0.004f / pxW, -hy * 0.004f / pxH, 1f).normalized;
+                float hx = fine[y * N + Mathf.Min(x + 1, N - 1)] - fine[y * N + Mathf.Max(x - 1, 0)];
+                float hy = fine[Mathf.Min(y + 1, N - 1) * N + x] - fine[Mathf.Max(y - 1, 0) * N + x];
+                var nv = new Vector3(-hx * 0.0025f / pxW, -hy * 0.0025f / pxH, 1f).normalized;
                 nrm[y * N + x] = new Color32((byte)((nv.x * 0.5f + 0.5f) * 255), (byte)((nv.y * 0.5f + 0.5f) * 255), (byte)((nv.z * 0.5f + 0.5f) * 255), 255);
-                float tint = Mathf.PerlinNoise(x * 0.004f + 3f, y * 0.004f);
-                var c = Color.Lerp(new Color(0.42f, 0.4f, 0.37f), new Color(0.55f, 0.52f, 0.46f), tint);
-                float moss = Mathf.Clamp01((0.25f - (y + 0.5f) / N * H + 0.3f) * 2.5f) * Mathf.PerlinNoise(x * 0.03f, y * 0.03f);   // pied verdi
-                c = Color.Lerp(c, new Color(0.3f, 0.38f, 0.22f), moss * 0.7f);
-                c *= 0.35f + 0.65f * Mathf.Clamp01(h);
-                alb[y * N + x] = c; alb[y * N + x].a = 255;
             }
         void Save(string path, Color32[] data, bool normal)
         {
@@ -903,7 +1119,7 @@ public static class BuildPuzzles
         var m = AssetDatabase.LoadAssetAtPath<Material>(mPath);
         if (m == null) { m = new Material(Shader.Find("Universal Render Pipeline/Lit")); AssetDatabase.CreateAsset(m, mPath); }
         m.SetTexture("_BaseMap", AssetDatabase.LoadAssetAtPath<Texture2D>(tA));
-        m.SetColor("_BaseColor", Color.white); m.SetFloat("_Smoothness", 0.1f);
+        m.SetColor("_BaseColor", Color.white); m.SetFloat("_Smoothness", 0.12f);
         m.SetTexture("_BumpMap", AssetDatabase.LoadAssetAtPath<Texture2D>(tN)); m.SetFloat("_BumpScale", 1f); m.EnableKeyword("_NORMALMAP");
         EditorUtility.SetDirty(m);
         return m;
