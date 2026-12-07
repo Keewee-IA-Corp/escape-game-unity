@@ -467,3 +467,28 @@ Restructuration de l'est de l'île (demande : l'ancien étang du Vent et le coin
 - Connexion faite avec `npx -y @elevenlabs/cli@latest onboard init`. La clé `ELEVENLABS_API_KEY` est dans `.env` à la racine (ignoré par Git, ne jamais l'afficher). Vérifier la clé : `npx -y @elevenlabs/cli@latest onboard check --env-path .env`.
 - SDK `@elevenlabs/elevenlabs-js` installé dans `AgentScripts/elevenlabs/` (hors `Assets/`, donc ignoré par Unity ; `node_modules/` ignoré par Git). Réinstaller : `cd AgentScripts/elevenlabs && npm install`.
 - `AgentScripts/elevenlabs/client.mjs` charge `.env` puis exporte `elevenlabs` (`import { elevenlabs } from "./client.mjs"`). Il sert à générer des sons ou des voix enregistrés comme fichiers dans `Assets/` ; jamais d'appel depuis le jeu WebGL, où la clé serait publique.
+
+## Phase 36 — Sora, l'esprit de l'île (premier jet : réveil du joueur)
+- **Personnage** : Misaki, tenue 02, du pack « Haon SD series Free Bundle » (importé par l'utilisateur). Le pack a installé `com.unity.toonshader` et `com.unity.springbone` (dossier local `Packages/com.unity.springbone`, MIT) : les ressorts animent cheveux et robe.
+  - `AgentScripts/BuildSora.cs` construit `Systems/Sora_Spirit` : préfab dépaqueté, étiquettes retirées, hauteur 0,3 m (taille d'un oiseau), animation d'attente `StandA_idleA` (`Assets/_Project/Art/Sora/Sora.controller`), paillettes (aura et dispersion), lumière violette.
+  - Matériaux `Assets/_Project/Art/Sora/Materials/M_Sora_*` reconstruits à partir des textures d'origine, avec le shader `KiriNoShima/SoraSpirit`.
+- **Shader `KiriNoShima/SoraSpirit`** :
+  - texture désaturée et teintée de violet, translucide, contour lumineux (Fresnel) ;
+  - passe de profondeur `SRPDefaultUnlit` avant la passe couleur, pour ne pas voir l'intérieur du corps à travers lui ;
+  - dissolution par bruit, des pieds vers la tête, avec un liseré clair ;
+  - réglages globaux pilotés par `SoraSpirit` : `_SoraFade`, `_SoraPulse` (lueur pendant qu'elle parle), `_SoraRoot`, `_SoraScale`.
+- **`SoraSpirit.Accompany(séquence)`** lance les répliques, puis :
+  - fait apparaître l'esprit : il se matérialise dans des paillettes, flotte à environ 1 m devant la caméra et un peu à droite, se balance et se tourne vers le joueur ;
+  - attend la fin des répliques, puis le fait disparaître : il s'élève, se dissout et ses paillettes s'envolent en spirale.
+  - `Prologue` l'utilise pour la séquence « intro ». Les autres répliques de Sora restent sans esprit ni voix pour l'instant.
+- **Voix** : `DialogueManager` joue `Resources/Voice/<fr|en>/<clé>` s'il existe. La réplique reste affichée au moins la durée du clip, et la source suit le volume des effets.
+  - Génération : `cd AgentScripts/elevenlabs && node speak-lines.mjs dlg.intro.` (`--force` pour régénérer, `--voice <id>`). Réglages dans `sora-voice.json` : voix « Jessica », modèle `eleven_v4`, écho « hall » léger. Les 8 répliques du réveil font 620 caractères ; le forfait gratuit en offre 10 000 par mois.
+  - Le forfait gratuit refuse la création de voix par l'API (403 `feature_not_available`) et les voix de la bibliothèque : seules les voix prêtes à l'emploi sont utilisables (`node list-voices.mjs`). Avec un forfait payant, concevoir une voix de petite fille esprit et relancer `speak-lines.mjs --force`.
+- **Pack élagué** (`AgentScripts/ImportSora.cs`) : scène de démo, installeur (boîte de dialogue à chaque ouverture de l'éditeur), réglages URP du pack, armes et accessoires et leurs animations, contrôleurs de démo. Textures limitées à 1024 px, compressées en crunch. 68 Mo → 25 Mo.
+  - L'import du pack avait aussi réimporté TextMesh Pro (fichiers .meta modifiés) : changements annulés.
+- **Crédits** : `CREDITS.md` et l'écran de fin. Personnage sous Unity-Chan License (UCL 3.0) : mention « © Unity Technologies Japan/UCL » ; logo de licence disponible dans `Assets/Haons SD series Pack/_License`.
+- **Sondes et captures** :
+  - `TestSora` : apparition 3,4 s après le début, les 4 répliques doublées, fin des sous-titres vers 45 s, disparition vers 47 s, environ 1 m devant, 0,31 m de haut. Captures dans `Screenshots/sora_play_*.png`.
+  - `SoraView.sh` : captures fixes en mode édition (pose en T, car l'animation ne tourne pas hors jeu).
+  - `TestFullRun` passe. Sa vérification de l'écran de fin cherche maintenant le texte « Indices utilisés » lui-même.
+- Piège : sur un système de particules, les courbes de vitesse orbitale X, Y et Z doivent être dans le même mode (constante ou intervalle), sinon une erreur s'affiche à chaque image.

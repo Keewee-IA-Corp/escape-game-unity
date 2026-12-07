@@ -1,0 +1,8 @@
+{
+  "voiceId": "cgSgspJ2msm6clMCkdW9",
+  "voiceName": "Jessica (voix prête à l'emploi ElevenLabs)",
+  "modelId": "eleven_v4",
+  "voiceSettings": { "stability": 0.55, "similarityBoost": 0.75 },
+  "audioEffects": { "environmentId": "hall", "sendLevel": 0.3, "distance": 0.15 },
+  "note": "Forfait gratuit : création de voix par l'API indisponible, d'où une voix prête à l'emploi. Avec un forfait payant, remplacer voiceId par une voix conçue pour Sora puis relancer speak-lines.mjs."
+}

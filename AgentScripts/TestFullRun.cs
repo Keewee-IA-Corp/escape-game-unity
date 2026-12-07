@@ -234,7 +234,7 @@ try
     bool end = await WaitFor(() => SceneManager.GetActiveScene().name == "Ending", 45f);
     await Pause(2f);
     var texts = Object.FindObjectsByType<TextMeshProUGUI>().Select(t => t.text ?? "").ToList();
-    log.Add($"écran de fin={end}, « {texts.FirstOrDefault(t => t.Contains(":"))} », Rejouer visible={texts.Contains(Loc.T("end.replay"))}, sauvegarde effacée={!SaveSystem.HasSave}");
+    log.Add($"écran de fin={end}, « {texts.FirstOrDefault(t => t.StartsWith(Loc.T("end.hints").Split((char)123)[0]))} », Rejouer visible={texts.Contains(Loc.T("end.replay"))}, sauvegarde effacée={!SaveSystem.HasSave}");
     log.Add($"durée de la sonde : {Time.realtimeSinceStartup - tStart:F0} s");
 }
 catch (System.Exception ex) { log.Add("✗ EXCEPTION : " + ex.Message + " " + ex.StackTrace?.Split('\n').FirstOrDefault()); }

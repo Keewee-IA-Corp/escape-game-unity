@@ -9,7 +9,7 @@ namespace KiriNoShima.Narrative
     /// <summary>
     /// Début de partie.
     /// - Nouvelle partie / Défi : écran noir, le joueur ouvre les yeux allongé sur le ponton (deux clignements),
-    ///   se redresse, puis Sora parle. Le réveil se passe d'un appui sur E / clic / bouton d'action.
+    ///   se redresse, puis Sora parle : son esprit apparaît devant lui (voix et sous-titres) puis se dissout. Le réveil se passe d'un appui sur E / clic / bouton d'action.
     /// - Continuer : simple fondu depuis le noir au dernier point sûr.
     /// Rien ne se passe quand le menu principal est affiché.
     /// </summary>
@@ -57,7 +57,7 @@ namespace KiriNoShima.Narrative
             yield return Fade(0.35f, 1.4f);
             yield return Fade(0.9f, 0.35f);
             yield return Fade(0f, 1.6f);
-            if (DialogueManager.Instance != null) DialogueManager.Instance.Play("intro");
+            PlayIntro();
 
             // Le joueur se redresse
             for (float t = 0; t < 1f && !skip; t += Time.deltaTime / 3.2f)
@@ -66,6 +66,13 @@ namespace KiriNoShima.Narrative
                 yield return null;
             }
             Finish(yaw);
+        }
+
+        // Sora parle : son esprit apparaît devant le joueur le temps des répliques (phase 36)
+        private static void PlayIntro()
+        {
+            if (SoraSpirit.Instance != null) SoraSpirit.Instance.Accompany("intro");
+            else if (DialogueManager.Instance != null) DialogueManager.Instance.Play("intro");
         }
 
         private IEnumerator Fade(float alpha, float duration)
@@ -77,7 +84,7 @@ namespace KiriNoShima.Narrative
         private void Finish(float yaw)
         {
             EventBus.Publish(new ScreenFadeEvent(Color.black, 0f, 0.3f));
-            if (skip && DialogueManager.Instance != null && !DialogueManager.Instance.IsPlaying) DialogueManager.Instance.Play("intro");
+            if (skip && DialogueManager.Instance != null && !DialogueManager.Instance.IsPlaying) PlayIntro();
             Pose(0f, yaw);
             player.Unblock();
             Running = false;

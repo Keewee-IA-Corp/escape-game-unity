@@ -1,5 +1,6 @@
 using System.Collections;
 using System.Collections.Generic;
+using KiriNoShima.Audio;
 using KiriNoShima.Core;
 using KiriNoShima.UI;
 using TMPro;
@@ -10,8 +11,9 @@ namespace KiriNoShima.Narrative
     /// <summary>
     /// Sous-titres de Sora. Joue les séquences de <see cref="DialogueData"/> en file d'attente, et déclenche
     /// lui-même les répliques liées aux événements du jeu (rune éveillée, porte ouverte, retour du brouillard…).
-    /// La voix de Sora n'est pas doublée : les sous-titres sont la seule trace de ses paroles ;
-    /// l'option « Taille des sous-titres » les agrandit.
+    /// Voix de Sora (phase 36) : si un clip existe dans Resources/Voice/&lt;fr|en&gt;/&lt;clé&gt; (généré par ElevenLabs,
+    /// AgentScripts/elevenlabs/speak-lines.mjs), il est joué avec la réplique, qui reste affichée au moins le temps du clip.
+    /// Sans clip, la réplique reste muette. L'option « Taille des sous-titres » agrandit le texte.
     /// </summary>
     public class DialogueManager : MonoBehaviour
     {
@@ -24,13 +26,31 @@ namespace KiriNoShima.Narrative
         private Coroutine runner;
         private CanvasGroup group;
         private TextMeshProUGUI speakerText, lineText;
+        private AudioSource voice;
 
         public bool IsPlaying => runner != null;
+        /// <summary>Vrai pendant qu'une réplique doublée est prononcée (l'esprit de Sora s'illumine).</summary>
+        public bool Speaking => voice != null && voice.isPlaying;
+
+        /// <summary>Clip de voix d'une réplique dans la langue courante, ou null.</summary>
+        public static AudioClip VoiceFor(string textKey)
+        {
+            if (string.IsNullOrEmpty(textKey) || !textKey.StartsWith("dlg.")) return null;
+            var lang = Loc.Current == Loc.Language.English ? "en" : "fr";
+            return Resources.Load<AudioClip>($"Voice/{lang}/{textKey}");
+        }
 
         private void Awake()
         {
             Instance = this;
             Build();
+            voice = gameObject.AddComponent<AudioSource>();
+            voice.playOnAwake = false; voice.spatialBlend = 0f; voice.loop = false; voice.priority = 10;
+        }
+
+        private void Start()
+        {
+            if (AudioManager.Instance != null) AudioManager.Instance.Register(voice, SoundCategory.Sfx, 1f);
         }
 
         private void OnDestroy() { if (Instance == this) Instance = null; }
@@ -93,6 +113,7 @@ namespace KiriNoShima.Narrative
         {
             queue.Clear();
             if (runner != null) { StopCoroutine(runner); runner = null; }
+            if (voice != null) voice.Stop();
             group.alpha = 0f;
         }
 
@@ -106,9 +127,13 @@ namespace KiriNoShima.Narrative
                 lineText.fontSize = GameSettings.LargeSubtitles ? 42f : 32f;
                 speakerText.text = Loc.T(speaker);
                 lineText.text = Loc.T(line.textKey);
+                var clip = VoiceFor(line.textKey);
+                float duration = line.duration;
+                if (clip != null) { voice.clip = clip; voice.Play(); duration = Mathf.Max(duration, clip.length + 0.6f); }
                 for (float t = 0; t < 1f; t += Time.unscaledDeltaTime / 0.35f) { group.alpha = t; yield return null; }
                 group.alpha = 1f;
-                for (float t = 0; t < line.duration && !skip; t += Time.deltaTime) yield return null;
+                for (float t = 0.35f; t < duration && !skip; t += Time.deltaTime) yield return null;
+                if (skip && voice.isPlaying) voice.Stop();
                 for (float t = 1; t > 0f; t -= Time.unscaledDeltaTime / 0.35f) { group.alpha = t; yield return null; }
                 group.alpha = 0f;
             }
