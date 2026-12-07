@@ -14,7 +14,7 @@ public static class BuildSora
 {
     const string Pack = "Assets/Haons SD series Pack";
     const string Prefab = Pack + "/Prefab/CharacterSet/prf_Set Costume02 Misaki.prefab";
-    const string IdleFbx = Pack + "/Animation/Common/StandA_idleA.FBX";
+    const string IdleFbx = Pack + "/Animation/Common/StandA.FBX";   // pose fixe (phase 37 : plus de main en visière)
     const string Dir = "Assets/_Project/Art/Sora";
     const float Height = 0.3f;   // taille d'un oiseau
 
@@ -86,6 +86,7 @@ public static class BuildSora
         so.FindProperty("burst").objectReferenceValue = burst;
         so.FindProperty("glow").objectReferenceValue = lg;
         so.FindProperty("height").floatValue = Height;
+        so.FindProperty("face").objectReferenceValue = body.GetComponentsInChildren<SkinnedMeshRenderer>(true).FirstOrDefault(r => r.name == "Face_BlendShapes");
         so.ApplyModifiedPropertiesWithoutUndo();
         body.SetActive(false); lg.enabled = false;
 
@@ -125,7 +126,7 @@ public static class BuildSora
         AssetDatabase.DeleteAsset(path);
         var ac = AnimatorController.CreateAnimatorControllerAtPath(path);
         var clip = AssetDatabase.LoadAllAssetsAtPath(IdleFbx).OfType<AnimationClip>().First(c => !c.name.StartsWith("__preview"));
-        var st = ac.layers[0].stateMachine.AddState("Idle"); st.motion = clip;
+        var st = ac.layers[0].stateMachine.AddState("Stand"); st.motion = clip;
         ac.layers[0].stateMachine.defaultState = st;
         return ac;
     }

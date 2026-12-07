@@ -503,3 +503,15 @@ Restructuration de l'est de l'île (demande : l'ancien étang du Vent et le coin
 - **Coffre** : en build, `AnimationClip.SampleAnimation` refuse un clip non « legacy » sans composant Animator (« Non-Legacy animations cannot be sampled outside the Editor without an Animator »). Le coffre restait donc fermé, quelle que soit la grille.
   - Correction : Animator sans contrôleur, avec l'avatar du FBX, sur le modèle du coffre (`BuildHouse`, et `AgentScripts/FixChestAnimator.cs` pour la scène existante).
   - Vérifié : `TestEnding` passe dans l'éditeur, et la console du build de développement ne montre plus l'erreur au démarrage.
+
+## Phase 37 — Sora : pose fixe, bouche et gestes quand elle parle
+- L'animation d'attente `StandA_idleA` (main en visière, regard au loin) est remplacée par la pose fixe `StandA@loop` (`BuildSora.IdleFbx`).
+- Le visage n'a pas de formes de bouche dédiées à la parole : seulement 6 expressions (`Expression.Fhide`, `Fsml`, `Fang`, `Fsad`, `Fsup`, `Fdam`). Dans l'animation d'origine, la bouche s'ouvre avec `Fsup` (100) et l'os `Jaw` ne bouge pas.
+- `SoraSpirit.Animate()`, dans `LateUpdate`, après l'Animator :
+  - pendant que la voix joue, `talk` monte de 0 à 1 ;
+  - bouche : `Fsup` jusqu'à `mouthMax` (75), en syllabes (bruit de Perlin plus une sinusoïde rapide). `AudioSource.GetOutputData` n'existe pas en WebGL, donc ce n'est pas calé sur l'amplitude réelle de la voix ;
+  - clignements avec `Fhide` toutes les 2,2 à 5 s ;
+  - bras : gestes doux et décalés (`armSwing` 12°), avant-bras un peu pliés, petits hochements de tête et balancement du buste.
+  - `ForceTalk` force la parole pour les tests.
+- Sonde `TestSoraTalk` : captures `Screenshots/sora_talk_*.png`, au repos, puis en parlant (corps et visage). Ouverture de la bouche relevée : de 0 à 68 sur 75, en moyenne 33.
+- Piège : en mode édition, `AnimationMode.SampleAnimationClip` fige les os et les formes de visage. Les réglages faits à la main n'apparaissent alors pas sur les captures : vérifier en Play mode.

@@ -24,13 +24,21 @@ namespace KiriNoShima.Narrative
         [SerializeField] private float distance = 0.95f, side = 0.22f, lift = 0.02f;
         [SerializeField] private float appearTime = 1.6f, vanishTime = 1.8f;
         [SerializeField] private float glowIntensity = 0.9f;
+        [Header("Parole (phase 37)")]
+        [Tooltip("Visage portant les formes Expression.Fsup (bouche ouverte) et Expression.Fhide (yeux fermés).")]
+        [SerializeField] private SkinnedMeshRenderer face;
+        [SerializeField] private float mouthMax = 75f;
+        [Tooltip("Amplitude des gestes des bras pendant qu'elle parle (degrés).")]
+        [SerializeField] private float armSwing = 12f;
 
         private static readonly int FadeId = Shader.PropertyToID("_SoraFade");
         private static readonly int PulseId = Shader.PropertyToID("_SoraPulse");
         private static readonly int RootId = Shader.PropertyToID("_SoraRoot");
         private static readonly int ScaleId = Shader.PropertyToID("_SoraScale");
 
-        private float fade, pulse, vanishLift;
+        private float fade, pulse, vanishLift, talk, nextBlink = 2f, blinkT = -1f;
+        private int mouthShape = -1, blinkShape = -1;
+        private Transform lUpper, rUpper, lLower, rLower, head, chest;
         private Vector3 velocity;
         private Coroutine routine;
 
@@ -41,6 +49,18 @@ namespace KiriNoShima.Narrative
         private void Awake()
         {
             Instance = this;
+            var anim = body != null ? body.GetComponentInChildren<Animator>(true) : null;
+            if (anim != null && anim.isHuman)
+            {
+                lUpper = anim.GetBoneTransform(HumanBodyBones.LeftUpperArm); rUpper = anim.GetBoneTransform(HumanBodyBones.RightUpperArm);
+                lLower = anim.GetBoneTransform(HumanBodyBones.LeftLowerArm); rLower = anim.GetBoneTransform(HumanBodyBones.RightLowerArm);
+                head = anim.GetBoneTransform(HumanBodyBones.Head); chest = anim.GetBoneTransform(HumanBodyBones.Chest);
+            }
+            if (face != null && face.sharedMesh != null)
+            {
+                mouthShape = face.sharedMesh.GetBlendShapeIndex("Expression.Fsup");
+                blinkShape = face.sharedMesh.GetBlendShapeIndex("Expression.Fhide");
+            }
             Hide();
         }
 
@@ -110,7 +130,44 @@ namespace KiriNoShima.Narrative
             float target = dm != null && dm.Speaking ? 0.55f + 0.45f * Mathf.Sin(Time.time * 7f) : 0f;
             pulse = Mathf.MoveTowards(pulse, Mathf.Max(0f, target), Time.deltaTime * 3f);
             if (glow != null) glow.intensity = glowIntensity * fade * (1f + pulse * 0.6f);
+            talk = Mathf.MoveTowards(talk, dm != null && dm.Speaking ? 1f : 0f, Time.deltaTime * 3f);
+            Animate();
             ApplyGlobals();
+        }
+
+        /// <summary>Test et réglage : force la parole sans voix.</summary>
+        public bool ForceTalk { get; set; }
+
+        // Après l'Animator (pose fixe StandA) : bouche, clignements, gestes des bras et de la tête
+        private void Animate()
+        {
+            float t = Time.time;
+            float g = Mathf.Max(talk, ForceTalk ? 1f : 0f);
+            if (face != null)
+            {
+                // Syllabes : bruit rapide, bouche jamais grande ouverte longtemps
+                float syl = Mathf.Clamp01(Mathf.PerlinNoise(t * 7.5f, 0.37f) * 1.7f - 0.45f) * (0.65f + 0.35f * Mathf.Abs(Mathf.Sin(t * 11f)));
+                if (mouthShape >= 0) face.SetBlendShapeWeight(mouthShape, mouthMax * g * syl);
+                if (blinkShape >= 0)
+                {
+                    if (blinkT < 0f && t > nextBlink) { blinkT = 0f; nextBlink = t + Random.Range(2.2f, 5f); }
+                    float w = 0f;
+                    if (blinkT >= 0f) { blinkT += Time.deltaTime / 0.16f; w = 1f - Mathf.Abs(blinkT * 2f - 1f); if (blinkT >= 1f) blinkT = -1f; }
+                    face.SetBlendShapeWeight(blinkShape, 100f * Mathf.Clamp01(w));
+                }
+            }
+            if (g <= 0.001f || lUpper == null) return;
+            var fwd = transform.forward; var right = transform.right; var up = transform.up;
+            // Bras : légers gestes d'explication, l'un après l'autre ; avant-bras qui se plient un peu
+            float a1 = g * armSwing * (0.55f + 0.45f * Mathf.Sin(t * 1.6f));
+            float a2 = g * armSwing * (0.55f + 0.45f * Mathf.Sin(t * 1.25f + 2.1f));
+            lUpper.rotation = Quaternion.AngleAxis(-a1 * 0.6f, fwd) * Quaternion.AngleAxis(-a1, right) * lUpper.rotation;
+            rUpper.rotation = Quaternion.AngleAxis(a2 * 0.6f, fwd) * Quaternion.AngleAxis(-a2, right) * rUpper.rotation;
+            if (lLower != null) lLower.rotation = Quaternion.AngleAxis(-a1 * 1.3f, right) * lLower.rotation;
+            if (rLower != null) rLower.rotation = Quaternion.AngleAxis(-a2 * 1.3f, right) * rLower.rotation;
+            // Tête : petits hochements et inclinaisons
+            if (head != null) head.rotation = Quaternion.AngleAxis(g * 4f * Mathf.Sin(t * 2.3f), right) * Quaternion.AngleAxis(g * 5f * Mathf.Sin(t * 0.9f), fwd) * head.rotation;
+            if (chest != null) chest.rotation = Quaternion.AngleAxis(g * 3f * Mathf.Sin(t * 0.8f + 1f), up) * chest.rotation;
         }
 
         private void ApplyGlobals()
