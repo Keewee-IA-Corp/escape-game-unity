@@ -3,6 +3,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using KiriNoShima.Core;
 using KiriNoShima.Interaction;
 using KiriNoShima.Puzzles;
@@ -324,25 +325,138 @@ public static class BuildHouse
         var arrival = GameObject.Find("Markers/Boat_Arrival").transform;
         sys.transform.position = arrival.position;
         var boat = new GameObject("Boat").transform; boat.SetParent(sys.transform, false);
-        var hullM = Emissive("M_BoatWood", new Color(0.42f, 0.28f, 0.18f), new Color(0.06f, 0.04f, 0.015f), 0.3f);
-        var hull = new GameObject("Hull"); hull.transform.SetParent(boat, false);
-        hull.AddComponent<MeshFilter>().sharedMesh = HullMesh(); hull.AddComponent<MeshRenderer>().sharedMaterial = hullM;
-        LocalBox("Seat_Stern", boat, new Vector3(0, 0.22f, -1.0f), new Vector3(0.9f, 0.05f, 0.35f), wood);
-        LocalBox("Seat_Mid", boat, new Vector3(0, 0.22f, 0.4f), new Vector3(1.0f, 0.05f, 0.3f), wood);
-        LocalBox("Pole", boat, new Vector3(0, 0.9f, 1.55f), new Vector3(0.05f, 1.5f, 0.05f), wood);
-        LocalBox("Arm", boat, new Vector3(0, 1.62f, 1.75f), new Vector3(0.04f, 0.04f, 0.45f), wood);
+        // Voilier du pack « Stylized Sailing Boat Set » (CrowAssets) ; la proue du modèle est vers −z : on le tourne
+        // pour qu'elle soit vers +z (sens de marche de la barque). Matériaux : copies URP/Lit (ImportSailboat).
+        const float SBScale = 1.2f;
+        var sbPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(SailboatPrefab);
+        if (sbPrefab != null)
+        {
+            var remap = SailboatMaterials();
+            var model = (GameObject)PrefabUtility.InstantiatePrefab(sbPrefab, boat);
+            PrefabUtility.UnpackPrefabInstance(model, PrefabUnpackMode.Completely, InteractionMode.AutomatedAction);
+            model.name = "Sailboat";
+            model.transform.localPosition = new Vector3(0f, -0.3f, 0f);
+            model.transform.localRotation = Quaternion.Euler(0f, 180f, 0f);
+            model.transform.localScale = Vector3.one * SBScale;
+            foreach (var c in model.GetComponentsInChildren<Collider>(true)) Object.DestroyImmediate(c);
+            foreach (var r in model.GetComponentsInChildren<MeshRenderer>(true))
+            {
+                var mats = r.sharedMaterials;
+                for (int i = 0; i < mats.Length; i++) if (mats[i] != null && remap.TryGetValue(mats[i].name, out var m)) mats[i] = m;
+                r.sharedMaterials = mats;
+                r.shadowCastingMode = ShadowCastingMode.On;
+            }
+        }
+        else
+        {
+            var hullM = Emissive("M_BoatWood", new Color(0.42f, 0.28f, 0.18f), new Color(0.06f, 0.04f, 0.015f), 0.3f);
+            var hull = new GameObject("Hull"); hull.transform.SetParent(boat, false);
+            hull.AddComponent<MeshFilter>().sharedMesh = HullMesh(); hull.AddComponent<MeshRenderer>().sharedMaterial = hullM;
+        }
         var lanternM = Emissive("M_BoatLantern", new Color(1f, 0.9f, 0.75f), new Color(1.1f, 0.75f, 0.32f), 0.1f);   // lueur douce : ne pas éblouir au bout de la passerelle
         var lan = GameObject.CreatePrimitive(PrimitiveType.Sphere); Object.DestroyImmediate(lan.GetComponent<Collider>());
         lan.name = "Lantern"; lan.transform.SetParent(boat, false); lan.transform.localPosition = new Vector3(0, 1.4f, 1.95f); lan.transform.localScale = new Vector3(0.18f, 0.24f, 0.18f);
+        if (sbPrefab != null) { lan.transform.localPosition = new Vector3(0.12f, 0.95f, 2.45f); lan.transform.localScale = new Vector3(0.13f, 0.17f, 0.13f); }
         lan.GetComponent<MeshRenderer>().sharedMaterial = lanternM;
-        var light = new GameObject("LanternLight").AddComponent<Light>(); light.transform.SetParent(boat, false); light.transform.localPosition = new Vector3(0, 1.4f, 1.95f);
+        var light = new GameObject("LanternLight").AddComponent<Light>(); light.transform.SetParent(boat, false); light.transform.localPosition = lan.transform.localPosition;
         light.type = LightType.Point; light.color = new Color(1f, 0.78f, 0.45f); light.range = 7f; light.intensity = 1.6f; light.shadows = LightShadows.None;
-        var col = boat.gameObject.AddComponent<BoxCollider>(); col.center = new Vector3(0, 0.3f, 0); col.size = new Vector3(1.6f, 0.9f, 4.4f);
+        var col = boat.gameObject.AddComponent<BoxCollider>(); col.center = new Vector3(0, 0.3f, 0); col.size = new Vector3(1.8f, 0.9f, 4.9f);
 
         var cin = sys.AddComponent<EndingCinematic>();
         sys.AddComponent<AudioSource>();
+        // Adieux de l'île : comètes des lanternes runiques et explosions de lumière au-dessus de la maison
+        var fw = sys.AddComponent<RuneFireworks>();
+        var houseB = new Bounds(); bool hb = false;
+        foreach (var r in GameObject.Find("Island_Blockout/House").GetComponentsInChildren<Renderer>()) { if (!hb) { houseB = r.bounds; hb = true; } else houseB.Encapsulate(r.bounds); }
+        float houseTop = houseB.max.y;
+        var bp = new GameObject("Fireworks_BurstPoint").transform; bp.SetParent(sys.transform, false);
+        bp.position = new Vector3(houseB.center.x, houseTop + 9f, houseB.center.z);
+        Set(fw, "burstPoint", bp);
+        Set(fw, "sparks", BurstSparks(sys.transform)); Set(fw, "halo", BurstHalo(sys.transform));
+        var fl = new GameObject("Fireworks_Flash").AddComponent<Light>(); fl.transform.SetParent(sys.transform, false);
+        fl.type = LightType.Point; fl.range = 28f; fl.intensity = 0f; fl.shadows = LightShadows.None; fl.enabled = false;
+        Set(fw, "flash", fl);
         var bs = sys.AddComponent<BoatSummoner>();
         Set(bs, "boat", boat); Set(bs, "arrival", arrival); Set(bs, "lanternLight", light); Set(bs, "cinematic", cin);
+    }
+
+    /// <summary>Gerbe d'étincelles de l'explosion (émise par code, couleurs par élément) : sphère, gravité légère, traînées.</summary>
+    static ParticleSystem BurstSparks(Transform parent)
+    {
+        var go = new GameObject("Fireworks_Sparks"); go.transform.SetParent(parent, false);
+        var ps = go.AddComponent<ParticleSystem>();
+        ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+        var main = ps.main; main.playOnAwake = false; main.loop = false; main.duration = 1f;
+        main.startLifetime = new ParticleSystem.MinMaxCurve(0.9f, 1.6f);
+        main.startSpeed = new ParticleSystem.MinMaxCurve(5f, 10f);
+        main.startSize = new ParticleSystem.MinMaxCurve(0.18f, 0.34f);
+        main.gravityModifier = 0.35f; main.simulationSpace = ParticleSystemSimulationSpace.World; main.maxParticles = 1200;
+        main.scalingMode = ParticleSystemScalingMode.Hierarchy;
+        var em = ps.emission; em.enabled = false;
+        var sh = ps.shape; sh.enabled = true; sh.shapeType = ParticleSystemShapeType.Sphere; sh.radius = 0.3f;
+        var lv = ps.limitVelocityOverLifetime; lv.enabled = true; lv.dampen = 0.08f; lv.limit = 3f;
+        var col = ps.colorOverLifetime; col.enabled = true;
+        var g = new Gradient(); g.SetKeys(new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(Color.white, 1f) },
+            new[] { new GradientAlphaKey(1f, 0f), new GradientAlphaKey(0.9f, 0.5f), new GradientAlphaKey(0f, 1f) });
+        col.color = g;
+        var sz = ps.sizeOverLifetime; sz.enabled = true; sz.size = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.Linear(0, 1, 1, 0.2f));
+        var r = go.GetComponent<ParticleSystemRenderer>();
+        r.sharedMaterial = AssetDatabase.LoadAssetAtPath<Material>(Gen + "/M_Sparks.mat");
+        r.renderMode = ParticleSystemRenderMode.Stretch; r.velocityScale = 0.06f; r.lengthScale = 1.2f;
+        r.shadowCastingMode = ShadowCastingMode.Off; r.receiveShadows = false;
+        return ps;
+    }
+
+    /// <summary>Halo de l'explosion : une grande lueur douce qui gonfle et s'efface.</summary>
+    static ParticleSystem BurstHalo(Transform parent)
+    {
+        var go = new GameObject("Fireworks_Halo"); go.transform.SetParent(parent, false);
+        var ps = go.AddComponent<ParticleSystem>();
+        ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+        var main = ps.main; main.playOnAwake = false; main.loop = false; main.duration = 1f;
+        main.startLifetime = 0.8f; main.startSpeed = 0f; main.startSize = 7f;
+        main.startColor = new Color(1f, 0.95f, 0.85f, 0.9f);
+        main.simulationSpace = ParticleSystemSimulationSpace.World; main.scalingMode = ParticleSystemScalingMode.Hierarchy;
+        var em = ps.emission; em.enabled = false;
+        var sh = ps.shape; sh.enabled = false;
+        var col = ps.colorOverLifetime; col.enabled = true;
+        var g = new Gradient(); g.SetKeys(new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(new Color(1f, 0.8f, 0.6f), 1f) },
+            new[] { new GradientAlphaKey(0.9f, 0f), new GradientAlphaKey(0f, 1f) });
+        col.color = g;
+        var sz = ps.sizeOverLifetime; sz.enabled = true; sz.size = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.EaseInOut(0, 0.4f, 1, 1.3f));
+        var r = go.GetComponent<ParticleSystemRenderer>();
+        r.sharedMaterial = AssetDatabase.LoadAssetAtPath<Material>(Gen + "/M_CometFlame.mat");
+        r.shadowCastingMode = ShadowCastingMode.Off; r.receiveShadows = false;
+        return ps;
+    }
+
+    const string SailboatPrefab = "Assets/CrowAssets/Assets/Stylized Sailing Boat Set/URP/Prefabs/SailBoat.prefab";
+    const string SailboatMatDir = "Assets/_Project/Art/Generated/Sailboat";
+    /// <summary>Copies URP/Lit des matériaux du voilier, par nom de matériau d'origine.</summary>
+    static Dictionary<string, Material> SailboatMaterials()
+    {
+        if (!AssetDatabase.IsValidFolder(SailboatMatDir)) AssetDatabase.CreateFolder("Assets/_Project/Art/Generated", "Sailboat");
+        var map = new Dictionary<string, Material>();
+        var go = AssetDatabase.LoadAssetAtPath<GameObject>(SailboatPrefab);
+        if (go == null) return map;
+        var lit = Shader.Find("Universal Render Pipeline/Lit");
+        foreach (var src in go.GetComponentsInChildren<Renderer>(true).SelectMany(r => r.sharedMaterials).Where(m => m != null).Distinct().ToList())
+        {
+            string path = $"{SailboatMatDir}/M_SB_{src.name.Replace(' ', '_')}.mat";
+            var m = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (m == null) { m = new Material(lit); AssetDatabase.CreateAsset(m, path); }
+            m.shader = lit;
+            var tex = src.HasProperty("_MainTex") ? src.GetTexture("_MainTex") : null;
+            m.SetTexture("_BaseMap", tex); m.SetColor("_BaseColor", Color.white);
+            var n = src.HasProperty("_BumpMap") ? src.GetTexture("_BumpMap") : null;
+            m.SetTexture("_BumpMap", n); if (n != null) m.EnableKeyword("_NORMALMAP"); else m.DisableKeyword("_NORMALMAP");
+            m.SetFloat("_Smoothness", src.name == "Sail" ? 0.05f : 0.22f); m.SetFloat("_Metallic", 0f);
+            if (src.name == "Sail") { m.SetFloat("_Cull", 0f); m.doubleSidedGI = true; }   // voile vue des deux côtés
+            m.enableInstancing = true;
+            EditorUtility.SetDirty(m);
+            map[src.name] = m;
+        }
+        return map;
     }
 
     static Mesh HullMesh()

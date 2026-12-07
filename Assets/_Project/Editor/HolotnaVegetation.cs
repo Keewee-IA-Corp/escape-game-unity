@@ -28,9 +28,48 @@ namespace KiriNoShima.EditorTools
             if (m == null) { m = new Material(src); AssetDatabase.CreateAsset(m, path); }
             else m.CopyPropertiesFromMaterial(src);
             m.enableInstancing = true;
+            // Rochers : couleur avec le relief « cuit » (sinon, à l'ombre, la carte de normales ne se voit plus et la pierre paraît lisse)
+            if (source.StartsWith("Rock01") && m.HasProperty("_Albedo")) { var relief = RockReliefAlbedo(); if (relief != null) m.SetTexture("_Albedo", relief); }
             tune?.Invoke(m);
             EditorUtility.SetDirty(m);
             return m;
+        }
+
+        /// <summary>
+        /// Copie de Rock01_ALB où le relief de Rock01_NRM est ajouté à la couleur (lumière douce venant d'en haut à gauche,
+        /// creux assombris). Générée une fois dans Assets/_Project/Art/Generated ; le fichier du pack n'est pas modifié.
+        /// </summary>
+        public static Texture2D RockReliefAlbedo()
+        {
+            const string dst = "Assets/_Project/Art/Generated/T_Rock01_Relief.png";
+            var t = AssetDatabase.LoadAssetAtPath<Texture2D>(dst);
+            if (t != null) return t;
+            string alb = $"{Root}/Textures/Rock01_ALB.png", nrm = $"{Root}/Textures/Rock01_NRM.png";
+            if (!System.IO.File.Exists(alb) || !System.IO.File.Exists(nrm)) return null;
+            var a = new Texture2D(2, 2, TextureFormat.RGBA32, false); a.LoadImage(System.IO.File.ReadAllBytes(alb));
+            var n = new Texture2D(2, 2, TextureFormat.RGBA32, false); n.LoadImage(System.IO.File.ReadAllBytes(nrm));
+            int w = a.width, h = a.height;
+            var ap = a.GetPixels(); var np = n.width == w && n.height == h ? n.GetPixels() : null;
+            var light = new Vector3(-0.45f, 0.55f, 0.7f).normalized;
+            var outp = new Color[ap.Length];
+            for (int i = 0; i < ap.Length; i++)
+            {
+                float k = 1f;
+                if (np != null)
+                {
+                    var nn = new Vector3(np[i].r * 2f - 1f, np[i].g * 2f - 1f, np[i].b * 2f - 1f).normalized;
+                    float l = Mathf.Clamp01(Vector3.Dot(nn, light));
+                    float cav = Mathf.Clamp01(nn.z);
+                    k = Mathf.Lerp(0.6f, 1.12f, l) * Mathf.Lerp(0.75f, 1f, cav * cav);
+                }
+                var c = ap[i] * k; c.a = ap[i].a; outp[i] = c;
+            }
+            var o = new Texture2D(w, h, TextureFormat.RGBA32, true); o.SetPixels(outp); o.Apply();
+            System.IO.File.WriteAllBytes(dst, o.EncodeToPNG());
+            Object.DestroyImmediate(a); Object.DestroyImmediate(n); Object.DestroyImmediate(o);
+            AssetDatabase.ImportAsset(dst, ImportAssetOptions.ForceSynchronousImport);
+            if (AssetImporter.GetAtPath(dst) is TextureImporter ti) { ti.maxTextureSize = 1024; ti.SaveAndReimport(); }
+            return AssetDatabase.LoadAssetAtPath<Texture2D>(dst);
         }
 
         /// <summary>Instancie un prefab, retire ses collisions et remplace ses matériaux (par nom de matériau source).</summary>

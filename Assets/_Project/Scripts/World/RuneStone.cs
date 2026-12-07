@@ -225,6 +225,61 @@ namespace KiriNoShima.World
             routine = null;
         }
 
+        /// <summary>
+        /// Feu d'artifice de la fin : la comète de la lanterne part de la flamme et file en arc jusqu'à <paramref name="target"/>
+        /// en <paramref name="seconds"/> secondes (couleur de la rune), puis s'éteint. Rejouable toutes les deux secondes.
+        /// </summary>
+        public void Firework(Vector3 target, float seconds)
+        {
+            if (comet == null || !isActiveAndEnabled) return;
+            if (routine != null) { StopCoroutine(routine); routine = null; }
+            routine = StartCoroutine(FireworkRoutine(target, seconds));
+        }
+
+        private IEnumerator FireworkRoutine(Vector3 b, float seconds)
+        {
+            Vector3 a = cometOrigin != null ? cometOrigin.position
+                      : kanji != null ? kanji.transform.position : transform.position + Vector3.up * 1.4f;
+            var c = ElementInfo.Color(element);
+            var sc = Saturated(c);
+            var side = Vector3.Cross(Vector3.up, (b - a).normalized);
+            float arc = Mathf.Min(7f, Vector3.Distance(a, b) * 0.3f);
+            comet.position = a;
+            comet.gameObject.SetActive(true);
+            CometFlying = true;
+            if (cometTrail != null)
+            {
+                cometTrail.Clear();
+                cometTrail.startColor = new Color(Mathf.Lerp(sc.r, 1f, 0.35f), Mathf.Lerp(sc.g, 1f, 0.35f), Mathf.Lerp(sc.b, 1f, 0.35f), 1f);
+                cometTrail.endColor = new Color(sc.r, sc.g, sc.b, 0f);
+                cometTrail.emitting = true;
+            }
+            if (cometFlames != null)
+            {
+                var m = cometFlames.main;
+                m.startColor = new ParticleSystem.MinMaxGradient(sc * 1.5f, Color.Lerp(c, Color.white, 0.3f) * 1.2f);
+                cometFlames.Clear(); cometFlames.Play();
+            }
+            if (cometCore != null) { var m = cometCore.main; m.startColor = Color.Lerp(c, Color.white, 0.5f); cometCore.Clear(); cometCore.Play(); }
+            if (cometLight != null) { cometLight.color = c; cometLight.enabled = true; }
+            for (float t = 0; t < 1f; t += Time.deltaTime / seconds)
+            {
+                // part vite vers le haut, ralentit en se rejoignant au-dessus de la maison
+                float f = 1f - (1f - t) * (1f - t);
+                float lift = Mathf.Sin(f * Mathf.PI);
+                comet.position = Vector3.Lerp(a, b, f) + Vector3.up * lift * arc + side * Mathf.Sin(f * Mathf.PI) * arc * 0.25f;
+                if (cometLight != null) cometLight.intensity = 2f + 0.6f * Mathf.Sin(Time.time * 31f);
+                yield return null;
+            }
+            comet.position = b;
+            CometFlying = false;
+            if (cometTrail != null) cometTrail.emitting = false;
+            if (cometFlames != null) cometFlames.Stop(true, ParticleSystemStopBehavior.StopEmitting);
+            if (cometCore != null) cometCore.Stop(true, ParticleSystemStopBehavior.StopEmitting);
+            if (cometLight != null) cometLight.enabled = false;
+            routine = null;
+        }
+
         private static Color Saturated(Color c)
         {
             Color.RGBToHSV(c, out float h, out _, out _);

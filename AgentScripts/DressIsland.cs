@@ -206,6 +206,64 @@ public static class DressIsland
     /// <summary>
     /// Sable très clair de la plage : texture générée par code (tuilable : grain fin + ondulations douces), 512 px.
     /// </summary>
+    /// <summary>Copie du matériau du pont cassé pour les pavés (même texture, un peu plus clair).</summary>
+    static Material PaverMaterial()
+    {
+        string path = GenDir + "/M_PathPaver.mat";
+        var src = AssetDatabase.LoadAssetAtPath<Material>(GenDir + "/M_BridgeRockBroken.mat");
+        var m = AssetDatabase.LoadAssetAtPath<Material>(path);
+        if (m == null) { m = new Material(src); AssetDatabase.CreateAsset(m, path); } else m.CopyPropertiesFromMaterial(src);
+        m.SetColor("_BaseColor", new Color(1.08f, 1.08f, 1.06f));
+        EditorUtility.SetDirty(m);
+        return m;
+    }
+
+    /// <summary>
+    /// Pavé arrondi (1 × 1 × 1, pivot au bas) : contour en carré arrondi, chanfrein doux en haut, dessus un peu bombé,
+    /// léger bruit par variante. UV dans l'atlas du pont : dessus = zone grise du tablier, flancs = pierres verticales.
+    /// </summary>
+    static Mesh PaverMesh(int variant)
+    {
+        string key = "PathPaver_" + variant;
+        if (meshCache.TryGetValue(key, out var cached)) return cached;
+        var r = new Random(91 + variant);
+        const int N = 20;
+        Vector2 Ring(int k, float shrink)
+        {
+            float a = k * Mathf.PI * 2f / N, c = Mathf.Cos(a), s = Mathf.Sin(a);
+            // super-ellipse (n = 4) : carré aux coins arrondis
+            float x = Mathf.Sign(c) * Mathf.Pow(Mathf.Abs(c), 0.5f), z = Mathf.Sign(s) * Mathf.Pow(Mathf.Abs(s), 0.5f);
+            return new Vector2(x, z) * 0.5f * shrink;
+        }
+        float[] jit = new float[N]; for (int k = 0; k < N; k++) jit[k] = 1f + ((float)r.NextDouble() - 0.5f) * 0.1f;
+        var rings = new[] { (y: 0f, k: 0.96f), (y: 0.7f, k: 1f), (y: 0.92f, k: 0.9f), (y: 1f, k: 0.72f) };
+        var v = new List<Vector3>(); var uv = new List<Vector2>(); var t = new List<int>();
+        Vector2 TopUV(Vector2 p) => new Vector2(0.36f + (p.x + 0.5f) * 0.16f, 0.05f + (p.y + 0.5f) * 0.1f);
+        for (int ri = 0; ri < rings.Length - 1; ri++)
+            for (int k = 0; k < N; k++)
+            {
+                int k1 = (k + 1) % N;
+                var a0 = Ring(k, rings[ri].k * jit[k]); var a1 = Ring(k1, rings[ri].k * jit[k1]);
+                var b0 = Ring(k, rings[ri + 1].k * jit[k]); var b1 = Ring(k1, rings[ri + 1].k * jit[k1]);
+                int o = v.Count;
+                v.Add(new Vector3(a0.x, rings[ri].y, a0.y)); v.Add(new Vector3(a1.x, rings[ri].y, a1.y));
+                v.Add(new Vector3(b1.x, rings[ri + 1].y, b1.y)); v.Add(new Vector3(b0.x, rings[ri + 1].y, b0.y));
+                float u0 = 0.12f + k / (float)N * 0.07f, u1 = 0.12f + (k + 1) / (float)N * 0.07f;
+                float va = 0.5f + rings[ri].y * 0.12f, vb = 0.5f + rings[ri + 1].y * 0.12f;
+                uv.Add(new Vector2(u0, va)); uv.Add(new Vector2(u1, va)); uv.Add(new Vector2(u1, vb)); uv.Add(new Vector2(u0, vb));
+                t.AddRange(new[] { o, o + 2, o + 1, o, o + 3, o + 2 });
+            }
+        // Dessus bombé
+        int c0 = v.Count; v.Add(new Vector3(0, 1.06f, 0)); uv.Add(TopUV(Vector2.zero));
+        var top = rings[rings.Length - 1];
+        for (int k = 0; k < N; k++) { var q = Ring(k, top.k * jit[k]); v.Add(new Vector3(q.x, top.y, q.y)); uv.Add(TopUV(q)); }
+        for (int k = 0; k < N; k++) t.AddRange(new[] { c0, c0 + 1 + (k + 1) % N, c0 + 1 + k });
+        var m = new Mesh { name = key }; m.SetVertices(v); m.SetUVs(0, uv); m.SetTriangles(t, 0);
+        m.RecalculateNormals(); m.RecalculateTangents(); m.RecalculateBounds();
+        AssetDatabase.AddObjectToAsset(m, bankRoot); meshCache[key] = m;
+        return m;
+    }
+
     static TerrainLayer SandLayer()
     {
         string tPath = GenDir + "/T_LightSand.png";
@@ -503,15 +561,19 @@ public static class DressIsland
         // une rangée de 2 ou 3 pavés espacés (la terre se voit entre eux), à moitié enfoncés dans la rampe ; quelques
         // pavés épars sur le palier. Sans collision : on marche sur la rampe du terrain (pas de saccades).
         int steps = 0;
+        // Pavés arrondis taillés comme les pierres du pont cassé (même texture, zone grise du tablier de l'atlas)
+        const float BridgeS = 0.65f, BridgeDeck = 4.8f * BridgeS;   // le pont couvre le début du chemin
+        var paverMat = PaverMaterial();
+        var paverMeshes = new[] { PaverMesh(0), PaverMesh(1), PaverMesh(2) };
         GameObject Paver(Vector3 c, Vector3 dir, float w, float d, float topY)
         {
-            var go = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            Object.DestroyImmediate(go.GetComponent<Collider>());
-            go.name = "PathPaver"; go.transform.SetParent(stairs, false);
-            go.transform.position = new Vector3(c.x, topY - 0.11f, c.z);
-            go.transform.rotation = Quaternion.LookRotation(dir) * Quaternion.Euler(Rn(-2f, 2f), Rn(-9f, 9f), Rn(-2f, 2f));
-            go.transform.localScale = new Vector3(w, 0.22f, d);
-            go.GetComponent<MeshRenderer>().sharedMaterial = stairMat;
+            var go = new GameObject("PathPaver"); go.transform.SetParent(stairs, false);
+            go.AddComponent<MeshFilter>().sharedMesh = paverMeshes[rng.Next(paverMeshes.Length)];
+            go.AddComponent<MeshRenderer>().sharedMaterial = paverMat;
+            float hgt = Rn(0.16f, 0.22f);
+            go.transform.position = new Vector3(c.x, topY - hgt + 0.035f, c.z);
+            go.transform.rotation = Quaternion.LookRotation(dir) * Quaternion.Euler(Rn(-2f, 2f), Rn(-12f, 12f), Rn(-2f, 2f));
+            go.transform.localScale = new Vector3(w, hgt, d);
             go.isStatic = true;
             return go;
         }
@@ -529,6 +591,7 @@ public static class DressIsland
                 }
                 continue;
             }
+            if ((sa + sb) * 0.5f < BridgeDeck) continue;   // sous le pont
             var (p, dir, hw) = At((sa + sb) * 0.5f);
             float depth = sb - sa, top = cross[k + 1].h;
             var side = Vector3.Cross(Vector3.up, dir);
@@ -550,20 +613,20 @@ public static class DressIsland
         var bridgePrefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/MaxiBrut/BridgesPack/Prefabs/BridgeRockBroken.prefab");
         if (bridgePrefab != null)
         {
+            // Le pont EST le début du chemin : sa base (bout +z du modèle, tablier à y≈0) au pied du chemin, son sommet
+            // cassé (bout −z) vers le haut du chemin. Légère inclinaison (3,4°) : son tablier monte comme le chemin.
             var p0 = pts[0].position; var d0 = pts[Mathf.Min(6, pts.Count - 1)].position - p0; d0.y = 0; d0.Normalize();
-            d0 = Quaternion.Euler(0, -50f, 0) * d0;   // arrive de l'ouest (dans l'axe, il traverserait le cerisier du rouleau)
             var br = (GameObject)PrefabUtility.InstantiatePrefab(bridgePrefab, parent);
             br.name = "BrokenBridge";
-            const float BS = 0.55f;
-            var rot = Quaternion.LookRotation(d0);
-            br.transform.localScale = Vector3.one * BS;
-            // L'extrémité +z du modèle (z = 1,67) touche le début du chemin ; le pont s'étend vers l'aval
-            var start = p0 - d0 * 0.2f;
-            br.transform.SetPositionAndRotation(start - rot * new Vector3(0, 0, 1.67f * BS) + Vector3.up * (G(start.x, start.z) - start.y + 0.45f * BS - 0.12f), rot);
+            var rot = Quaternion.LookRotation(-d0) * Quaternion.Euler(3.4f, 0f, 0f);
+            br.transform.localScale = Vector3.one * BridgeS;
+            var basePt = p0 - d0 * 0.3f;
+            basePt.y = G(basePt.x, basePt.z) + 0.03f;
+            br.transform.SetPositionAndRotation(basePt - rot * new Vector3(0f, 0.02f * BridgeS, 0f), rot);
             var bm = AssetDatabase.LoadAssetAtPath<Material>(GenDir + "/M_BridgeRockBroken.mat");
             foreach (var r in br.GetComponentsInChildren<MeshRenderer>()) if (bm != null) r.sharedMaterial = bm;
             foreach (var t in br.GetComponentsInChildren<Transform>()) t.gameObject.isStatic = true;
-            for (float t = 0f; t <= 4.6f; t += 0.8f) cornerBlockers.Add((p0 - d0 * t, 2.2f));
+            for (float t = -0.5f; t <= BridgeDeck + 0.5f; t += 0.8f) cornerBlockers.Add((p0 + d0 * t, 2.2f));
         }
         // ---------------- Grotte ----------------
         var corridorT = hill.Find("Corridor"); var chamberT = hill.Find("Chamber");
@@ -574,17 +637,21 @@ public static class DressIsland
         float gx0 = rects.Min(r => r.r.xMin), gz0 = rects.Min(r => r.r.yMin);
         int nx = Mathf.CeilToInt((rects.Max(r => r.r.xMax) - gx0) / C), nz = Mathf.CeilToInt((rects.Max(r => r.r.yMax) - gz0) / C);
         // Cellule : -1 dehors ; sinon hauteur du plafond (au-dessus du sol)
-        float[,] ceil = new float[nx, nz]; bool[,] covered = new bool[nx, nz];
+        float[,] ceil = new float[nx, nz]; bool[,] covered = new bool[nx, nz], exposed = new bool[nx, nz];
+        const float RoofT = 1.1f;    // épaisseur du toit de l'arche (> bruit des parois, sinon la voûte le traverse)
         for (int i = 0; i < nx; i++)
             for (int j = 0; j < nz; j++)
             {
                 float x = gx0 + (i + 0.5f) * C, z = gz0 + (j + 0.5f) * C;
                 ceil[i, j] = -1f;
                 foreach (var r in rects) if (r.r.Contains(new Vector2(x, z))) ceil[i, j] = Mathf.Max(ceil[i, j], r.hgt);
-                if (ceil[i, j] > 0f) covered[i, j] = G(x, z) > floor + ceil[i, j] + Lid;
+                // Toute la grotte a un plafond (plus de faille à ciel ouvert : on voyait le ciel depuis l'intérieur).
+                // « exposed » : la colline est trop basse au-dessus → toit de roche visible dehors (arche de l'entrée).
+                if (ceil[i, j] > 0f) { covered[i, j] = true; exposed[i, j] = G(x, z) < floor + ceil[i, j] + Lid + RoofT; }
             }
         float CeilAt(int i, int j) => (i < 0 || j < 0 || i >= nx || j >= nz) ? -1f : ceil[i, j];
         bool Cov(int i, int j) => CeilAt(i, j) > 0f && covered[i, j];
+        bool Exp(int i, int j) => CeilAt(i, j) > 0f && exposed[i, j];
 
         // Trous du terrain : là où la surface traverse la partie à ciel ouvert de la grotte (faille d'entrée)
         var td = terrain.terrainData; int hr = td.holesResolution;
@@ -595,7 +662,7 @@ public static class DressIsland
             {
                 float x = tp.x + (i + 0.5f) * td.size.x / hr, z = tp.z + (j + 0.5f) * td.size.z / hr;
                 int ci = Mathf.FloorToInt((x - gx0) / C), cj = Mathf.FloorToInt((z - gz0) / C);
-                if (CeilAt(ci, cj) <= 0f || Cov(ci, cj)) continue;
+                if (!Exp(ci, cj)) continue;   // le terrain n'est troué que là où il traverse la grotte et son toit
                 if (G(x, z) > floor + 0.05f) { solid[j, i] = false; holes++; }
             }
         td.SetHoles(0, 0, solid);
@@ -649,6 +716,14 @@ public static class DressIsland
                     zMouth = Mathf.Max(zMouth, zb);
                     Quad(CV(xa, za, hgt), CV(xb, za, hgt), CV(xb, zb, hgt), CV(xa, zb, hgt), Vector3.down, Amp);
                 }
+                if (exposed[i, j])
+                {
+                    // Dessus du toit de l'arche (élargi au-dessus des parois extérieures)
+                    float ty = floor + hgt + RoofT;
+                    float x0 = xa - (CeilAt(i - 1, j) <= 0f ? 0.3f : 0f), x1 = xb + (CeilAt(i + 1, j) <= 0f ? 0.3f : 0f);
+                    float z0 = za - (CeilAt(i, j - 1) <= 0f ? 0.3f : 0f), z1 = zb;
+                    Quad(new Vector3(x0, ty, z0), new Vector3(x1, ty, z0), new Vector3(x1, ty, z1), new Vector3(x0, ty, z1), Vector3.up, Amp * 0.4f);
+                }
                 foreach (var (di, dj) in new[] { (1, 0), (-1, 0), (0, 1), (0, -1) })
                 {
                     int ni = i + di, nj = j + dj;
@@ -660,26 +735,45 @@ public static class DressIsland
                     var inward = new Vector3(-di, 0, -dj);
                     float nc = CeilAt(ni, nj);
                     float GOut(Vector3 e) { var q = e - inward * 0.25f; return G(q.x, q.z) + 0.15f; }
-                    if (nc <= 0f && dj == 1 && zb >= rects[0].r.yMax - 0.01f) continue;   // bout du couloir : ouvert sur la plage
+                    bool mouthEnd = nc <= 0f && dj == 1 && zb >= rects[0].r.yMax - 0.01f;
+                    float roofTop = floor + hgt + RoofT;
+                    if (mouthEnd)
+                    {
+                        // Bout du couloir : ouvert sur la plage ; bandeau de l'arche entre la voûte et le toit
+                        {
+                            // toujours fermé : sinon on voit le ciel sous le terrain (vu d'en dessous, il est invisible)
+                            float c0 = CeilY(e0.x, e0.z, hgt), c1 = CeilY(e1.x, e1.z, hgt);
+                            float u0 = exposed[i, j] ? roofTop : Mathf.Max(c0, G(e0.x, e0.z) + 0.4f), u1 = exposed[i, j] ? roofTop : Mathf.Max(c1, G(e1.x, e1.z) + 0.4f);
+                            Quad(e0 + Vector3.up * (c0 - 0.2f), e1 + Vector3.up * (c1 - 0.2f), e1 + Vector3.up * u1, e0 + Vector3.up * u0, -inward, Amp * 0.5f);
+                            Quad(e0 + Vector3.up * (c0 - 0.2f), e1 + Vector3.up * (c1 - 0.2f), e1 + Vector3.up * u1, e0 + Vector3.up * u0, inward, Amp * 0.5f);
+                        }
+                        continue;
+                    }
                     if (nc <= 0f)
                     {
-                        // Paroi : jusqu'à la voûte sous la colline, jusqu'au terrain dans la faille
-                        float t0 = covered[i, j] ? CeilY(e0.x, e0.z, hgt) : Mathf.Max(floor + 0.2f, GOut(e0));
-                        float t1 = covered[i, j] ? CeilY(e1.x, e1.z, hgt) : Mathf.Max(floor + 0.2f, GOut(e1));
+                        // Paroi intérieure : du sol à la voûte
+                        float t0 = CeilY(e0.x, e0.z, hgt), t1 = CeilY(e1.x, e1.z, hgt);
                         Quad(e0 + Vector3.up * (floor - 0.4f), e1 + Vector3.up * (floor - 0.4f), e1 + Vector3.up * t1, e0 + Vector3.up * t0, inward, Amp);
                         var mid = (e0 + e1) * 0.5f;
                         seams.Add((new Vector3(mid.x, floor, mid.z), inward, false));
-                        if (!covered[i, j]) seams.Add((new Vector3(mid.x, (t0 + t1) * 0.5f - 0.15f, mid.z), inward, true));
+                        if (exposed[i, j])
+                        {
+                            // Paroi extérieure de l'arche : du terrain jusqu'au toit, un peu en dehors
+                            var o0 = e0 - inward * 0.3f; var o1 = e1 - inward * 0.3f;
+                            float g0 = Mathf.Min(G(o0.x, o0.z), G(e0.x, e0.z)) - 0.35f, g1 = Mathf.Min(G(o1.x, o1.z), G(e1.x, e1.z)) - 0.35f;
+                            Quad(o0 + Vector3.up * g0, o1 + Vector3.up * g1, o1 + Vector3.up * roofTop, o0 + Vector3.up * roofTop, -inward, Amp);
+                            var om = (o0 + o1) * 0.5f;
+                            seams.Add((new Vector3(om.x, G(om.x, om.z), om.z), -inward, true));
+                        }
                     }
-                    else if (covered[i, j] && !covered[ni, nj])
+                    else if (exposed[i, j] && !exposed[ni, nj])
                     {
-                        // Linteau : de la voûte jusqu'au terrain plein côté colline (sinon on voit le ciel à travers le trou)
-                        float GIn(Vector3 e) { var q = e + inward * 0.5f; return Mathf.Max(G(q.x, q.z), GOut(e)) + 0.3f; }
-                        float c0 = CeilY(e0.x, e0.z, hgt), c1 = CeilY(e1.x, e1.z, hgt);
-                        Quad(e0 + Vector3.up * c0, e1 + Vector3.up * c1, e1 + Vector3.up * Mathf.Max(c1, GIn(e1)),
-                             e0 + Vector3.up * Mathf.Max(c0, GIn(e0)), -inward, Amp);
+                        // Raccord du toit de l'arche avec la colline : du toit jusqu'au-dessus du terrain
+                        float GIn(Vector3 e) { var q = e - inward * 0.4f; return Mathf.Max(G(q.x, q.z), G(e.x, e.z)) + 0.3f; }
+                        Quad(e0 + Vector3.up * roofTop, e1 + Vector3.up * roofTop, e1 + Vector3.up * Mathf.Max(roofTop, GIn(e1)),
+                             e0 + Vector3.up * Mathf.Max(roofTop, GIn(e0)), inward, Amp);
                         var mid = (e0 + e1) * 0.5f;
-                        seams.Add((new Vector3(mid.x, Mathf.Max(c0, GIn(mid)) - 0.2f, mid.z), -inward, true));
+                        seams.Add((new Vector3(mid.x, Mathf.Max(roofTop, GIn(mid)) - 0.25f, mid.z), inward, true));
                     }
                     else if (covered[i, j] && covered[ni, nj] && nc > hgt + 0.01f)
                     {
@@ -695,6 +789,9 @@ public static class DressIsland
         var shell = new GameObject("CaveRock_Shell"); shell.transform.SetParent(parent, false);
         shell.AddComponent<MeshFilter>().sharedMesh = mesh;
         var mr = shell.AddComponent<MeshRenderer>(); mr.sharedMaterial = LitMat("M_CaveRock", new Color(0.62f, 0.6f, 0.58f), 0.06f);
+        // Double face : le bruit des parois fait parfois passer une face extérieure à l'intérieur (vue de dos, elle
+        // disparaissait et laissait voir le ciel). Rendue des deux côtés, elle bouche la fente comme de la roche.
+        mr.sharedMaterial.SetFloat("_Cull", 0f); mr.sharedMaterial.doubleSidedGI = true; EditorUtility.SetDirty(mr.sharedMaterial);
         mr.shadowCastingMode = ShadowCastingMode.TwoSided;
         shell.AddComponent<MeshCollider>().sharedMesh = mesh;
         shell.isStatic = true;
@@ -801,6 +898,22 @@ public static class DressIsland
             int n = rng.Next(2, 4);
             for (int k = 0; k < n; k++)
                 Crystal(singles[rng.Next(singles.Length)], cpos + Quaternion.Euler(0, Rn(0, 360), 0) * Vector3.forward * Rn(0.45f, 0.7f) + Vector3.down * 0.03f, Rn(1.4f, 2.4f), 22f);
+        }
+        // Amas de cristaux suspendus aux deux angles couloir/salle (tête en bas) : bouchent les jours entre les parois
+        // et la voûte à ces angles. Rotations fixes (le tirage aléatoire de l'île ne bouge pas).
+        foreach (var (cp, yaw) in new[] { (new Vector3(cr.xMin + 0.1f, floor + 2.95f, cr.yMin - 0.1f), 30f), (new Vector3(cr.xMax - 0.1f, floor + 2.95f, cr.yMin - 0.1f), 200f),
+                                          (new Vector3(cr.xMin + 0.05f, floor + 2.55f, cr.yMin + 0.35f), 110f), (new Vector3(cr.xMax - 0.05f, floor + 2.55f, cr.yMin + 0.35f), 290f) })
+        {
+            var g = (GameObject)PrefabUtility.InstantiatePrefab(bigs[(int)(yaw / 90f) % bigs.Length], cryst);
+            g.name = "HangingCrystals";
+            g.transform.SetPositionAndRotation(cp, Quaternion.Euler(0, yaw, 0) * Quaternion.Euler(165f, 0, 0));
+            g.transform.localScale = Vector3.one * 1.4f;
+            foreach (var r in g.GetComponentsInChildren<MeshRenderer>())
+            {
+                if (crystalM != null) r.sharedMaterials = r.sharedMaterials.Select(m => m != null && m.name.ToLower().Contains("citrine") ? crystalM : m).ToArray();
+                r.shadowCastingMode = ShadowCastingMode.Off;
+            }
+            foreach (var t in g.GetComponentsInChildren<Transform>()) t.gameObject.isStatic = true;
         }
         var earthC = new Color(0.95f, 0.72f, 0.3f);
         // Lumières ponctuelles (sans ombres, portée courte : WebGL)
@@ -951,8 +1064,15 @@ public static class DressIsland
             else if (!Spot(0.4f, 0.95f, out p)) continue;
             var m = rockMats[rng.Next(rockMats.Length)];
             float s = Rn(0.5f, 0.9f);
-            KiriNoShima.EditorTools.HolotnaVegetation.Place("Pebbles01", parent, "Pebbles", p + Vector3.down * 0.03f, Yaw(), Vector3.one * s,
+            // Pente : les galets (une plaque plate de ~2 m) flottaient sur les talus. Trop raide → on passe ; sinon on les
+            // incline selon le terrain et on les enfonce un peu.
+            float rr = 1.1f * s, gx0 = Ground(p.x - rr, p.z), gx1 = Ground(p.x + rr, p.z), gz0 = Ground(p.x, p.z - rr), gz1 = Ground(p.x, p.z + rr);
+            float drop = Mathf.Max(gx0, gx1, gz0, gz1) - Mathf.Min(gx0, gx1, gz0, gz1);
+            if (drop > 0.55f) { Yaw(); continue; }
+            var nrm = new Vector3(gx0 - gx1, 2f * rr, gz0 - gz1).normalized;
+            var peb = KiriNoShima.EditorTools.HolotnaVegetation.Place("Pebbles01", parent, "Pebbles", p + Vector3.down * (0.05f + drop * 0.25f), Yaw(), Vector3.one * s,
                 new Dictionary<string, Material> { { "Rock01A", m }, { "Rock01B", m }, { "Rock01C", m } }, castShadows: false);
+            peb.transform.rotation = Quaternion.FromToRotation(Vector3.up, nrm) * peb.transform.rotation;
             pebbles++;
         }
 

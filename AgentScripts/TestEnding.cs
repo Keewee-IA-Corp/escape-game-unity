@@ -91,6 +91,11 @@ try
     await Key1(Key.E);
     log.Add($"barque : invite « {pr2} »");
     float t0 = Time.realtimeSinceStartup;
+    var fw = Object.FindAnyObjectByType<KiriNoShima.World.RuneFireworks>();
+    await WaitFor(() => Time.realtimeSinceStartup - t0 > 7.5f, 10f);
+    int bursts = fw != null ? fw.Bursts : -1;
+    var sail = GameObject.Find("Gameplay/BoatSystem/Boat/Sailboat");
+    log.Add($"voilier : {(sail != null ? "oui" : "NON")} ; adieux des runes : {bursts} explosion(s) de lumière en 7,5 s (attendu ≥ 3)");
     await WaitFor(() => SceneManager.GetActiveScene().name == "Ending", 45f);
     log.Add($"scène active après la cinématique : {SceneManager.GetActiveScene().name} ({Time.realtimeSinceStartup - t0:F0} s), temps de jeu enregistré {GameResult.FormatTime(GameResult.PlayTime)}");
 }

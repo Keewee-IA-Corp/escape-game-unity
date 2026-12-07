@@ -40,7 +40,7 @@ Material:
     serializedVersion: 3
     m_TexEnvs:
     - _Albedo:
-        m_Texture: {fileID: 2800000, guid: cf359ead6389fba4696cb370ba9a637a, type: 3}
+        m_Texture: {fileID: 2800000, guid: d6268859867b0f8468268e170a4fc24b, type: 3}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     - _BumpMap:

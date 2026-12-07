@@ -30,7 +30,7 @@ public static class DressProps
         rng = new Random(5);
         EditorSceneManager.OpenScene("Assets/_Project/Scenes/Island.unity", OpenSceneMode.Single);
         AssetDatabase.DeleteAsset(Bank);
-        bank = new Mesh { name = "Props_Meshes" };
+        bank = new Mesh { name = "Props_Meshes" }; plankCache.Clear();
         AssetDatabase.CreateAsset(bank, Bank);
         LoadMaterials();
 
@@ -231,7 +231,6 @@ public static class DressProps
         if (ramp)
         {
             var rr = ramp.GetComponent<MeshRenderer>(); rr.enabled = false;
-            var planks = AssetDatabase.LoadAssetAtPath<Material>(GenDir + "/M_DockPlanks.mat");
             var tr = ramp.transform; float len = tr.localScale.z, wdt = tr.localScale.x;
             var dirUp = -tr.forward; if (dirUp.y < 0) dirUp = -dirUp;            // vers le haut de la rampe
             var bottom = tr.position - dirUp * len / 2f;
@@ -239,19 +238,19 @@ public static class DressProps
             int steps = Mathf.Max(3, Mathf.RoundToInt(rise / 0.19f));
             var flat = new Vector3(dirUp.x, 0, dirUp.z).normalized;
             var stairs = new GameObject("Dock_Stairs").transform; stairs.SetParent(g, false);
-            for (int i = 0; i < steps; i++)
-            {
-                float f = (i + 0.5f) / steps;
-                var p = bottom + flat * run * f + Vector3.up * (rise * (i + 1) / steps - 0.05f);
-                var st = Box("Step", stairs, p, new Vector3(wdt, 0.08f, run / steps + 0.06f), planks);
-                st.transform.rotation = Quaternion.LookRotation(flat);
-            }
-            foreach (var side in new[] { -1f, 1f })
-            {
-                var right = Vector3.Cross(Vector3.up, flat);
-                var stringer = Box("Stringer", stairs, tr.position + right * side * (wdt / 2f + 0.05f), new Vector3(0.08f, 0.25f, len), wood);
-                stringer.transform.rotation = tr.rotation;
-            }
+            PlankStairs(stairs, bottom, flat, wdt, Enumerable.Range(0, steps).Select(i => (run * i / steps, run / steps, rise * (i + 1) / steps)).ToList(), 0f, false);
+        }
+        // Escalier de la maison : planches des pontons à la place des blocs de pierre (les blocs gardent la collision)
+        var houseSteps = bh.Cast<Transform>().Where(t => t.name.StartsWith("Step_")).OrderBy(t => t.position.z).ToList();
+        if (houseSteps.Count > 0)
+        {
+            foreach (var t in houseSteps) t.GetComponent<MeshRenderer>().enabled = false;
+            float w = houseSteps[0].localScale.x, d = houseSteps[0].localScale.z;
+            var front = houseSteps[0].position - Vector3.forward * d / 2f;
+            float baseH = houseSteps[0].position.y - houseSteps[0].localScale.y / 2f + 0.3f;   // sol (les blocs sont enfoncés de 0,3 m)
+            var list = houseSteps.Select((t, i) => (i * d, d, t.position.y + t.localScale.y / 2f - baseH)).ToList();   // hauteurs relatives au sol
+            var hs = new GameObject("House_Stairs").transform; hs.SetParent(g, false);
+            PlankStairs(hs, new Vector3(front.x, baseH, front.z), Vector3.forward, w + 0.1f, list, -0.05f, true);
         }
 
         // Toit de la dépendance
@@ -855,6 +854,97 @@ public static class DressProps
     static readonly Dictionary<string, Mesh> boxCache = new Dictionary<string, Mesh>();
 
     /// <summary>Boîte aux UV en mètres (texture de 1,8 m), sans collision.</summary>
+    /// <summary>
+    /// Escalier de planches (texture des pontons du Bridges Pack) : chaque marche = deux planches biseautées posées en
+    /// travers, une contremarche en planche, deux limons en planches de chant. steps : (début le long de dir, profondeur, dessus),
+    /// hauteurs relatives à start (groundY : sol, relatif aussi).
+    /// </summary>
+    static void PlankStairs(Transform parent, Vector3 start, Vector3 dir, float width, List<(float at, float depth, float top)> steps, float groundY, bool risers)
+    {
+        var mat = AssetDatabase.LoadAssetAtPath<Material>(GenDir + "/M_BridgePontoon.mat");
+        var rng = new System.Random(parent.name.GetHashCode());
+        float Rn(float a, float b) => a + (float)rng.NextDouble() * (b - a);
+        var rot = Quaternion.LookRotation(dir); var right = rot * Vector3.right;
+        const float T = 0.07f;   // épaisseur des planches
+        foreach (var (at, depth, top) in steps)
+        {
+            int n = depth > 0.3f ? 2 : 1;
+            for (int k = 0; k < n; k++)
+            {
+                float pd = depth / n - 0.025f;
+                var c = start + dir * (at + depth * (k + 0.5f) / n) + Vector3.up * (top - T);
+                Plank("Tread", parent, c, rot * Quaternion.Euler(0, Rn(-1.5f, 1.5f), Rn(-0.8f, 0.8f)), new Vector3(width + Rn(-0.04f, 0.06f), T, pd), mat, rng.Next(6));
+            }
+            if (risers)
+            {
+                float h = top - T - groundY;
+                var c = start + dir * (at + 0.03f) + Vector3.up * (groundY + h / 2f);
+                if (h > 0.05f) Plank("Riser", parent, c, rot * Quaternion.Euler(-90f, 0, 0), new Vector3(width - 0.12f, 0.04f, h), mat, rng.Next(6), alongZ: false);
+            }
+        }
+        // Limons : une planche de chant de chaque côté, du sol au dessus de la dernière marche
+        var last = steps[steps.Count - 1];
+        var a = start + Vector3.up * (groundY + 0.02f);
+        var b = start + dir * (last.at + last.depth) + Vector3.up * (last.top - 0.02f);
+        var mid = (a + b) * 0.5f; var along = (b - a);
+        var upS = (Vector3.up - along.normalized * Vector3.Dot(Vector3.up, along.normalized)).normalized;
+        var srot = Quaternion.LookRotation(along.normalized, upS);
+        foreach (var side in new[] { -1f, 1f })
+            Plank("Stringer", parent, mid + right * side * (width / 2f + 0.05f) - Vector3.up * 0.12f, srot, new Vector3(0.07f, 0.26f, along.magnitude + 0.1f), mat, rng.Next(6), pivotBottom: false);
+    }
+
+    /// <summary>Planche biseautée (pivot au bas, ou au centre), UV dans une des six planches de l'atlas du ponton.</summary>
+    static GameObject Plank(string name, Transform parent, Vector3 pos, Quaternion rot, Vector3 size, Material mat, int strip, bool alongZ = false, bool pivotBottom = true)
+    {
+        var go = new GameObject(name); go.transform.SetParent(parent, false);
+        go.transform.SetPositionAndRotation(pivotBottom ? pos : pos - rot * Vector3.up * size.y / 2f, rot);
+        go.AddComponent<MeshFilter>().sharedMesh = PlankMesh(size, strip);
+        go.AddComponent<MeshRenderer>().sharedMaterial = mat;
+        go.isStatic = true;
+        return go;
+    }
+
+    static readonly Dictionary<string, Mesh> plankCache = new Dictionary<string, Mesh>();
+    static Mesh PlankMesh(Vector3 s, int strip)
+    {
+        string key = $"Plank_{s.x:F2}_{s.y:F2}_{s.z:F2}_{strip}";
+        if (plankCache.TryGetValue(key, out var cached) && cached != null) return cached;
+        // Atlas du ponton : six planches verticales en bas à gauche (u 0,02–0,68, v 0,04–0,37) ; le fil du bois suit v
+        float u0 = 0.025f + strip * 0.11f, u1 = u0 + 0.095f, v0 = 0.05f, v1 = 0.36f;
+        bool lenX = s.x >= s.z;
+        float L = lenX ? s.x : s.z, Wd = lenX ? s.z : s.x, H = s.y, bv = Mathf.Min(0.015f, H * 0.3f);
+        // Repère local : longueur selon l, largeur selon w ; on construit dans (w, y, l) puis on permute
+        Vector3 P(float w, float y, float l) => lenX ? new Vector3(l, y, w) : new Vector3(w, y, l);
+        Vector2 UV(float w, float l) => new Vector2(Mathf.Lerp(u0, u1, w / Wd + 0.5f), Mathf.Lerp(v0, v1, Mathf.Clamp01(l / Mathf.Max(L, 2.5f) + 0.5f)));
+        var v = new List<Vector3>(); var uv = new List<Vector2>(); var t = new List<int>();
+        void Quad(Vector3 a, Vector3 b, Vector3 c, Vector3 d, Vector2 ua, Vector2 ub, Vector2 uc, Vector2 ud)
+        {
+            int o = v.Count; v.Add(a); v.Add(b); v.Add(c); v.Add(d); uv.Add(ua); uv.Add(ub); uv.Add(uc); uv.Add(ud);
+            var n = Vector3.Cross(b - a, c - a);
+            var ctr = (a + b + c + d) / 4f; bool outward = Vector3.Dot(n, ctr - new Vector3(0, H / 2f, 0)) > 0f;
+            if (outward) t.AddRange(new[] { o, o + 1, o + 2, o, o + 2, o + 3 }); else t.AddRange(new[] { o, o + 2, o + 1, o, o + 3, o + 2 });
+        }
+        float hw = Wd / 2f, hl = L / 2f, iw = hw - bv, il = hl - bv, yb = H - bv;
+        // Dessus
+        Quad(P(-iw, H, -il), P(iw, H, -il), P(iw, H, il), P(-iw, H, il), UV(-iw, -il), UV(iw, -il), UV(iw, il), UV(-iw, il));
+        // Biseaux
+        Quad(P(-hw, yb, -hl), P(-iw, H, -il), P(-iw, H, il), P(-hw, yb, hl), UV(-hw, -hl), UV(-iw, -il), UV(-iw, il), UV(-hw, hl));
+        Quad(P(hw, yb, -hl), P(hw, yb, hl), P(iw, H, il), P(iw, H, -il), UV(hw, -hl), UV(hw, hl), UV(iw, il), UV(iw, -il));
+        Quad(P(-hw, yb, -hl), P(hw, yb, -hl), P(iw, H, -il), P(-iw, H, -il), UV(-hw, -hl), UV(hw, -hl), UV(iw, -il), UV(-iw, -il));
+        Quad(P(-hw, yb, hl), P(-iw, H, il), P(iw, H, il), P(hw, yb, hl), UV(-hw, hl), UV(-iw, il), UV(iw, il), UV(hw, hl));
+        // Côtés (le chant reprend une fine bande de la planche) et dessous
+        Vector2 E(float l, float f) => new Vector2(Mathf.Lerp(u0, u0 + 0.02f, f), Mathf.Lerp(v0, v1, Mathf.Clamp01(l / Mathf.Max(L, 2.5f) + 0.5f)));
+        Quad(P(-hw, 0, -hl), P(-hw, 0, hl), P(-hw, yb, hl), P(-hw, yb, -hl), E(-hl, 0), E(hl, 0), E(hl, 1), E(-hl, 1));
+        Quad(P(hw, 0, -hl), P(hw, yb, -hl), P(hw, yb, hl), P(hw, 0, hl), E(-hl, 0), E(-hl, 1), E(hl, 1), E(hl, 0));
+        Quad(P(-hw, 0, -hl), P(-hw, yb, -hl), P(hw, yb, -hl), P(hw, 0, -hl), UV(-hw, -hl), UV(-hw, -hl + 0.02f), UV(hw, -hl + 0.02f), UV(hw, -hl));
+        Quad(P(-hw, 0, hl), P(hw, 0, hl), P(hw, yb, hl), P(-hw, yb, hl), UV(-hw, hl), UV(hw, hl), UV(hw, hl - 0.02f), UV(-hw, hl - 0.02f));
+        Quad(P(-hw, 0, -hl), P(hw, 0, -hl), P(hw, 0, hl), P(-hw, 0, hl), UV(-hw, -hl), UV(hw, -hl), UV(hw, hl), UV(-hw, hl));
+        var m = new Mesh { name = key }; m.SetVertices(v); m.SetUVs(0, uv); m.SetTriangles(t, 0);
+        m.RecalculateNormals(); m.RecalculateTangents(); m.RecalculateBounds();
+        AssetDatabase.AddObjectToAsset(m, bank); plankCache[key] = m;
+        return m;
+    }
+
     static GameObject Box(string name, Transform parent, Vector3 pos, Vector3 size, Material mat)
     {
         var go = new GameObject(name);

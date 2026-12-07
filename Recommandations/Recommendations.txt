@@ -1,0 +1,77 @@
+RECOMMANDATIONS GRAPHIQUES — Kiri no Shima (escape-game-unity)
+Rédigées pendant la nuit du 6 au 7 décembre 2026, après les corrections demandées.
+Classées de la plus visible à la plus fine. Rien de tout cela n'est fait : à toi de choisir.
+
+------------------------------------------------------------
+1. LA GROTTE DE LA TERRE
+------------------------------------------------------------
+- La coque de la grotte est construite par code (grille de 0,4 m + bruit). Elle reste un peu « en
+  facettes ». Un vrai modèle de grotte stylisée (pack gratuit de l'Asset Store, licence standard)
+  donnerait des parois plus naturelles. Sinon : une 2e texture de roche (strates horizontales) mélangée
+  selon la hauteur, et une carte de normales sur M_CaveRock (aujourd'hui texture seule).
+- Ajouter quelques racines qui pendent du plafond près de l'entrée et un filet d'eau qui suinte
+  (petites particules) : la grotte paraîtra plus vivante.
+- Les cristaux citrine éclairent bien. Une légère pulsation de leur émission (respiration lente,
+  4 à 6 s) renforcerait la magie sans coûter plus en WebGL.
+
+------------------------------------------------------------
+2. LE CHEMIN DE LA COLLINE ET LE PONT CASSÉ
+------------------------------------------------------------
+- Le pont du pack a une rambarde qui touche le talus sur un côté. On pourrait creuser un peu le terrain
+  sous le pont (aplanir une bande de 1,5 m) pour qu'il semble posé sur une petite ravine.
+- Les pavés arrondis utilisent la texture du pont. Une 2e variante plus moussue (vert sur les bords)
+  ferait le lien avec la mousse du pont.
+- Quelques touffes d'herbe entre les pavés (détails du terrain le long du chemin) casseraient la
+  régularité des rangées.
+
+------------------------------------------------------------
+3. LA MAISON
+------------------------------------------------------------
+- L'escalier en planches est neuf : on peut ajouter deux petites lanternes en papier (andon) de part et
+  d'autre, à la même couleur chaude que les fenêtres, pour guider le regard vers la porte.
+- Les murs « plâtre » sont uniformes. Une légère salissure en bas des murs (dégradé plus sombre sur
+  30 cm) et des bandes de bois plus marquées les rendraient plus japonais.
+- Le toit : une rangée de tuiles d'arêtier (onigawara) au faîte donnerait une silhouette plus nette.
+
+------------------------------------------------------------
+4. LA FIN (VOILIER ET ADIEUX DE L'ÎLE)
+------------------------------------------------------------
+- Le voilier glisse sans sillage. Un sillage (traînée blanche sur l'eau derrière la coque, Trail
+  Renderer couché + quelques particules d'écume à la proue) rendrait le départ beaucoup plus vivant.
+  Le pack « Stylized Water Effect Pack » déjà importé contient peut-être des éclaboussures réutilisables.
+- La voile pourrait se gonfler doucement (petite animation d'échelle sur l'axe x) pendant le départ.
+- Feu d'artifice des runes : on peut ajouter un son doux à chaque explosion (carillon grave, déjà
+  synthétisable avec SynthAudio) et faire tomber quelques pétales de cerisier lumineux après chaque gerbe.
+
+------------------------------------------------------------
+5. L'EAU ET LE RIVAGE
+------------------------------------------------------------
+- Une ligne d'écume le long de la plage et autour des rochers (bande blanche animée au bord de l'eau)
+  est l'amélioration la plus visible pour la mer. Coût faible (un seul shader, pas de texture opaque).
+- Les pontons : quelques algues et coquillages au pied des poteaux.
+
+------------------------------------------------------------
+6. LUMIÈRE ET AMBIANCE
+------------------------------------------------------------
+- Le brouillard est beau mais très présent : vu du ponton sud-est, la maison est presque blanche.
+  Réduire sa densité de 15 à 20 % près de la maison (ou faire varier la densité avec la distance au
+  joueur) rendrait les couleurs plus vives sans perdre le mystère.
+- Ajouter des « god rays » factices (plans additifs très transparents) entre les arbres de la colline,
+  le matin : effet fort, coût faible en WebGL.
+- Lucioles autour du cerisier au rouleau (petit système de particules), visibles quand la brume tombe.
+
+------------------------------------------------------------
+7. PERFORMANCE WEBGL / MOBILE (à garder en tête)
+------------------------------------------------------------
+- Le build pèse ~42 Mo. Le voilier ajoute surtout des textures 1024 px ; si le chargement mobile est
+  lent, passer les textures du voilier et des pontons en 512 px (différence peu visible en jeu).
+- Activer la compression ASTC/ETC2 des textures pour mobile si ce n'est pas déjà le cas.
+
+------------------------------------------------------------
+8. À VÉRIFIER DE TON CÔTÉ
+------------------------------------------------------------
+- Les licences « Asset Store standard » des packs CrowAssets (voilier), MaxiBrut (pont/pontons) et
+  Namu (effets d'eau) sont à confirmer sur leur page (noté dans CREDITS.md).
+- Les captures que tu as mises dans References/ (GrotteEntree, GrotteInterieur, GrotteInterieur2,
+  TexturePierre) et DroitMusic.png n'ont PAS été poussées sur GitHub : on y voit tes onglets et
+  favoris (informations personnelles). Elles restent sur ton disque.

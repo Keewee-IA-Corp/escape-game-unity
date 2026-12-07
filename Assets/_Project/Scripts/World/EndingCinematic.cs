@@ -40,13 +40,16 @@ namespace KiriNoShima.World
             EventBus.Publish(new ScreenFadeEvent(Color.black, 0.6f, 0.6f));
             yield return new WaitForSeconds(0.6f);
             player.transform.SetParent(boat, true);
-            player.transform.localPosition = new Vector3(0f, 0.05f, -0.9f);
+            player.transform.localPosition = new Vector3(0f, 0.2f, -1.55f);   // à la poupe du voilier, près de la barre
             player.transform.localRotation = Quaternion.identity;
             cam.localPosition = new Vector3(0, 1.05f, 0);   // assis
             EventBus.Publish(new ScreenFadeEvent(Color.black, 0f, 1.2f));
 
             var fog = FindAnyObjectByType<FogController>();
             if (fog != null) fog.Dissipate();
+            // L'île dit au revoir : comètes des quatre lanternes et explosions de lumière au-dessus de la maison
+            var fireworks = GetComponent<RuneFireworks>();
+            if (fireworks != null) fireworks.Begin();
 
             // La barque s'éloigne vers le large en décrivant une courbe ; la caméra regarde l'île et la montagne
             var outward = dock.forward; outward.y = 0; outward.Normalize();
