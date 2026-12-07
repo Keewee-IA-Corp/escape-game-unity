@@ -536,3 +536,17 @@ Restructuration de l'est de l'île (demande : l'ancien étang du Vent et le coin
   - `TestSoraLines` : ours, porte, marche, enchaînement de runes, fin ; captures `sora_end_*`.
   - `TestSoraDock` : vues du ponton, `sora_dock_*`.
 - **Piège** : un nouveau champ `[SerializeField]` garde sur l'objet de scène la valeur lue au chargement, et non la nouvelle valeur par défaut du code. Le régler par `SerializedObject`, puis enregistrer la scène.
+
+## Phase 39 — Le talus s'affaisse face au ponton de fin (profil « \_/ »)
+- Référence : `References/CheminPontonFinal.png`. Le talus entre la plage et le plateau (environ 2,3 m) faisait un mur face au ponton.
+- `AgentScripts/CarveDockNotch.cs` (à lancer une seule fois sur la scène actuelle) :
+  - `Run` creuse le terrain en U le long du chemin (bout du ponton, puis pierres `Island_Blockout/Path/Stone_0…6`) : fond plat de 1,3 m de demi-largeur, bords en pente douce jusqu'à 4,2 m (largeur un peu irrégulière, bruit de Perlin), rampe de 8 m de la plage (0,46 m) au plateau (2,71 m), soit 17° environ. On ne fait que creuser (minimum avec le relief d'origine), puis un lissage léger ;
+  - il redescend les objets posés au sol dans la zone : pierres du chemin, galets, buissons, lanterne penchée. Il exclut les pontons, les algues, les rayons de lumière et les particules ;
+  - `Paint` repeint la zone comme `DressIsland` : roche selon la pente, terre au fond du passage et le long du chemin, herbe ailleurs ;
+  - `SeatStones` incline les pierres du chemin selon la pente et les enfonce un peu.
+- **Piège : maillages fusionnés.** Les pierres visibles du chemin et les rochers sont fusionnés par matériau (`Path/Combined_M_PathStone`, `Rocks/Combined_M_H_Rock01A/B`, dans `Props_Meshes.asset`). Déplacer les objets d'origine ne les bouge pas : ils flottaient au-dessus du passage. `AgentScripts/NotchMeshes.cs` descend leurs sommets de la différence de hauteur du terrain, en lisant l'ancien relief dans une copie temporaire du TerrainData tirée de git.
+- **Attention :** relancer `DressIsland` ou `BuildIsland` regénère le terrain et efface cet affaissement. Il faudrait alors relancer `CarveDockNotch` (`Run`, puis `Paint` et `SeatStones`) et `NotchMeshes`.
+- Vérifications :
+  - `TestDockNotch` : du ponton au plateau à pied (0,60 → 2,80 m) et retour ;
+  - `TestPath` : inchangé (20/21) ;
+  - captures `Screenshots/notch_*` (`bash AgentScripts/NotchView.sh`).
