@@ -376,6 +376,11 @@ public static class BuildHouse
         var fl = new GameObject("Fireworks_Flash").AddComponent<Light>(); fl.transform.SetParent(sys.transform, false);
         fl.type = LightType.Point; fl.range = 28f; fl.intensity = 0f; fl.shadows = LightShadows.None; fl.enabled = false;
         Set(fw, "flash", fl);
+        Set(fw, "petals", BurstPetals(sys.transform));
+        // Départ du voilier : sillage couché sur l'eau, écume à la proue, voile qui se gonfle
+        Set(cin, "wake", Wake(boat));
+        Set(cin, "bowFoam", BowFoam(boat));
+        var sail = boat.Find("Sailboat/Mast/Sail"); if (sail != null) Set(cin, "sail", sail);
         var bs = sys.AddComponent<BoatSummoner>();
         Set(bs, "boat", boat); Set(bs, "arrival", arrival); Set(bs, "lanternLight", light); Set(bs, "cinematic", cin);
     }
@@ -403,6 +408,126 @@ public static class BuildHouse
         var r = go.GetComponent<ParticleSystemRenderer>();
         r.sharedMaterial = AssetDatabase.LoadAssetAtPath<Material>(Gen + "/M_Sparks.mat");
         r.renderMode = ParticleSystemRenderMode.Stretch; r.velocityScale = 0.06f; r.lengthScale = 1.2f;
+        r.shadowCastingMode = ShadowCastingMode.Off; r.receiveShadows = false;
+        return ps;
+    }
+
+    /// <summary>Pétales de cerisier lumineux (additifs) : jaillissent de la gerbe puis tombent lentement en tournoyant.</summary>
+    static ParticleSystem BurstPetals(Transform parent)
+    {
+        var go = new GameObject("Fireworks_Petals"); go.transform.SetParent(parent, false);
+        var ps = go.AddComponent<ParticleSystem>();
+        ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+        var main = ps.main; main.playOnAwake = false; main.loop = false; main.duration = 1f;
+        main.startLifetime = new ParticleSystem.MinMaxCurve(5f, 7.5f);
+        main.startSpeed = new ParticleSystem.MinMaxCurve(1.5f, 3.2f);
+        main.startSize = new ParticleSystem.MinMaxCurve(0.26f, 0.42f);
+        main.startRotation = new ParticleSystem.MinMaxCurve(0f, 6.28f);
+        main.startColor = new ParticleSystem.MinMaxGradient(new Color(1f, 0.55f, 0.72f), new Color(1f, 0.85f, 0.92f));
+        main.gravityModifier = 0.07f; main.simulationSpace = ParticleSystemSimulationSpace.World; main.maxParticles = 400;
+        main.scalingMode = ParticleSystemScalingMode.Hierarchy;
+        var em = ps.emission; em.enabled = false;
+        var sh = ps.shape; sh.enabled = true; sh.shapeType = ParticleSystemShapeType.Sphere; sh.radius = 0.5f;
+        var lv = ps.limitVelocityOverLifetime; lv.enabled = true; lv.dampen = 0.12f; lv.limit = 0.7f;
+        var no = ps.noise; no.enabled = true; no.strength = 0.6f; no.frequency = 0.35f; no.scrollSpeed = 0.2f;
+        var rot = ps.rotationOverLifetime; rot.enabled = true; rot.z = new ParticleSystem.MinMaxCurve(-2.5f, 2.5f);
+        var col = ps.colorOverLifetime; col.enabled = true;
+        var g = new Gradient(); g.SetKeys(new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(Color.white, 1f) },
+            new[] { new GradientAlphaKey(0f, 0f), new GradientAlphaKey(1f, 0.08f), new GradientAlphaKey(0.85f, 0.7f), new GradientAlphaKey(0f, 1f) });
+        col.color = g;
+        var r = go.GetComponent<ParticleSystemRenderer>();
+        string path = Gen + "/M_PetalGlow.mat";
+        var m = AssetDatabase.LoadAssetAtPath<Material>(path);
+        if (m == null) { m = new Material(Shader.Find("Universal Render Pipeline/Particles/Unlit")); AssetDatabase.CreateAsset(m, path); }
+        m.SetTexture("_BaseMap", AssetDatabase.LoadAssetAtPath<Texture2D>(Gen + "/T_Petal.png"));
+        m.SetFloat("_Surface", 1f); m.SetFloat("_Blend", 2f);
+        m.SetFloat("_SrcBlend", (float)UnityEngine.Rendering.BlendMode.SrcAlpha); m.SetFloat("_DstBlend", (float)UnityEngine.Rendering.BlendMode.One);
+        m.SetFloat("_ZWrite", 0f); m.SetFloat("_ColorMode", 0f);
+        m.EnableKeyword("_SURFACE_TYPE_TRANSPARENT"); m.DisableKeyword("_ALPHAPREMULTIPLY_ON");
+        m.SetColor("_BaseColor", new Color(2.2f, 2.2f, 2.2f, 1f)); m.renderQueue = (int)UnityEngine.Rendering.RenderQueue.Transparent;
+        EditorUtility.SetDirty(m);
+        r.sharedMaterial = m; r.shadowCastingMode = ShadowCastingMode.Off; r.receiveShadows = false;
+        return ps;
+    }
+
+    /// <summary>Matériau d'écume (particules, mélange alpha) ; texture : point doux ou sillage généré.</summary>
+    static Material FoamMaterial(string name, string tex)
+    {
+        string path = Gen + "/" + name + ".mat";
+        var m = AssetDatabase.LoadAssetAtPath<Material>(path);
+        if (m == null) { m = new Material(Shader.Find("Universal Render Pipeline/Particles/Unlit")); AssetDatabase.CreateAsset(m, path); }
+        m.SetTexture("_BaseMap", AssetDatabase.LoadAssetAtPath<Texture2D>(tex));
+        m.SetFloat("_Surface", 1f); m.SetFloat("_Blend", 0f);
+        m.SetFloat("_SrcBlend", (float)UnityEngine.Rendering.BlendMode.SrcAlpha); m.SetFloat("_DstBlend", (float)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
+        m.SetFloat("_ZWrite", 0f); m.SetFloat("_ColorMode", 0f);
+        m.EnableKeyword("_SURFACE_TYPE_TRANSPARENT"); m.DisableKeyword("_ALPHAPREMULTIPLY_ON");
+        m.SetColor("_BaseColor", new Color(0.95f, 0.97f, 1f, 1f)); m.renderQueue = (int)UnityEngine.Rendering.RenderQueue.Transparent;
+        EditorUtility.SetDirty(m);
+        return m;
+    }
+
+    /// <summary>Sillage : traînée couchée sur l'eau (axe z du support vers le haut), deux lignes d'écume qui s'écartent.</summary>
+    static TrailRenderer Wake(Transform boat)
+    {
+        string tPath = Gen + "/T_Wake.png";
+        {
+            const int W = 128, H = 64;
+            var px = new Color32[W * H];
+            for (int y = 0; y < H; y++)
+                for (int x = 0; x < W; x++)
+                {
+                    float v = y / (float)(H - 1), c = Mathf.Abs(v - 0.5f) * 2f;          // 0 au centre, 1 aux bords
+                    float lines = Mathf.Exp(-Mathf.Pow((c - 0.72f) / 0.16f, 2f));        // deux lignes d'écume
+                    float mid = 0.35f * Mathf.Exp(-Mathf.Pow(c / 0.35f, 2f));             // eau brassée au centre
+                    float n = Mathf.PerlinNoise(x * 0.12f, y * 0.3f) * 0.7f + Mathf.PerlinNoise(x * 0.5f + 7f, y * 0.9f) * 0.3f;
+                    float a = Mathf.Clamp01((lines + mid) * (0.45f + 0.8f * n)) * Mathf.Clamp01((1f - c) * 6f);
+                    px[y * W + x] = new Color32(255, 255, 255, (byte)(a * 255));
+                }
+            var tex = new Texture2D(W, H, TextureFormat.RGBA32, true); tex.SetPixels32(px); tex.Apply();
+            File.WriteAllBytes(tPath, tex.EncodeToPNG()); Object.DestroyImmediate(tex);
+            AssetDatabase.ImportAsset(tPath);
+            var ti = (TextureImporter)AssetImporter.GetAtPath(tPath); ti.alphaIsTransparency = true; ti.wrapModeU = TextureWrapMode.Repeat; ti.wrapModeV = TextureWrapMode.Clamp; ti.SaveAndReimport();
+        }
+        var go = new GameObject("Wake"); go.transform.SetParent(boat, false);
+        go.transform.localPosition = new Vector3(0f, 0.04f, -2.1f);
+        go.transform.localRotation = Quaternion.Euler(-90f, 0f, 0f);   // axe z vers le haut : la traînée est à plat sur l'eau
+        var tr = go.AddComponent<TrailRenderer>();
+        tr.sharedMaterial = FoamMaterial("M_Wake", tPath);
+        tr.alignment = LineAlignment.TransformZ; tr.textureMode = LineTextureMode.Tile; tr.textureScale = new Vector2(0.25f, 1f);
+        tr.time = 6f; tr.minVertexDistance = 0.35f; tr.widthMultiplier = 1.5f;
+        tr.widthCurve = new AnimationCurve(new Keyframe(0f, 0.7f), new Keyframe(0.4f, 1.6f), new Keyframe(1f, 2.6f));
+        var g = new Gradient(); g.SetKeys(new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(Color.white, 1f) },
+            new[] { new GradientAlphaKey(0.85f, 0f), new GradientAlphaKey(0.5f, 0.4f), new GradientAlphaKey(0f, 1f) });
+        tr.colorGradient = g;
+        tr.shadowCastingMode = ShadowCastingMode.Off; tr.receiveShadows = false; tr.emitting = false;
+        return tr;
+    }
+
+    /// <summary>Écume à la proue : taches blanches couchées sur l'eau, semées au mètre parcouru, qui s'étalent et s'effacent.</summary>
+    static ParticleSystem BowFoam(Transform boat)
+    {
+        var go = new GameObject("BowFoam"); go.transform.SetParent(boat, false);
+        go.transform.localPosition = new Vector3(0f, 0.03f, 2.3f);
+        var ps = go.AddComponent<ParticleSystem>();
+        ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+        var main = ps.main; main.playOnAwake = false; main.loop = true; main.duration = 2f;
+        main.startLifetime = new ParticleSystem.MinMaxCurve(1.4f, 2.4f);
+        main.startSpeed = new ParticleSystem.MinMaxCurve(0.25f, 0.7f);
+        main.startSize = new ParticleSystem.MinMaxCurve(0.3f, 0.6f);
+        main.startRotation = new ParticleSystem.MinMaxCurve(0f, 6.28f);
+        main.startColor = new Color(1f, 1f, 1f, 0.75f);
+        main.simulationSpace = ParticleSystemSimulationSpace.World; main.maxParticles = 300;
+        var em = ps.emission; em.rateOverTime = 0f; em.rateOverDistance = 7f;
+        var sh = ps.shape; sh.enabled = true; sh.shapeType = ParticleSystemShapeType.Circle; sh.radius = 0.3f;
+        sh.rotation = new Vector3(90f, 0f, 0f);      // cercle à plat : l'écume s'étale sur l'eau
+        var sz = ps.sizeOverLifetime; sz.enabled = true; sz.size = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.Linear(0, 0.6f, 1, 2.2f));
+        var col = ps.colorOverLifetime; col.enabled = true;
+        var g = new Gradient(); g.SetKeys(new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(Color.white, 1f) },
+            new[] { new GradientAlphaKey(0.9f, 0f), new GradientAlphaKey(0.5f, 0.5f), new GradientAlphaKey(0f, 1f) });
+        col.color = g;
+        var r = go.GetComponent<ParticleSystemRenderer>();
+        r.renderMode = ParticleSystemRenderMode.HorizontalBillboard;
+        r.sharedMaterial = FoamMaterial("M_Foam", Gen + "/T_SoftDot.png");
         r.shadowCastingMode = ShadowCastingMode.Off; r.receiveShadows = false;
         return ps;
     }

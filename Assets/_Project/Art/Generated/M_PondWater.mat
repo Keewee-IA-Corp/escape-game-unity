@@ -31,8 +31,11 @@ Material:
     m_Floats:
     - _DepthDistance: 0.45
     - _Distortion: 0.25
-    - _EdgeFade: 0.25
-    - _FoamDistance: 0.35
+    - _EdgeFade: 0.12
+    - _FoamBandCount: 2.2
+    - _FoamBandSpeed: 0.3
+    - _FoamBandWidth: 1.3
+    - _FoamDistance: 0.3
     - _NormalStrength: 0.3
     - _NormalTiling: 2.5
     - _ReflectionStrength: 1
@@ -42,7 +45,7 @@ Material:
     - _WaveSpeed: 0.02
     m_Colors:
     - _DeepColor: {r: 0.025, g: 0.075, b: 0.11, a: 1}
-    - _FoamColor: {r: 0.9, g: 0.93, b: 0.9, a: 0.6}
+    - _FoamColor: {r: 0.92, g: 0.95, b: 0.94, a: 0.8}
     - _ShallowColor: {r: 0.17, g: 0.3, b: 0.27, a: 0.72}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

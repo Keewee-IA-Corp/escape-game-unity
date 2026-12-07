@@ -17,8 +17,18 @@ namespace KiriNoShima.World
         [SerializeField] private float distance = 55f;
         [SerializeField] private Vector3 lookTarget = new Vector3(60f, 60f, 200f);   // entre l'île et la montagne
         [SerializeField] private string endingScene = "Ending";
+        [Header("Départ du voilier")]
+        [Tooltip("Sillage : traînée blanche couchée sur l'eau derrière la coque.")]
+        [SerializeField] private TrailRenderer wake;
+        [Tooltip("Écume à la proue (émise au mètre parcouru).")]
+        [SerializeField] private ParticleSystem bowFoam;
+        [Tooltip("Voile : se gonfle doucement (échelle sur x) pendant le départ.")]
+        [SerializeField] private Transform sail;
+        [SerializeField] private float sailBillow = 0.9f;
 
         public bool Running { get; private set; }
+        public TrailRenderer Wake => wake;
+        public Transform Sail => sail;
 
         public void Begin(Transform boat, Transform dock)
         {
@@ -56,8 +66,18 @@ namespace KiriNoShima.World
             var side = Vector3.Cross(Vector3.up, outward);
             Vector3 p0 = boat.position, p1 = p0 + outward * distance * 0.5f, p2 = p0 + outward * distance + side * distance * 0.35f;
             var startRot = boat.rotation;
+            if (wake != null) { wake.Clear(); wake.emitting = true; }
+            if (bowFoam != null) bowFoam.Play();
+            var sailScale = sail != null ? sail.localScale : Vector3.one;
             for (float t = 0; t < 1f; t += Time.deltaTime / duration)
             {
+                // La voile se gonfle au départ, puis respire un peu avec le vent
+                if (sail != null)
+                {
+                    float billow = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(t * 5f));
+                    float puff = 1f + sailBillow * billow + 0.12f * billow * Mathf.Sin(Time.time * 1.3f);
+                    sail.localScale = new Vector3(sailScale.x * puff, sailScale.y, sailScale.z);
+                }
                 float k = Mathf.SmoothStep(0, 1, t);
                 var a = Vector3.Lerp(p0, p1, k); var b = Vector3.Lerp(p1, p2, k);
                 var pos = Vector3.Lerp(a, b, k);

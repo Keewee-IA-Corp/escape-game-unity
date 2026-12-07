@@ -54,7 +54,7 @@ namespace KiriNoShima.World
         [Header("Brume au sol de l'île")]
         [SerializeField] private Renderer groundFog;
         [Tooltip("Densité au sol (par mètre) au début du jeu.")]
-        [SerializeField] private float groundDensity = 0.09f;
+        [SerializeField] private float groundDensity = 0.075f;   // −17 % : la maison garde ses couleurs vue du ponton sud-est
         [Tooltip("Facteur de densité par palier (nombre de runes éveillées).")]
         [SerializeField] private float[] groundByStage = { 1f, 0.5f, 0f, 0f, 0f };
         [Tooltip("Durée de la transition de densité entre deux paliers (s).")]
@@ -66,7 +66,7 @@ namespace KiriNoShima.World
         [SerializeField] private float retreatSwirl = 6f;
 
         [Header("Brouillard global (distance de fin, m) par palier")]
-        [SerializeField] private float[] fogEndByStage = { 95f, 480f, 760f, 1300f, 1700f };
+        [SerializeField] private float[] fogEndByStage = { 115f, 480f, 760f, 1300f, 1700f };   // 1er palier : 95 → 115 m (−17 % de densité)
         [SerializeField] private Color fogColor = new Color(0.78f, 0.81f, 0.84f);
 
         [Header("Paysage révélé par palier")]

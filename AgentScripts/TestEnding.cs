@@ -92,10 +92,19 @@ try
     log.Add($"barque : invite « {pr2} »");
     float t0 = Time.realtimeSinceStartup;
     var fw = Object.FindAnyObjectByType<KiriNoShima.World.RuneFireworks>();
+    var cin = Object.FindAnyObjectByType<EndingCinematic>();
+    var sailT = cin != null ? cin.Sail : null; float sail0 = sailT != null ? sailT.localScale.x : 0f;
+    await WaitFor(() => Time.realtimeSinceStartup - t0 > 5f, 8f);
+    ScreenCapture.CaptureScreenshot("Screenshots/ending_wake.png");
     await WaitFor(() => Time.realtimeSinceStartup - t0 > 7.5f, 10f);
     int bursts = fw != null ? fw.Bursts : -1;
     var sail = GameObject.Find("Gameplay/BoatSystem/Boat/Sailboat");
     log.Add($"voilier : {(sail != null ? "oui" : "NON")} ; adieux des runes : {bursts} explosion(s) de lumière en 7,5 s (attendu ≥ 3)");
+    var wake = cin != null ? cin.Wake : null;
+    var foam = GameObject.Find("Gameplay/BoatSystem/Boat/BowFoam")?.GetComponent<ParticleSystem>();
+    log.Add($"sillage : {(wake != null ? wake.positionCount + " points, émission=" + wake.emitting : "ABSENT")} ; écume de proue : {(foam != null ? foam.particleCount + " taches" : "ABSENTE")} ; " +
+            $"voile : ×{(sailT != null && sail0 > 0f ? sailT.localScale.x / sail0 : 0f):F2} (attendu > 1,5) ; pétales lumineux : {(fw != null ? fw.PetalCount : -1)}");
+    ScreenCapture.CaptureScreenshot("Screenshots/ending_petals.png");
     await WaitFor(() => SceneManager.GetActiveScene().name == "Ending", 45f);
     log.Add($"scène active après la cinématique : {SceneManager.GetActiveScene().name} ({Time.realtimeSinceStartup - t0:F0} s), temps de jeu enregistré {GameResult.FormatTime(GameResult.PlayTime)}");
 }

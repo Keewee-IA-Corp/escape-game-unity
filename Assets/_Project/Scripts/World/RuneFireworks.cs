@@ -1,4 +1,5 @@
 using System.Collections;
+using KiriNoShima.Audio;
 using KiriNoShima.Core;
 using UnityEngine;
 
@@ -18,9 +19,16 @@ namespace KiriNoShima.World
         [SerializeField] private float period = 2f;
         [SerializeField] private float flightSeconds = 1.6f;
         [SerializeField] private int sparksPerColor = 70;
+        [Tooltip("Pétales de cerisier lumineux qui tombent lentement après chaque gerbe.")]
+        [SerializeField] private ParticleSystem petals;
+        [SerializeField] private int petalsPerBurst = 28;
+        [Tooltip("Carillon grave à chaque explosion (fréquences jouées tour à tour, Hz).")]
+        [SerializeField] private float[] chimeNotes = { 196f, 146.83f, 174.61f, 130.81f };
+        [SerializeField] private float chimeVolume = 0.32f;
 
         private RuneStone[] runes;
         public int Bursts { get; private set; }
+        public int PetalCount => petals != null ? petals.particleCount : 0;
         public bool Running { get; private set; }
 
         public void Begin()
@@ -58,6 +66,9 @@ namespace KiriNoShima.World
                 }
             }
             if (halo != null) { halo.transform.position = burstPoint.position; halo.Emit(1); }
+            if (petals != null) { petals.transform.position = burstPoint.position; petals.Emit(petalsPerBurst); }
+            if (chimeNotes != null && chimeNotes.Length > 0)
+                AudioManager.Play2D(SynthAudio.Bell(chimeNotes[(Bursts - 1) % chimeNotes.Length], 3.5f), chimeVolume);
             if (flash != null) StartCoroutine(Flash());
         }
 

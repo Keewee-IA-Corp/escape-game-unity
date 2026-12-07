@@ -169,10 +169,11 @@ public static class DressProps
         // Poutres horizontales (seuil, nageshi, sablière)
         foreach (var y in new[] { floorTop + 0.08f, floorTop + wallH * 0.66f, top - 0.1f })
         {
-            Box("Beam", g, HouseC + new Vector3(0, y, -hd - 0.02f), new Vector3(HouseW + 0.3f, 0.16f, 0.18f), wood);
-            Box("Beam", g, HouseC + new Vector3(0, y, hd + 0.02f), new Vector3(HouseW + 0.3f, 0.16f, 0.18f), wood);
-            Box("Beam", g, HouseC + new Vector3(-hw - 0.02f, y, 0), new Vector3(0.18f, 0.16f, HouseD + 0.3f), wood);
-            Box("Beam", g, HouseC + new Vector3(hw + 0.02f, y, 0), new Vector3(0.18f, 0.16f, HouseD + 0.3f), wood);
+            // Poutres plus épaisses et plus saillantes (bandes de bois bien marquées sur l'enduit)
+            Box("Beam", g, HouseC + new Vector3(0, y, -hd - 0.03f), new Vector3(HouseW + 0.3f, 0.2f, 0.22f), wood);
+            Box("Beam", g, HouseC + new Vector3(0, y, hd + 0.03f), new Vector3(HouseW + 0.3f, 0.2f, 0.22f), wood);
+            Box("Beam", g, HouseC + new Vector3(-hw - 0.03f, y, 0), new Vector3(0.22f, 0.2f, HouseD + 0.3f), wood);
+            Box("Beam", g, HouseC + new Vector3(hw + 0.03f, y, 0), new Vector3(0.22f, 0.2f, HouseD + 0.3f), wood);
         }
 
         // Panneaux : bas en planches, haut en enduit ; shōji en façade (sauf la porte centrale, gérée à part)
@@ -190,8 +191,16 @@ public static class DressProps
                 if (front || (!alongX && i % 2 == 1))
                     Box("Shoji", g, C((floorTop + 0.16f + lowH + midY) / 2f), S(midY - floorTop - 0.16f - lowH - 0.08f), shoji);
                 else
+                {
                     Box("Panel_Plaster", g, C((floorTop + 0.16f + lowH + midY) / 2f), S(midY - floorTop - 0.16f - lowH - 0.08f), plaster);
+                    // Salissure : dégradé plus sombre sur les 30 cm du bas de l'enduit, des deux côtés du panneau
+                    float y0 = floorTop + 0.16f + lowH + 0.04f;
+                    var nrm = alongX ? Vector3.forward : Vector3.right;
+                    foreach (var sg in new[] { -1f, 1f }) Grime(g, C(y0) + nrm * sg * 0.037f, nrm * sg, w, 0.3f);
+                }
                 Box("Panel_High", g, C((midY + top - 0.1f) / 2f), S(top - midY - 0.26f), plaster);
+                // Montant de bois au milieu de l'enduit haut (rythme des bandes de bois)
+                Box("Stud", g, C((midY + top - 0.1f) / 2f), alongX ? new Vector3(0.09f, top - midY - 0.26f, 0.1f) : new Vector3(0.1f, top - midY - 0.26f, 0.09f), wood);
             }
         }
         Bays(postsX, true, -hd - 0.01f, true);
@@ -224,7 +233,19 @@ public static class DressProps
         foreach (var x in new[] { -upW / 2f, 0f, upW / 2f }) foreach (var z in new[] { -upD / 2f, upD / 2f })
             Box("Upper_Post", g, HouseC + new Vector3(x, roof1 + 1.15f, z), new Vector3(0.18f, 1.5f, 0.18f), wood);
         Box("Upper_Beam", g, HouseC + Vector3.up * (roof1 + 1.85f), new Vector3(upW + 0.2f, 0.16f, upD + 0.2f), wood);
+        // Étage : montants serrés et lisse à mi-hauteur (colombages), salissure au bas de l'enduit
+        for (float x = -upW / 2f + 0.8f; x < upW / 2f - 0.4f; x += 0.8f)
+            foreach (var z in new[] { -upD / 2f - 0.02f, upD / 2f + 0.02f })
+                Box("Upper_Stud", g, HouseC + new Vector3(x, roof1 + 1.15f, z), new Vector3(0.09f, 1.5f, 0.06f), wood);
+        for (float z = -upD / 2f + 0.8f; z < upD / 2f - 0.4f; z += 0.8f)
+            foreach (var x in new[] { -upW / 2f - 0.02f, upW / 2f + 0.02f })
+                Box("Upper_Stud", g, HouseC + new Vector3(x, roof1 + 1.15f, z), new Vector3(0.06f, 1.5f, 0.09f), wood);
+        Box("Upper_Rail", g, HouseC + Vector3.up * (roof1 + 1.2f), new Vector3(upW + 0.06f, 0.09f, upD + 0.06f), wood);
+        foreach (var (pos, n, len) in new[] { (new Vector3(0, 0, -upD / 2f - 0.002f), Vector3.back, upW), (new Vector3(0, 0, upD / 2f + 0.002f), Vector3.forward, upW),
+                                              (new Vector3(-upW / 2f - 0.002f, 0, 0), Vector3.left, upD), (new Vector3(upW / 2f + 0.002f, 0, 0), Vector3.right, upD) })
+            Grime(g, HouseC + pos + Vector3.up * (roof1 + 0.4f), n, len, 0.3f);
         Obj("Roof_Upper", g, CurvedRoof("Roof_Upper", upW + 3.2f, upD + 3.2f, 2.0f, 0.5f), HouseC + Vector3.up * (roof1 + 1.9f), new[] { roofTiles, soffit });
+        RidgeTiles(g, "Roof_Upper", HouseC + Vector3.up * (roof1 + 1.9f), upW + 3.2f, upD + 3.2f, 2.0f, 0.5f);
 
         // Escalier de planches à la place de la rampe du ponton ouest (la rampe garde sa collision)
         var ramp = GameObject.Find("Island_Blockout/Docks/Dock_West_Ramp");
@@ -251,11 +272,16 @@ public static class DressProps
             var list = houseSteps.Select((t, i) => (i * d, d, t.position.y + t.localScale.y / 2f - baseH)).ToList();   // hauteurs relatives au sol
             var hs = new GameObject("House_Stairs").transform; hs.SetParent(g, false);
             PlankStairs(hs, new Vector3(front.x, baseH, front.z), Vector3.forward, w + 0.1f, list, -0.05f, true);
+            // Deux lanternes de papier (andon) de part et d'autre du pied de l'escalier : guident le regard vers la porte
+            var andon = new GameObject("Andon").transform; andon.SetParent(props, false);
+            foreach (var sg in new[] { -1f, 1f })
+                Andon(andon, new Vector3(front.x + sg * (w / 2f + 0.55f), baseH - 0.03f, front.z + 0.25f));
         }
 
         // Toit de la dépendance
         var annex = bh.Find("Annex");
         Obj("Annex_Roof", g, CurvedRoof("Annex_Roof", 4f, 3.8f, 1.1f, 0.3f), annex.position + Vector3.up * 1.2f, new[] { roofTiles, soffit });
+        RidgeTiles(g, "Annex_Roof", annex.position + Vector3.up * 1.2f, 4f, 3.8f, 1.1f, 0.3f);
         // Abri du ponton ouest
         var shelter = GameObject.Find("Island_Blockout/Docks/Shelter_Roof");
         if (shelter)
@@ -263,6 +289,198 @@ public static class DressProps
             shelter.GetComponent<MeshRenderer>().enabled = false;
             Obj("Shelter_Roof", g, CurvedRoof("Shelter_Roof", 3.8f, 3.4f, 0.95f, 0.3f), shelter.transform.position, new[] { roofTiles, soffit });
         }
+    }
+
+    // ---------------------------------------------------------------- détails de la maison (recommandations)
+    static Material grimeMat, oniMat, andonMat;
+
+    /// <summary>Salissure : bande transparente (dégradé brun, plus sombre en bas, irrégulière) posée devant un enduit.</summary>
+    static void Grime(Transform parent, Vector3 bottomCenter, Vector3 normal, float width, float height)
+    {
+        if (grimeMat == null)
+        {
+            string tPath = GenDir + "/T_WallGrime.png";
+            const int W = 128, H = 32;
+            var px = new Color32[W * H];
+            for (int y = 0; y < H; y++)
+                for (int x = 0; x < W; x++)
+                {
+                    float fy = y / (float)(H - 1);
+                    float n = Mathf.PerlinNoise(x * 0.09f, y * 0.25f) * 0.6f + Mathf.PerlinNoise(x * 0.4f + 9f, y * 0.6f) * 0.4f;
+                    // coulures : quelques traînées qui montent plus haut
+                    float streak = Mathf.Pow(Mathf.PerlinNoise(x * 0.35f + 3f, 1.7f), 3f) * 0.6f;
+                    float a = Mathf.Clamp01((1f - fy) * (1f - fy) * (0.55f + 0.5f * n) + streak * (1f - fy));
+                    px[y * W + x] = new Color32(58, 46, 34, (byte)(Mathf.Clamp01(a * 0.75f) * 255));
+                }
+            var tex = new Texture2D(W, H, TextureFormat.RGBA32, true); tex.SetPixels32(px); tex.Apply();
+            System.IO.File.WriteAllBytes(tPath, tex.EncodeToPNG()); UnityEngine.Object.DestroyImmediate(tex);
+            AssetDatabase.ImportAsset(tPath);
+            var ti = (TextureImporter)AssetImporter.GetAtPath(tPath); ti.alphaIsTransparency = true; ti.wrapModeV = TextureWrapMode.Clamp; ti.wrapModeU = TextureWrapMode.Repeat; ti.SaveAndReimport();
+            string path = GenDir + "/M_WallGrime.mat";
+            grimeMat = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (grimeMat == null) { grimeMat = new Material(Shader.Find("Universal Render Pipeline/Lit")); AssetDatabase.CreateAsset(grimeMat, path); }
+            grimeMat.SetTexture("_BaseMap", AssetDatabase.LoadAssetAtPath<Texture2D>(tPath)); grimeMat.SetColor("_BaseColor", Color.white);
+            grimeMat.SetFloat("_Surface", 1f); grimeMat.SetFloat("_Blend", 0f); grimeMat.SetFloat("_BlendModePreserveSpecular", 0f);
+            grimeMat.SetFloat("_SrcBlend", (float)BlendMode.SrcAlpha); grimeMat.SetFloat("_DstBlend", (float)BlendMode.OneMinusSrcAlpha);
+            grimeMat.SetFloat("_ZWrite", 0f); grimeMat.EnableKeyword("_SURFACE_TYPE_TRANSPARENT"); grimeMat.DisableKeyword("_ALPHAPREMULTIPLY_ON");
+            grimeMat.SetFloat("_Smoothness", 0f); grimeMat.SetFloat("_EnvironmentReflections", 0f); grimeMat.EnableKeyword("_ENVIRONMENTREFLECTIONS_OFF");
+            grimeMat.SetOverrideTag("RenderType", "Transparent"); grimeMat.renderQueue = (int)RenderQueue.Transparent - 60;
+            EditorUtility.SetDirty(grimeMat);
+        }
+        var right = Vector3.Cross(Vector3.up, normal).normalized;
+        float hw = width / 2f;
+        var v = new[] { bottomCenter - right * hw, bottomCenter + right * hw, bottomCenter + right * hw + Vector3.up * height, bottomCenter - right * hw + Vector3.up * height };
+        float u1 = width / 1.2f;
+        var m = new Mesh { name = $"Grime_{width:F2}" };
+        m.SetVertices(v.Select(p => p - bottomCenter).ToList());
+        m.SetUVs(0, new List<Vector2> { new Vector2(0, 0), new Vector2(u1, 0), new Vector2(u1, 1), new Vector2(0, 1) });
+        // face tournée vers la normale
+        bool ccw = Vector3.Dot(Vector3.Cross(v[1] - v[0], v[2] - v[0]), normal) > 0f;
+        m.SetTriangles(ccw ? new[] { 0, 2, 1, 0, 3, 2 } : new[] { 0, 1, 2, 0, 2, 3 }, 0);
+        m.RecalculateNormals(); m.RecalculateBounds();
+        AssetDatabase.AddObjectToAsset(m, bank);
+        var go = Obj("Grime", parent, m, bottomCenter, grimeMat, Quaternion.identity);
+        go.GetComponent<MeshRenderer>().shadowCastingMode = ShadowCastingMode.Off;
+    }
+
+    /// <summary>
+    /// Faîtage en tuiles rondes (kawara) et arêtiers qui suivent les quatre coins relevés du toit, avec un onigawara
+    /// (tuile d'about décorative) à chaque bout du faîtage : silhouette plus nette. Même géométrie que CurvedRoof.
+    /// </summary>
+    static void RidgeTiles(Transform parent, string name, Vector3 roofPos, float w, float d, float h, float curl)
+    {
+        if (oniMat == null) oniMat = Flat("M_Onigawara", new Color(0.2f, 0.21f, 0.23f), 0.35f);
+        float hw = w / 2f, hd = d / 2f, ridge = Mathf.Max(w - d, 0.6f) / 2f;
+        var tubes = new List<(List<Vector3> pts, float r)>();
+        // Faîtage (au-dessus de la boîte de faîtage de CurvedRoof, sommet à h + 0,25)
+        tubes.Add((new List<Vector3> { new Vector3(-ridge - 0.32f, h + 0.27f, 0), new Vector3(ridge + 0.32f, h + 0.27f, 0) }, 0.14f));
+        // Arêtiers : du coin d'égout jusqu'au bout du faîtage
+        foreach (var (A, RA) in new[] { (new Vector3(-hw, 0, -hd), new Vector3(-ridge, h, 0)), (new Vector3(hw, 0, -hd), new Vector3(ridge, h, 0)),
+                                        (new Vector3(hw, 0, hd), new Vector3(ridge, h, 0)), (new Vector3(-hw, 0, hd), new Vector3(-ridge, h, 0)) })
+        {
+            var pts = new List<Vector3>();
+            for (int k = 0; k <= 12; k++)
+            {
+                float fs = k / 12f;
+                var p = Vector3.Lerp(A, RA, fs);
+                p.y = h * Mathf.Pow(fs, 1.35f) + curl * Mathf.Pow(1f - fs, 2f) + 0.07f;
+                pts.Add(p);
+            }
+            tubes.Add((pts, 0.1f));
+        }
+        var v = new List<Vector3>(); var t = new List<int>();
+        foreach (var (pts, r) in tubes) Tube(v, t, pts, r);
+        // Onigawara : plaque verticale à sommet arrondi, un peu penchée vers l'extérieur, à chaque bout du faîtage
+        foreach (float sg in new[] { -1f, 1f })
+            Onigawara(v, t, new Vector3(sg * (ridge + 0.36f), h + 0.12f, 0), sg);
+        var m = new Mesh { name = name + "_Ridge" }; m.SetVertices(v); m.SetTriangles(t, 0);
+        m.RecalculateNormals(); m.RecalculateBounds();
+        AssetDatabase.AddObjectToAsset(m, bank);
+        Obj(name + "_Ridge", parent, m, roofPos, oniMat, Quaternion.identity);
+    }
+
+    /// <summary>Tube à anneaux (rangée de tuiles rondes qui se chevauchent) le long d'une polyligne.</summary>
+    static void Tube(List<Vector3> v, List<int> t, List<Vector3> pts, float r)
+    {
+        const int Sides = 10;
+        float total = 0; for (int i = 1; i < pts.Count; i++) total += Vector3.Distance(pts[i - 1], pts[i]);
+        int rings = Mathf.Max(2, Mathf.CeilToInt(total / 0.08f));
+        Vector3 At(float s, out Vector3 tan)
+        {
+            for (int i = 1; i < pts.Count; i++)
+            {
+                float L = Vector3.Distance(pts[i - 1], pts[i]);
+                if (s <= L || i == pts.Count - 1) { tan = (pts[i] - pts[i - 1]).normalized; return Vector3.Lerp(pts[i - 1], pts[i], Mathf.Clamp01(s / L)); }
+                s -= L;
+            }
+            tan = Vector3.right; return pts[pts.Count - 1];
+        }
+        int o = v.Count;
+        for (int k = 0; k <= rings; k++)
+        {
+            float s = total * k / rings;
+            var c = At(s, out var tan);
+            var side = Vector3.Cross(Vector3.up, tan); if (side.sqrMagnitude < 1e-4f) side = Vector3.forward; side.Normalize();
+            var up = Vector3.Cross(tan, side).normalized;
+            float band = (s % 0.32f) / 0.32f;                       // une tuile tous les 32 cm : bord épais puis s'affine
+            float rr = r * (1.12f - 0.14f * band);
+            for (int q = 0; q < Sides; q++)
+            {
+                float a = q / (float)Sides * Mathf.PI * 2f;
+                v.Add(c + (side * Mathf.Cos(a) + up * Mathf.Sin(a)) * rr);
+            }
+        }
+        for (int k = 0; k < rings; k++)
+            for (int q = 0; q < Sides; q++)
+            {
+                int a = o + k * Sides + q, b = o + k * Sides + (q + 1) % Sides, c = a + Sides, d = b + Sides;
+                t.AddRange(new[] { a, b, c, b, d, c });
+            }
+        // Bouchons
+        foreach (var (k, flip) in new[] { (0, true), (rings, false) })
+        {
+            int center = v.Count; Vector3 sum = Vector3.zero;
+            for (int q = 0; q < Sides; q++) sum += v[o + k * Sides + q];
+            v.Add(sum / Sides);
+            for (int q = 0; q < Sides; q++)
+            {
+                int a = o + k * Sides + q, b = o + k * Sides + (q + 1) % Sides;
+                if (flip) t.AddRange(new[] { center, b, a }); else t.AddRange(new[] { center, a, b });
+            }
+        }
+    }
+
+    /// <summary>Onigawara stylisé : plaque épaisse (0,12 m) au contour en arc, rebord saillant, penchée de 12° vers l'extérieur.</summary>
+    static void Onigawara(List<Vector3> v, List<int> t, Vector3 pos, float sg)
+    {
+        var outline = new List<Vector2>();   // contour dans le plan (z, y), dans le sens trigonométrique
+        const float W = 0.32f, Hb = 0.22f, R = 0.32f;
+        outline.Add(new Vector2(-W, 0)); outline.Add(new Vector2(W, 0)); outline.Add(new Vector2(W, Hb));
+        for (int k = 1; k < 12; k++) { float a = k / 12f * Mathf.PI; outline.Add(new Vector2(Mathf.Cos(a) * W, Hb + Mathf.Sin(a) * R)); }
+        outline.Add(new Vector2(-W, Hb));
+        var rot = Quaternion.Euler(0, 0, -sg * 12f);
+        foreach (var (th, scale) in new[] { (0.12f, 1f), (0.05f, 1.12f) })   // corps puis rebord un peu plus grand et plus fin
+        {
+            int o = v.Count, n = outline.Count;
+            foreach (var x in new[] { -th / 2f, th / 2f })
+                foreach (var q in outline) v.Add(pos + rot * new Vector3(x + sg * (scale > 1f ? 0.07f : 0f), q.y * scale, q.x * scale));
+            // faces avant / arrière (éventail depuis le premier point : contour convexe)
+            for (int k = 1; k < n - 1; k++) { t.AddRange(new[] { o, o + k, o + k + 1 }); t.AddRange(new[] { o + n, o + n + k + 1, o + n + k }); }
+            for (int k = 0; k < n; k++)
+            {
+                int a = o + k, b = o + (k + 1) % n, c = a + n, d = b + n;
+                t.AddRange(new[] { a, c, b, b, c, d });
+            }
+        }
+    }
+
+    /// <summary>Andon : lanterne de papier carrée sur quatre pieds de bois, petit chapeau ; lueur chaude des fenêtres.</summary>
+    static void Andon(Transform parent, Vector3 groundPos)
+    {
+        if (andonMat == null)
+        {
+            string path = GenDir + "/M_AndonPaper.mat";
+            andonMat = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (andonMat == null) { andonMat = new Material(shoji); AssetDatabase.CreateAsset(andonMat, path); } else andonMat.CopyPropertiesFromMaterial(shoji);
+            andonMat.EnableKeyword("_EMISSION");
+            andonMat.SetColor("_EmissionColor", new Color(1.0f, 0.66f, 0.3f) * 1.25f);
+            andonMat.globalIlluminationFlags = MaterialGlobalIlluminationFlags.RealtimeEmissive;
+            EditorUtility.SetDirty(andonMat);
+        }
+        var ter = Terrain.activeTerrain;
+        if (ter != null) groundPos.y = Mathf.Max(groundPos.y - 0.25f, ter.SampleHeight(groundPos) + ter.transform.position.y - 0.03f);
+        var a = new GameObject("Andon_Lantern").transform; a.SetParent(parent, false); a.position = groundPos;
+        const float Leg = 0.38f, B = 0.3f, PH = 0.44f;
+        foreach (var x in new[] { -B / 2f, B / 2f }) foreach (var z in new[] { -B / 2f, B / 2f })
+            LocalBox("Leg", a, new Vector3(x, (Leg + PH) / 2f, z), new Vector3(0.035f, Leg + PH, 0.035f), wood);
+        LocalBox("Shelf", a, new Vector3(0, Leg, 0), new Vector3(B + 0.04f, 0.03f, B + 0.04f), wood);
+        LocalBox("Paper", a, new Vector3(0, Leg + PH / 2f + 0.015f, 0), new Vector3(B - 0.02f, PH - 0.03f, B - 0.02f), andonMat);
+        LocalBox("Frame", a, new Vector3(0, Leg + PH, 0), new Vector3(B + 0.05f, 0.03f, B + 0.05f), wood);
+        LocalBox("Cap", a, new Vector3(0, Leg + PH + 0.05f, 0), new Vector3(B * 0.55f, 0.06f, B * 0.55f), wood);
+        foreach (var r in a.GetComponentsInChildren<MeshRenderer>()) if (r.sharedMaterial == andonMat) r.shadowCastingMode = ShadowCastingMode.Off;
+        var lg = new GameObject("AndonLight"); lg.transform.SetParent(a, false); lg.transform.localPosition = new Vector3(0, Leg + PH / 2f, 0);
+        var l = lg.AddComponent<Light>(); l.type = LightType.Point; l.color = new Color(1f, 0.72f, 0.42f);
+        l.range = 3.2f; l.intensity = 1.1f; l.shadows = LightShadows.None;
     }
 
     /// <summary>

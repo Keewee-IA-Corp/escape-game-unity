@@ -22,6 +22,9 @@ Shader "KiriNoShima/Water"
         _FoamColor ("Écume", Color) = (0.9, 0.93, 0.9, 0.6)
         _FoamDistance ("Largeur de l'écume (m)", Float) = 0.35
         _EdgeFade ("Fondu au bord (m)", Float) = 0.25
+        _FoamBandWidth ("Largeur de la ligne d'écume (m)", Float) = 1.2
+        _FoamBandSpeed ("Vitesse des vaguelettes d'écume", Float) = 0.35
+        _FoamBandCount ("Nombre de vaguelettes sur la largeur", Float) = 2.5
     }
 
     SubShader
@@ -66,6 +69,9 @@ Shader "KiriNoShima/Water"
                 half4 _FoamColor;
                 float _FoamDistance;
                 float _EdgeFade;
+                float _FoamBandWidth;
+                float _FoamBandSpeed;
+                float _FoamBandCount;
             CBUFFER_END
 
             struct Attributes
@@ -144,10 +150,20 @@ Shader "KiriNoShima/Water"
                 col += sun.color * spec;
                 alpha = saturate(alpha + spec);
 
-                // --- Écume et fondu au contact du rivage ---
-                half foam = saturate(1.0 - depth / _FoamDistance);
+                // --- Écume du rivage (plage, rochers, pontons) ---
+                // 1) liseré collé au bord ; 2) vaguelettes d'écume qui avancent vers la rive et s'effacent en arrivant,
+                //    déchirées par un bruit lent (normales de l'eau, échelle plus large) : une seule passe, sans texture opaque.
+                half contact = saturate(1.0 - vertical / _FoamDistance);
+                float band01 = saturate(vertical / _FoamBandWidth);
+                float2 bn = UnpackNormal(SAMPLE_TEXTURE2D(_NormalMap, sampler_NormalMap, i.positionWS.xz * 0.11 + float2(_Time.y * 0.013, -_Time.y * 0.009))).xy;
+                float wave = frac(band01 * _FoamBandCount + _Time.y * _FoamBandSpeed + bn.x * 0.35);
+                half lines = smoothstep(0.62, 0.86, wave) * (1.0 - smoothstep(0.86, 0.98, wave));
+                half breakup = saturate(bn.y * 4.0 + 0.55);
+                half bands = lines * breakup * (1.0 - band01) * (1.0 - band01 * 0.4);
                 half foamNoise = saturate(n.x * 6.0 + 0.5);
-                col = lerp(col, _FoamColor.rgb * (ambient + sun.color * 0.5), foam * foamNoise * _FoamColor.a);
+                half foam = saturate(contact * foamNoise + bands * 0.9);
+                col = lerp(col, _FoamColor.rgb * (ambient + sun.color * 0.5), foam * _FoamColor.a);
+                alpha = max(alpha, foam * _FoamColor.a);
                 alpha *= saturate(depth / _EdgeFade);
 
                 col = MixFog(col, i.fogFactor);
